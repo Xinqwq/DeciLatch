@@ -1710,7 +1710,7 @@ function bindHide(box,a,top,canMove=false){
     if(ids.length>1){
       for(const input of boardRoot.querySelectorAll('.relpick:checked'))input.closest('[data-id]').classList.add('drag');
     }
-    $('hideCount').textContent=ids.length;
+    $('hideCount').textContent='+'+ids.length;
     hideDrop.classList.add('hungry');
     $('hideLabel').textContent=tr('松开隐藏');
   };

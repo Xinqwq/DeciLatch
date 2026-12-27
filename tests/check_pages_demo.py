@@ -41,6 +41,9 @@ assert "let keys=['resume','confirm','inbox','archived']" in script
 assert "$('scenes').hidden=true" in script
 jump = script.split("function jumpToCard(", 1)[1].split("function markRelation(", 1)[0]
 assert "list.scrollTop" in jump and "rail.scrollLeft" in jump
+drag = script.split("box.ondragstart=", 1)[1].split("box.ondragend=stopDrag", 1)[0]
+assert "$('hideCount').textContent='+'+ids.length" in drag
+assert "$('hideCount').textContent=hiddenIds.size" in script.split("function stopDrag()", 1)[1].split("function bindHide(", 1)[0]
 
 encoded = script.split("=JSON.parse(", 1)[1].split(",\n", 1)[0]
 views = json.loads(json.loads(encoded))
