@@ -165,6 +165,7 @@ def build():
     icons = {name: "data:image/svg+xml;base64," + base64.b64encode(source(f"icons/{name}.svg").encode()).decode()
              for name in ("kanban", "claude", "codex", "antigravity")}
     html = source("index.html").replace("/icons/kanban.svg", icons.pop("kanban"))
+    html = html.replace('data-theme="apple"', 'data-theme="linear"', 1)
     html = section(html, '<dialog id="movePanel"', '<dialog id="taskPanel"')
     html = section(html, '<div class="addtask">', '</dialog>',
                    '<p>演示模式只读，不会修改数据或打开真实会话。</p>\n')
@@ -172,7 +173,7 @@ def build():
                    '<button id="about" disabled><span class="online"></span><span id="last" role="status"></span>')
     css = source("themes.css") + "\n" + source("board.css") + """
 #stars,#newDispatch,#organize,#dispatchBar,#refine {display:none!important}
-#about:disabled {cursor:default;opacity:1}
+#about:disabled {cursor:default;opacity:1;grid-template-columns:1fr}
 """
     i18n = section(source("i18n.js"), "    // Reloading", "    if(picker.value===")
     i18n = i18n.replace("  const temporary=", """  const lang=new URLSearchParams(location.search).get('lang');

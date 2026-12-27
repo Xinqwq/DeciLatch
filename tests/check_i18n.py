@@ -49,6 +49,8 @@ const assert = require('node:assert/strict'), vm = require('node:vm'), fs = requ
 const translations = vm.runInNewContext(fs.readFileSync('locales.js', 'utf8') + '\nTRANSLATIONS');
 const runtime = new vm.Script(fs.readFileSync('i18n.js', 'utf8'), {filename:'i18n.js'});
 for (const key of labels) assert.ok(Object.hasOwn(translations, key), 'Missing label: ' + key);
+const legend = labels.find(text => text.startsWith('DECI 分工'));
+assert.ok(legend && labels.includes('D（决定）'));
 for (const file of ['board.js','themes.js']) {
   for (const [,key] of fs.readFileSync(file,'utf8').matchAll(/\btr\('([^']+)'/g)) {
     assert.ok(Object.hasOwn(translations, key), file + ' missing label: ' + key);
@@ -94,6 +96,10 @@ function check(saved, system, browser, pref, lang, blocked=false) {
   assert.equal(document.title, translated('看板'));
   assert.equal(label.data, ' ' + translated('跟随系统') + ' ');
   assert.equal(ctx.tr(key, 0, '$&'), {zh:'示例 0 $&', ja:'例 $& 0', en:'Sample 0 $&'}[lang]);
+  const decision = {zh:'D（决定）', ja:'D（決定）', en:'D (Decision)'}[lang];
+  assert.equal(ctx.tr('D（决定）'), decision);
+  assert.ok(ctx.tr(legend).includes(decision));
+  assert.equal(ctx.tr('{0}（{1}） {2}', 'D', ctx.tr('决定'), 'A'), decision + (lang === 'ja' ? 'A' : ' A'));
   assert.equal(ctx.tr('Unknown {0}', 42), 'Unknown 42');
   window.languagechange();
   const target = pref === 'ja' ? 'auto' : 'ja';

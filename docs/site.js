@@ -3,24 +3,27 @@
 const copy = {
   try: ['ボードを試す', 'Try the board'],
   film: ['紹介動画', 'Video'],
-  roles: ['役割分担', 'Roles'],
+  roles: ['DECI の役割', 'DECI roles'],
   auto: ['システム設定', 'System'],
-  agents: ['3 つの AI を、', 'Three AI agents.'],
-  board: ['1 枚のボードに。', 'One board.'],
+  agents: ['3 つの AI の', 'One board'],
+  progress: ['進捗を', 'for all your'],
+  board: ['1 枚のボードで。', 'AI agents.'],
+  start: ['デモを開く', 'Open demo'],
+  guide: ['セットアップ', 'Set up locally'],
   lead: [
-    'Codex、Antigravity、Claude Code の会話をプロジェクト別にまとめ、親タスクで分担を確認し、成果を一つずつ承認できます。',
-    'Group Codex, Antigravity and Claude Code sessions by project. Track who owns each fix and review the work from the parent task.'
+    'Codex・Antigravity・Claude Code の会話をプロジェクト別にまとめ、親タスクで 1 件ずつ承認。リストやスナップショットを読み直しても、手元の判断は残ります。',
+    'Group Codex, Antigravity and Claude Code sessions by project. Review each subtask under its parent. Reimporting lists or snapshots preserves your decisions.'
   ],
-  watch: ['動画を見る', 'Watch'],
-  demo: ['ボードを試してみよう', 'Explore the board'],
+  watch: ['動画を見る', 'Watch clip'],
+  demo: ['バグを追ってみる', 'Trace a bug'],
   hint: [
-    '8 つの架空のプロジェクトに 40 件の会話。カードを開いたり、カーソルを合わせて関連を調べたり、INT4 を検索したりできます。',
-    '8 sample projects, 40 fictional sessions. Open a card, hover to see related work, or search for INT4.'
+    '「一振りでなんで2回もダメージが入るの？」を開いて、3 つの AI の調査結果を確認できます。量子化の実験を探すには「INT4」で検索してください。',
+    'Open “Why did one swing deal damage twice?” to see what each agent found. Or search for INT4 to explore a quantization experiment.'
   ],
   open: ['別のタブで開く', 'Open in a new tab'],
   privacy: [
-    '読み取り専用のデモです。ログインは不要です。ローカルのボードに接続したり、実際の会話を読み取ったりすることはありません。',
-    'Read-only demo. No sign-in. This page never connects to your local board or reads your conversations.'
+    '8 つのサンプルプロジェクトと 40 件の架空の会話。ログイン不要の読み取り専用デモです。ローカルのボードには接続しません。',
+    '8 sample projects, 40 fictional sessions. This read-only demo requires no sign-in and never connects to your local board.'
   ],
   bug: ['ひと振りで、なぜ 2 回ダメージが入る？', 'One swing. Two hits?'],
   story: [
@@ -35,14 +38,14 @@ const copy = {
     'D / E / C / I の役割分担は、RACI の責任分担マトリクスを参考に、複数の AI エージェントとの共同作業に合わせて決めました。',
     'The RACI responsibility matrix inspired the D / E / C / I roles. We adapted them for work across multiple AI agents.'
   ],
-  d: ['決定・管理', 'Decision / Control'],
-  decide: ['成果物を検収し、ベースラインをいつ確定するかを決めます。', 'Makes the final call, accepts the work and decides when to lock the baseline.'],
+  d: ['決定', 'Decision'],
+  decide: ['成果を確認して承認し、いつベースラインを確定するか決めます。', 'Makes the final call, approves work and decides when to lock the baseline.'],
   e: ['専門家', 'Expert'],
-  expert: ['サブタスクを担当し、専門知識を生かした成果物を提供します。', 'Carries out subtasks or contributes specialist work.'],
+  expert: ['サブタスクを進め、専門知識を生かして成果をまとめます。', 'Completes subtasks or contributes specialist expertise.'],
   c: ['相談先', 'Consulted'],
-  consult: ['依頼の前や作業が行き詰まったときに意見を求める相手です。', 'Offers advice before an assignment or when work stalls.'],
+  consult: ['依頼前や作業が行き詰まったときに意見を聞く相手です。', 'Advises before an assignment or when work stalls.'],
   i: ['関係者', 'Interested'],
-  interest: ['進捗を追い、スナップショットで経緯を確認します。', 'Follows progress and checks the history in snapshots.'],
+  interest: ['進捗を追い、スナップショットで経緯を確認します。', 'Tracks progress and reviews snapshot history.'],
   baseline: [
     'リストを再度取り込んだり、新しいスナップショットを読み込んだりしても、ローカルで確定した役割とレビュー結果は保持されます。',
     'Baseline protection keeps local role assignments and review decisions intact when you reimport a list or load a newer snapshot.'
@@ -69,8 +72,11 @@ function setLanguage(pref) {
   const column = ['ja', 'en', 'zh'].indexOf(lang);
   picker.value = pref;
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
-  document.title = lang === 'zh' ? defaultTitle : 'DeciLatch · ' + copy.agents[column] + ' ' + copy.board[column];
+  document.title = lang === 'zh' ? defaultTitle : 'DeciLatch · ' + [copy.agents, copy.progress, copy.board].map(row => row[column]).join(lang === 'ja' ? '' : ' ');
   for (const node of labels) node.textContent = copy[node.dataset.i][column];
+  for (const id of ['wide', 'narrow']) document.querySelector('#' + id).src = id + '-' + lang + '.webp';
+  document.querySelector('#guide').href = 'https://github.com/Xinqwq/DeciLatch' +
+    (lang === 'zh' ? '' : '/blob/main/README.' + lang + '.md') + '#setup';
   frame.title = 'DeciLatch · ' + copy.demo[column];
   const board = 'demo/?lang=' + pref;
   document.querySelector('#pop').href = board;
@@ -105,5 +111,20 @@ for (const button of document.querySelectorAll('[data-time]')) {
   button.onclick = () => {
     video.currentTime = Number(button.dataset.time);
     video.play().catch(() => video.focus());
+  };
+}
+
+for (const mark of document.querySelectorAll('.mark')) {
+  mark.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    mark.setPointerCapture(e.pointerId);
+    mark.onpointermove = move => {
+      if (move.pointerId !== e.pointerId) return;
+      mark.style.transform = 'translate(' + (move.clientX - e.clientX) + 'px,' + (move.clientY - e.clientY) + 'px)';
+    };
+  };
+  mark.onlostpointercapture = () => {
+    mark.onpointermove = null;
+    mark.style.transform = '';
   };
 }

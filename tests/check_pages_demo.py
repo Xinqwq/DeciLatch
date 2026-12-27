@@ -52,7 +52,7 @@ site = build_demo.source("docs/index.html")
 assert "connect-src 'none'" in site and "RACI" in site
 for lang, name in (("zh", "README.md"), ("ja", "README.ja.md"), ("en", "README.en.md")):
     assert f"https://xinqwq.github.io/DeciLatch/?lang={lang}#demo" in build_demo.source(name)
-    for media in (f"game-{lang}.mp4", f"poster-{lang}.jpg"):
+    for media in (f"game-{lang}.mp4", f"poster-{lang}.jpg", f"wide-{lang}.webp", f"narrow-{lang}.webp"):
         assert (build_demo.ROOT / "docs" / media).is_file()
 
 labels = dict(re.findall(r'data-i="(\w+)">([^<]+)<', site))
@@ -62,7 +62,7 @@ const assert = require('node:assert/strict');
 const nodes = Object.entries(chinese).map(([i,textContent]) => ({dataset:{i},textContent}));
 const location = new URL('https://example.org/DeciLatch/?lang=zh#demo');
 const child = {location:{replace(url){this.href = url.href}}};
-const elements = {'#preview':{contentWindow:child}, video:{setAttribute(){}}, '#lang':{}, '#pop':{}, '#play':{}};
+const elements = {'#wide':{},'#narrow':{},'#guide':{},'#preview':{contentWindow:child}, video:{setAttribute(){}}, '#lang':{}, '#pop':{}, '#play':{}};
 const document = {title:'DeciLatch', documentElement:{}, querySelector:s=>elements[s],
   querySelectorAll:s=>s==='[data-i]'?nodes:[]};
 const window = {addEventListener(name,fn){this[name]=fn}};

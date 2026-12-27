@@ -3,11 +3,11 @@
 
 <p align="center"><img src="docs/banner.svg" width="100%" alt=""></p>
 
-<h1 align="center">DeciLatch · 德西拉奇 — 面向多Agent 的 DECI 治理与基线锁扣看板</h1>
+<h1 align="center">DeciLatch · 德西拉奇 — 面向多 Agent 的 DECI 治理与基线锁扣看板</h1>
 
 <p align="center">在 Windows 上按项目整理 Codex、Antigravity 和 Claude Code 的会话。</p>
 
-在父任务下逐项或批量验收子任务，结果记在本机。**基线锁扣**保护的是已经确认的分工和验收结论。重新导入外部清单或读取新的 Git 快照，都不会覆盖本机的 DECI 角色归属和验收结果。快照中的来源状态单独显示。
+在父任务里逐项或批量验收子任务。**基线锁扣**会保留本机已确认的分工和验收结果，重新导入清单或读取新快照也不会覆盖它们。看板会单独显示快照中的来源状态。
 
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
 <p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=zh#demo"><strong>▶ 在线体验看板</strong></a> &nbsp; / &nbsp; <a href="#demo">看板截图与演示</a> &nbsp; / &nbsp; <a href="#roles">角色分工</a> &nbsp; / &nbsp; <a href="#setup">接入本机</a> &nbsp; / &nbsp; <a href="#relations">会话关系</a> &nbsp; / &nbsp; <a href="#privacy">隐私</a> &nbsp; / &nbsp; <a href="#license">许可</a></p>
@@ -18,7 +18,7 @@
 <p align="center"><a href="docs/game-zh.mp4?raw=1"><img src="preview.webp" alt="一剑打出两次 −18。看板汇总 Codex、Antigravity 和 Claude Code 会话，展示 DECI 分工和放大的 Windows 托盘提示。" width="100%"></a></p>
 <p align="center"><a href="docs/game-zh.mp4?raw=1"><strong>▶ 下载带音效的中文版</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 26 s</p>
 
-<p align="center">第 10 秒看三家会话怎么合到同一件事上，第 14 秒看 DECI 分工和父任务验收。第 21 秒放大展示 Windows 托盘的三行文字提示。</p>
+<p align="center">第 10 秒看三个助手如何排查同一个问题。第 14 秒看 DECI 分工和父任务验收。第 21 秒放大展示 Windows 托盘的三行文字提示。</p>
 
 <a name="demo"></a>
 
@@ -68,12 +68,12 @@ python -B board.py --demo
 
 ## 角色与灵感来源
 
-看板采用 **D / E / C / I** 标识分工，灵感源自 **RACI** 职责矩阵。我们按多 Agent 协作的实际需要调整了角色。
+看板用 **D / E / C / I** 标明分工。灵感源自 **RACI** 职责矩阵，角色定义按多 Agent 协作的需要做了调整。
 
-- **D（决定/控制）** 拍板、验收，决定何时锁定基线。
-- **E（专家）** 执行子任务或提供专业输出。
-- **C（询问）** 派发前或遇到卡点时，向这个角色征求意见。
-- **I（关心）** 跟进进度，查看快照留痕。
+- **D（决定）** 最终拍板，验收成果并决定何时锁定基线。
+- **E（专家）** 执行子任务或提供专业成果。
+- **C（询问）** 派发前或任务受阻时，向这个角色征求意见。
+- **I（关心）** 跟进进度，通过快照查看变更记录。
 
 > DECI 是本项目的约定，与标准 RACI 角色没有一一对应关系，也不代表官方项目管理规范。
 
@@ -270,7 +270,7 @@ python -B board.py --demo
 
 1. 进入「外部派发」，点选目标项目，确定一个稳定、唯一的来源代号。
 2. 导入不超过 4 MB 的清单。每条都要有项目、会话 ID 和标题。单项目 JSON 可将项目名放在顶层。
-3. 到「待认领」核对新记录。主项目用 `ext:来源:会话ID` 标识导入项，其他项目还会把项目名编码进 ID。重复导入不会改写本机记录。
+3. 到「待认领」核对新记录。主项目用 `ext:来源:会话ID` 标识导入项，其他项目会按项目生成独立标识，避免同名 ID 冲突。重复导入不会改写本机记录。
 
 **只导入当前项目。** 主项目也接受配置中的别名或项目目录名，但不接受已单独登记为其他项目的名称。没有项目、归属冲突或格式错误的行会跳过，系统不会根据标题推断项目。
 
@@ -300,7 +300,7 @@ python -B board.py --demo
 - 尚未建卡时，直接认领，再到「全部会话」整理。
 - 已有派发卡时，从待认领条目点「认领并绑定已有派发卡」，也可以从派发卡点「绑定真实会话」。
 
-若两边都有父任务，须先处理冲突。绑定保留派发卡上的承接人、DECI、状态、回传和关系。
+若两边都有父任务，须先处理冲突。绑定后，派发卡上的承接人、DECI 分工、状态、回传说明和会话关系都会保留。
 
 </details>
 
@@ -314,7 +314,7 @@ python -B board.py --demo
 
 1. 在「外部派发」点「导出快照」，选择当前项目。每台机器只写自己的文件，来源代号在首次导出后保存到本机。
 2. 通过 Git 更新快照。看板自动读取同一项目的其他来源，未认领条目只读展示，移除文件后不再出现。
-3. 需要跟进时在本机认领或绑定。后续快照的来源状态单独显示，不改变本机验收和 DECI 归属。
+3. 需要跟进时在本机认领或绑定。后续快照的来源状态单独显示，不改变本机确认的验收结果和 DECI 分工。
 
 <details>
 <summary>快照目录、文件名和导出字段</summary>

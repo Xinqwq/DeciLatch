@@ -617,7 +617,7 @@ function externalCards(){
 function dispatchInfo(item,r){
   const line=el('div','assignment');
   line.append(el('strong','',r.assignee || tr('待认领')));
-  const captions={D:tr('决定/控制'),E:tr('专家'),C:tr('询问'),I:tr('关心')};
+  const captions={D:tr('决定'),E:tr('专家'),C:tr('询问'),I:tr('关心')};
   for(const key of Object.keys(captions))if(r[key]){
     const tag=el('span','',key+' · '+r[key]);
     tag.title=tr('{0}（{1}） {2}',key,captions[key],r[key]);line.append(tag);

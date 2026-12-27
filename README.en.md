@@ -3,7 +3,7 @@
 
 <p align="center"><img src="docs/banner.svg" width="100%" alt=""></p>
 
-<h1 align="center">DeciLatch · 德西拉奇 — A board for multi-agent DECI governance and baseline protection</h1>
+<h1 align="center">DeciLatch · 德西拉奇 — A multi-agent board for DECI roles, reviews and baseline protection</h1>
 
 <p align="center">Organize Codex, Antigravity and Claude Code sessions by project on one Windows board.</p>
 
@@ -70,12 +70,12 @@ Search **All projects** for **INT4**. Why are the logits identical before and af
 
 The **RACI** responsibility matrix inspired the **D / E / C / I** roles. We adapted them for teams working with multiple AI agents.
 
-- **D (Decision/Control)** makes the final call, accepts deliverables and decides when to lock the baseline.
-- **E (Expert)** carries out subtasks or contributes specialist work.
-- **C (Consulted)** offers advice before an assignment or when work stalls.
-- **I (Interested)** follows progress and checks the history in snapshots.
+- **D (Decision)** makes the final call, approves work and decides when to lock the baseline.
+- **E (Expert)** completes subtasks or contributes specialist expertise.
+- **C (Consulted)** advises before an assignment or when work stalls.
+- **I (Interested)** tracks progress and reviews snapshot history.
 
-> DECI roles do not map directly to RACI. DECI is not an official project management standard.
+> DECI is specific to this project. Its roles do not map directly to RACI or define an official project management standard.
 
 <a name="setup"></a>
 
@@ -279,7 +279,7 @@ You can also paste a JSON array or a Markdown table. Include the project on each
 
 </details>
 
-Imported IDs include the source to prevent collisions. The main project uses `ext:<source>:<session-id>`. Other projects also encode the project in the ID. Importing the list again leaves local records intact.
+Imported IDs include the source to prevent collisions. The main project uses `ext:<source>:<session-id>`. For other projects, the ID also includes a project identifier to keep matching session IDs separate. Importing the list again leaves local records intact.
 
 Binding preserves the assignment's owner, DECI roles, status, report and relationships. If both cards have parents, detach one before binding.
 
