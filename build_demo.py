@@ -206,6 +206,7 @@ def build():
     html = section(html, '<button id="newDispatch"', '<div class="segments" id="allView"')
     html = section(html, '<div id="dispatchBar"', '<div id="refine"')
     html = section(html, '<dialog id="movePanel"', '<dialog id="taskPanel"')
+    html = section(html, '<button id="groupPicked"', '<button id="feedPicked"')
     html = section(html, '<div class="addtask">', '</dialog>',
                    '<p>演示模式只读，不会修改数据或打开真实会话。</p>\n')
     html = section(html, '<button id="about"', '</button>',

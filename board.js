@@ -408,6 +408,7 @@ function taskButtons(a){
       if(expandedTasks.has(a.id))expandedTasks.delete(a.id);
       else expandedTasks.set(a.id,new Set());
       show();
+      if(!demo && picks.size)updateConfirmation();
       try{
         remember(expandedPrefix+a.id,list.hidden?null:'1','expand');
         rememberTaskView();
@@ -1452,14 +1453,27 @@ function pendingRows(grid,rows){
   }
 }
 function updateConfirmation(){
-  const choices=new Map();
-  if(picks.size)for(const box of boardRoot.querySelectorAll('.suggestions[data-first]')){
-    const id=box.parentElement.dataset.id;
-    if(picks.has(id) && !box.closest('details:not([open])'))choices.set(id,box.dataset.first);
+  const choices=new Map(),ids=new Set();
+  if(picks.size)for(const input of boardRoot.querySelectorAll('.relpick:checked')){
+    if(input.closest('details:not([open]),[hidden]'))continue;
+    const card=input.closest('[data-id]'),id=card.dataset.id;
+    const item=lookup(id);
+    if(!item || !eligible(item))continue;
+    ids.add(id);
+    const first=card.querySelector(':scope > .suggestions')?.dataset.first;
+    if(first)choices.set(id,first);
+  }
+  const picker=$('groupPicked');
+  picker.hidden=!ids.size;
+  picker.classList.toggle('primary',!choices.size);
+  if(ids.size){
+    picker.textContent=tr('选择分组')+' · '+ids.size;
+    picker.prepend(icon('folder'));
+    picker.onclick=()=>organize('','',[...ids]);
   }
   const button=$('confirmPicked');
   button.hidden=!choices.size;
-  $('feedPicked').classList.toggle('primary',!choices.size);
+  $('feedPicked').classList.toggle('primary',!ids.size);
   if(choices.size){
     button.textContent=tr('按首选确认 · {0}',choices.size);
     button.onclick=()=>confirmGroups(Object.fromEntries(choices),true);
@@ -1639,7 +1653,7 @@ function renderOverview(rows,keep){
     };
     section.ontoggle=()=>{
       if(section.open)fill();
-      if(!demo && g.waiting && picks.size)updateConfirmation();
+      if(!demo && picks.size && grid.querySelector('.relpick:checked'))updateConfirmation();
     };
     body.append(section);
   }
@@ -1692,29 +1706,36 @@ function showFamily(key){
   target.node.scrollIntoView({block:'start'});
 }
 let selection=[];
+let groupOnly=false;
 const kind=$('relationKind');
 segments(kind,Object.entries(relationLabels),'group');
-function organize(id='',name=''){
-  selection=id?[id]:[...picks].filter(i=>lookup(i) && eligible(lookup(i)));
+function organize(id='',name='',batch){
+  groupOnly=!!batch;
+  $('organizer').classList.toggle('group-picker',groupOnly);
+  selection=batch || (id?[id]:[...picks].filter(i=>lookup(i) && eligible(lookup(i))));
   managing=id;
   $('relQuery').value='';
   $('crossOption').hidden=!currentProject;
   $('crossProject').checked=!currentProject || selection.some(i=>!inProject(lookup(i)));
   $('groupName').value=name;
+  $('groupName').placeholder=groupOnly?tr('搜索分组或输入新组名'):tr('输入新组名，或点选已有组');
   const suggested=selection.some(hasSuggestion);
   selectSegment(kind,id && !suggested?'task':'group');
   $('organizer').showModal();
   drawOrganizer();
-  $(suggested && !name?'groupName':'relQuery').focus();
+  $('existingGroups').scrollTop=0;
+  $(groupOnly || suggested && !name?'groupName':'relQuery').focus();
 }
 $('organize').onclick=()=>organize();
 kind.onchange=drawOrganizer;
 $('resetRelations').onclick=()=>{selection=[];drawOrganizer()};
 function drawOrganizer(){
   selection=selection.filter(id=>lookup(id));
+  if(groupOnly && !selection.length)return $('organizer').close();
+  $('organizeTitle').textContent=groupOnly?tr('选择分组')+' · '+selection.length:tr('整理会话');
   const named=kind.value==='group',head=selection[0];
   $('groupNames').hidden=!named;
-  $('relationHint').textContent={
+  $('relationHint').textContent=groupOnly?tr('点组名直接加入，已有的手动分组会保留。'):{
     task:tr('第一条是主任务，其他会话作为子任务，由主任务统一验收。'),
     related:tr('第一条与其他会话分别建立双向关联，用于协作或互相参考。'),
     group:selection.some(id=>live.autoGroups?.[id])?
@@ -1722,15 +1743,23 @@ function drawOrganizer(){
       tr('用组名把会话放在一起。一个会话可以加入多个组。')
   }[kind.value];
   const suggestions=named && selection.length===1 && hasSuggestion(head)?groupOptions(head):[];
-  const names=collections.filter(g=>g.kind==='group').map(g=>g.title);
-  const sorted=new Set([...suggestions,...names]);
+  const names=collections.filter(g=>g.kind==='group' && !(groupOnly && g.waiting)).map(g=>g.title);
+  const sorted=new Set([...(groupOnly?selection.flatMap(groupOptions):suggestions),...names]);
   $('existingGroups').replaceChildren(...[...sorted].map(name=>{
-    const button=action(groupTitle(name),()=>{$('groupName').value=name;readyToSave()});
+    const button=action(groupTitle(name),()=>{
+      if(groupOnly)return saveRelations({kind:'group',owner:name,ids:selection});
+      $('groupName').value=name;
+      readyToSave();
+    });
     button.value=groupTitle(name);
-    if(suggestions.includes(name))button.prepend(el('b','',live.groupSuggestions?.[head]?.length?tr('推荐'):tr('项目常用')));
+    if(groupOnly){
+      button.prepend(icon('folder'));
+      button.title=tr('加入「{0}」',name);
+    }else if(suggestions.includes(name))button.prepend(el('b','',live.groupSuggestions?.[head]?.length?tr('推荐'):tr('项目常用')));
     return button;
   }));
   filterGroups();
+  if(groupOnly)return readyToSave();
   const picked=$('pickedSessions');
   picked.replaceChildren();
   for(const id of selection){
@@ -1771,9 +1800,16 @@ function readyToSave(){
   const name=$('groupName').value.trim(),named=kind.value==='group';
   const existing=named && collections.some(g=>g.kind==='group' && g.title===name);
   const suggested=named && selection.some(hasSuggestion);
+  const save=$('saveRelations');
+  save.hidden=groupOnly && (!name || existing || name===pendingGroup || name===groupTitle(pendingGroup));
+  if(groupOnly){
+    save.textContent=tr('创建并加入「{0}」',name);
+    save.disabled=savingTask || save.hidden;
+    return;
+  }
   const label=existing?(suggested?tr('确认分组'):tr('加入分组')):named?tr('创建分组'):tr('保存关系');
-  $('saveRelations').textContent=label+' · '+selection.length;
-  $('saveRelations').disabled=savingTask || selection.length<(existing || suggested?1:2) || (named && !name);
+  save.textContent=label+' · '+selection.length;
+  save.disabled=savingTask || selection.length<(existing || suggested?1:2) || (named && !name);
 }
 function relResults(){
   const q=$('relQuery').value.trim().toLowerCase();
@@ -1820,12 +1856,18 @@ $('saveRelations').onclick=()=>{
 };
 async function saveRelations(payload){
   if(savingTask)return;
+  const batch=groupOnly;
   savingTask=true;
   readyToSave();
   try{
     const result=await api('relate',payload);
     Object.assign(live,result);
-    if(payload.remove){
+    if(batch){
+      for(const id of payload.ids)picks.delete(id);
+      $('organizer').close();
+      group(true);
+      toast(tr('已将 {0} 张卡片加入「{1}」',payload.ids.length,payload.owner));
+    }else if(payload.remove){
       group(true);drawOrganizer();toast(tr('已解除关联，会话已保留'));
     }else{
       picks.clear();pickLabel();
@@ -2202,7 +2244,7 @@ function viewingSubtasks(){
 }
 function render(keep=false){
   drawBoard(keep);
-  if(!demo && (picks.size || !$('confirmPicked').hidden))updateConfirmation();
+  if(!demo && (picks.size || !$('groupPicked').hidden))updateConfirmation();
 }
 function drawBoard(keep){
   arranging?.();

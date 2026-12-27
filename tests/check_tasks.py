@@ -341,7 +341,17 @@ def check_confirm_groups(board, db, manager, peer):
     assert api('/undo', {'id':entry['id']}) == {'ok': True}
     restored = board.group_state(db)
     assert sorted(restored.pop('relations')) == sorted(before.pop('relations')) and restored == before
-    print('OK: one click, mixed pending batch, missing, stale and hidden selections, one undo')
+    # The shared target also accepts cards with no suggestion and non-pending members.
+    selected = ['main',child,NATIVE,peer]
+    after = api('/relate', dict(kind='group', owner='Art', ids=selected))
+    assert all(['group','Art',sid] in after['relations'] for sid in selected)
+    assert not after['autoGroups'] and not any(name == au.WAIT for _,name,_ in after['relations'])
+    assert ['group','Keep','main'] in after['relations'] and ['group','Docs',peer] in after['relations']
+    entry = api('/history', {})[0]
+    assert entry['count'] == 4 and api('/undo', {'id': entry['id']}) == {'ok': True}
+    assert board.group_state(db)['autoGroups'] == before['autoGroups']
+    assert ['group',au.WAIT,'main'] in board.relations(db) and ['group','Art',peer] not in board.relations(db)
+    print('OK: one click, mixed pending batch, shared target, stale and hidden selections, one undo')
 
 
 def check_history(board, db, manager, peer):

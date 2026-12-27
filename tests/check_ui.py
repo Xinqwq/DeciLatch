@@ -193,7 +193,7 @@ const buttons=collections.map(g=>({value:g.title})), kind={value:"group"}, savin
 const fields={groupName:{value:"ook"},existingGroups:{children:buttons},saveRelations:{}}, $=id=>fields[id];
 filterGroups();
 assert.deepEqual(buttons.map(b=>b.hidden),[true,false]);
-let selection;
+let selection,groupOnly=false;
 for(const [id,name,disabled] of [
   ["x","New",false],["a","New",false],["b","New",true],["b","Books",false],["x","  ",true]
 ]){
@@ -224,16 +224,31 @@ live.groupSuggestions.y=["Drafts"];
 const batches=pendingBatches(["x","y","z","b"].map(lookup));
 assert.deepEqual(batches.get("Books").map(a=>a.id),["x","z"]);
 assert.deepEqual(batches.get(null).map(a=>a.id),["y","b"]);
-const candidate=(id,first,closed=false)=>({parentElement:{dataset:{id}},dataset:{first},closest:()=>closed});
-const boardRoot={querySelectorAll:()=>[candidate("x","Books"),candidate("z","Drafts"),candidate("a","Other",true)]};
+const candidate=(id,first,closed=false)=>({closest:q=>q==="[data-id]"?
+  {dataset:{id},querySelector:()=>first?{dataset:{first}}:null}:closed});
+const boardRoot={querySelectorAll:()=>[candidate("x","Books"),candidate("z","Drafts"),
+  candidate("a","Other",true),candidate("b"),candidate("x")]};
 fields.confirmPicked={};fields.feedPicked={classList:{toggle(){}}};
+fields.groupPicked={classList:{toggle(){}},prepend(){}};
 let payload;
+const icon=()=>({}),saveRelations=body=>payload=body;
+const organize=(id,name,ids)=>{selection=ids;groupOnly=true};
 const confirmGroups=(choices,first)=>payload={choices,first};
-for(const id of ["x","z","a","filtered"])picks.add(id);
+for(const id of ["x","z","b","a","filtered"])picks.add(id);
 updateConfirmation();
 fields.confirmPicked.onclick();
 assert.deepEqual(payload,{choices:{x:"Books",z:"Drafts"},first:true});
-picks.clear();updateConfirmation();assert.ok(fields.confirmPicked.hidden);
+fields.groupPicked.onclick();
+assert.deepEqual(selection,["x","z","b"]);
+const groups=choices();
+assert.deepEqual(groups.map(b=>b.value),["Books","Drafts"]);
+groups[1].onclick();
+assert.deepEqual(payload,{kind:"group",owner:"Drafts",ids:["x","z","b"]});
+for(const name of ["",pendingGroup,"Books","New"]){
+  fields.groupName.value=name;readyToSave();
+  assert.equal(fields.saveRelations.hidden,name!=="New");
+}
+picks.clear();updateConfirmation();assert.ok(fields.confirmPicked.hidden && fields.groupPicked.hidden);
 fields.relayToggle={setAttribute(){}};
 let scope="all";
 ''' + relay_ui + r'''
