@@ -208,14 +208,26 @@ function column(item,view=scope){
 function updated(item){
   return live.work[item.codexThread]?.updated || item.updated;
 }
+const cardsById=new Map();
 function lookup(id){
-  return data.find(a=>a.id===id);
+  return cardsById.get(id);
 }
 function eligible(a){
   return !live.external[a.id]?.pending && (a.scope==='main' || a.scope==='agent' || automatic(a.scope));
 }
+let indexedTasks;
+const childrenByParent=new Map();
 function childrenOf(id,includeHidden=false){
-  return Object.entries(live.tasks).filter(([key,t])=>t.parent===id && (includeHidden || !hiddenIds.has(key))).map(([key,t])=>({...t,id:key}));
+  if(indexedTasks!==live.tasks){
+    childrenByParent.clear();
+    for(const [key,t] of Object.entries(live.tasks)){
+      if(!childrenByParent.has(t.parent))childrenByParent.set(t.parent,[]);
+      childrenByParent.get(t.parent).push({...t,id:key});
+    }
+    indexedTasks=live.tasks;
+  }
+  const rows=childrenByParent.get(id) || [];
+  return includeHidden?rows:rows.filter(t=>!hiddenIds.has(t.id));
 }
 function taskLabel(t){
   return t.title || lookup(t.id)?.title || tr('会话暂不可用');
@@ -1033,6 +1045,15 @@ function contactRows(box,a){
 const orderKey=area=>'kanban.placement.'+JSON.stringify([projectKey(),area]);
 const bundles=new Map();
 let pinned=new Set(),arranging=null;
+// One preference keeps the two pin actions mutually exclusive and undoable together.
+const bottomKey=id=>'bottom:'+id;
+const pinZone=id=>pinned.has(id)?1:pinned.has(bottomKey(id))?-1:0;
+function togglePin(ids,id,bottom){
+  const key=bottom?bottomKey(id):id;
+  ids.delete(bottom?id:bottomKey(id));
+  if(ids.has(key))ids.delete(key);else ids.add(key);
+  return ids;
+}
 function readPlacement(area){
   try{
     const ids=JSON.parse(localStorage.getItem(orderKey(area)));
@@ -1043,6 +1064,7 @@ function readPlacement(area){
 function placedRows(rows,area){
   const ranks=new Map((sortMode()==='manual'?readPlacement(area):[]).map((key,i)=>[key,i]));
   if(!ranks.size && !pinned.size)return rows;
+  const bottomRanks=area==='groups'?new Map([...pinned].map((key,i)=>[key,i])):null;
   const units=new Map();
   for(const row of rows){
     const id=area==='groups'?row.key:row.id;
@@ -1052,6 +1074,9 @@ function placedRows(rows,area){
     if(!units.has(key))units.set(key,{items:[],fixed:0,rank});
     const unit=units.get(key);
     if(pinned.has(id))unit.fixed=1;
+    else if(bottomRanks?.has(bottomKey(id))){
+      unit.fixed=-1;unit.rank=bottomRanks.get(bottomKey(id));
+    }
     unit.items.push(row);
   }
   return [...units.values()].sort((a,b)=>b.fixed-a.fixed || a.rank-b.rank).flatMap(u=>u.items);
@@ -1065,7 +1090,8 @@ function savePlacement(area,ids,kind,button){
   const target=[...boardRoot.querySelectorAll('[data-arrange]')].find(n=>n.dataset.arrange===id &&
     n.parentElement.dataset.family===path && n.parentElement.dataset.lane===lane);
   if(target){
-    target.querySelector(kind==='pin'?'button.pin':'button.grip')?.focus({preventScroll:true});
+    target.fillCard?.();
+    target.querySelector(button.classList.contains('pin-bottom')?'button.pin-bottom':kind==='pin'?'button.pin':'button.grip')?.focus({preventScroll:true});
     (target.querySelector('summary') || target).scrollIntoView({block:'nearest',inline:'nearest'});
   }
 }
@@ -1076,26 +1102,40 @@ function moveInList(existing,visible,from,to){
   let i=0;
   return existing.map(id=>subset.has(id)?next[i++]:id).concat(next.slice(i));
 }
+function groupDrag(card){
+  const grid=card.closest('.session-grid');
+  if(demo || scope!=='all' || !grid || !card.querySelector('.relpick'))return;
+  const id=card.dataset.id,source=grid.closest('[data-drop-group]')?.dataset.dropGroup;
+  const ids=picks.has(id)?[...grid.querySelectorAll('.session[data-id]')].map(item=>item.dataset.id).filter(key=>picks.has(key)):[id];
+  return {ids,source};
+}
+function groupTarget(drag,hit){
+  const section=drag && hit?.closest('[data-drop-group]');
+  return section && section.dataset.dropGroup!==drag.source?section:null;
+}
+function dropCards({ids,source},section,copy){
+  saveRelations({kind:'group',owner:section.dataset.dropGroup,ids,moveFrom:source && !copy?[source]:[]},true);
+}
 function orderControls(node,bar,id,title,drag=true){
   node.dataset.arrange=id;
-  const fixed=pinned.has(id);
-  const pin=action('',e=>{
-    e.preventDefault();
-    const ids=new Set(readPlacement('pins'));
-    if(fixed)ids.delete(id);else ids.add(id);
-    savePlacement('pins',ids,'pin',pin);
-  },'icon pin');
-  pin.setAttribute('aria-pressed',fixed);
-  pin.title=(fixed?tr('取消置顶'):tr('置顶'))+' · '+title;
-  pin.setAttribute('aria-label',pin.title);
-  pin.append(icon('pin'));bar.append(pin);
+  const family=node.matches('.family'),fixed=pinZone(id);
+  for(const bottom of family?[false,true]:[false]){
+    const name=bottom?'pin-bottom':'pin',active=fixed===(bottom?-1:1);
+    const pin=action('',e=>{
+      e.preventDefault();
+      savePlacement('pins',togglePin(new Set(readPlacement('pins')),id,bottom),'pin',pin);
+    },'icon '+name);
+    pin.setAttribute('aria-pressed',active);
+    pin.title=(bottom?(active?tr('取消置底'):tr('置底')):(active?tr('取消置顶'):tr('置顶')))+' · '+title;
+    pin.setAttribute('aria-label',pin.title);
+    pin.append(icon(name));bar.append(pin);
+  }
   if(!drag || sortMode()!=='manual')return;
-  const tip=tr('长按拖动排序，或按方向键移动');
+  const tip=!demo && !family && $('allView').value==='groups'?tr('长按拖动排序或移到其他分组，按住 Ctrl 保留原组'):tr('长按拖动排序，或按方向键移动');
   const grip=action('',e=>{e.preventDefault();if(!held)toast(tip)},'icon grip');
   grip.append(icon('grip'));bar.append(grip);
   grip.title=tip;grip.setAttribute('aria-label',tip+' · '+title);
   grip.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown ArrowLeft ArrowRight');
-  const family=node.matches('.family');
   let held=false;
   function move(target){
     const list=node.parentElement;
@@ -1103,11 +1143,12 @@ function orderControls(node,bar,id,title,drag=true){
     const unit=n=>list.dataset.lane && bundles.get(n.dataset.arrange) || n.dataset.arrange;
     const items=[...list.children].filter(n=>n.dataset.arrange);
     const pins=new Set(items.filter(n=>pinned.has(n.dataset.arrange)).map(unit));
-    const visible=[...new Set(items.map(unit))].filter(k=>pins.has(k)===pins.has(unit(node)));
+    const visible=[...new Set(items.map(unit))].filter(k=>family?pinZone(k)===fixed:pins.has(k)===pins.has(unit(node)));
     const from=visible.indexOf(unit(node));
     const to=typeof target==='number'?from+target:visible.indexOf(unit(target));
     if(to<0 || to>=visible.length || from===to)return;
-    savePlacement(area,moveInList(readPlacement(area),visible,from,to),'arrange',grip);
+    const bottom=family && fixed===-1,storage=bottom?'pins':area;
+    savePlacement(storage,moveInList(readPlacement(storage),bottom?visible.map(bottomKey):visible,from,to),'arrange',grip);
   }
   if(family){
     const pair=el('span','group-steps');
@@ -1129,43 +1170,61 @@ function orderControls(node,bar,id,title,drag=true){
     e.preventDefault();held=false;
     grip.setPointerCapture(e.pointerId);
     arranging=finish;
-    let x=e.clientX,y=e.clientY,frame,target;
-    const list=node.parentElement;
+    let x=e.clientX,y=e.clientY,frame,target,destination,copy=e.ctrlKey;
+    const list=node.parentElement,transfer=family?null:groupDrag(node);
     const ghost=el('div','order-ghost glass',title);
-    const scroller=list.scrollHeight>list.clientHeight?list:boardRoot;
-    const hitAt=(x,y)=>{
-      const hit=document.elementFromPoint(x,y)?.closest(family?'.family':'.session');
+    const scroller=list.matches('.session-grid')?boardRoot:list.scrollHeight>list.clientHeight?list:boardRoot;
+    const hitAt=point=>{
+      const hit=point?.closest(family?'.family':'.session');
       if(hit?.parentElement!==list || hit===node || !hit.dataset.arrange)return null;
-      return family && pinned.has(hit.dataset.arrange)!==fixed?null:hit;
+      return family && pinZone(hit.dataset.arrange)!==fixed?null:hit;
     };
     const tick=()=>{
       const box=scroller.getBoundingClientRect();
       if(y<box.top+38 || y>box.bottom-38)scroller.scrollTop+=y<box.top+38?-10:10;
       const pad=ghost.offsetWidth/2+8;
       ghost.style.transform='translate('+Math.max(pad,Math.min(innerWidth-pad,x))+'px,'+(y+14)+'px)';
-      target?.classList.remove('insert-before','insert-after');
-      target=hitAt(x,y);
-      if(target)target.classList.add(node.compareDocumentPosition(target)&Node.DOCUMENT_POSITION_FOLLOWING?'insert-after':'insert-before');
+      const point=document.elementFromPoint(x,y);
+      const next=groupTarget(transfer,point),hit=hitAt(point);
+      if(destination!==next){
+        destination?.classList.remove('group-drop');
+        destination=next;
+        destination?.classList.add('group-drop');
+      }
+      const label=next?tr(transfer.source && !copy?'移到「{0}」':'加入「{0}」',next.dataset.dropGroup):title;
+      const text=transfer?.ids.length>1?transfer.ids.length+' · '+label:label;
+      if(ghost.textContent!==text)ghost.textContent=text;
+      if(target!==hit){
+        target?.classList.remove('insert-before','insert-after');
+        target=hit;
+        if(target)target.classList.add(node.compareDocumentPosition(target)&Node.DOCUMENT_POSITION_FOLLOWING?'insert-after':'insert-before');
+      }
       frame=requestAnimationFrame(tick);
     };
     const timer=setTimeout(()=>{
       held=true;highlight(null);node.classList.add('ordering');document.body.append(ghost);tick();
     },240);
-    grip.onpointermove=ev=>{x=ev.clientX;y=ev.clientY};
-    const escape=ev=>{if(ev.key==='Escape')finish()};
+    grip.onpointermove=ev=>{x=ev.clientX;y=ev.clientY;copy=ev.ctrlKey};
+    const keys=ev=>{copy=ev.ctrlKey;if(ev.key==='Escape')finish()};
     function finish(ev){
       clearTimeout(timer);cancelAnimationFrame(frame);arranging=null;
       window.removeEventListener('blur',finish);
-      document.removeEventListener('keydown',escape);
+      document.removeEventListener('keydown',keys);
+      document.removeEventListener('keyup',keys);
+      destination?.classList.remove('group-drop');
       grip.onpointerup=grip.onpointermove=grip.onlostpointercapture=null;
       target?.classList.remove('insert-before','insert-after');
       node.classList.remove('ordering');ghost.remove();
       if(ev?.type==='pointerup' && held){
-        const drop=hitAt(ev.clientX,ev.clientY);
+        const point=document.elementFromPoint(ev.clientX,ev.clientY);
+        const section=groupTarget(transfer,point);
+        if(section)return dropCards(transfer,section,ev.ctrlKey);
+        const drop=hitAt(point);
         if(drop)move(drop);
       }
     }
-    document.addEventListener('keydown',escape);
+    document.addEventListener('keydown',keys);
+    document.addEventListener('keyup',keys);
     window.addEventListener('blur',finish);
     grip.onpointerup=grip.onlostpointercapture=finish;
   };
@@ -1222,14 +1281,27 @@ function relatedIds(id){
   return ids;
 }
 const boardRoot=$('board');
-let litCard=null;
+let litCard=null,scrollTimer,refreshPending=false;
+boardRoot.addEventListener('scroll',()=>{
+  if(!scrollTimer){
+    boardRoot.classList.add('scrolling');
+    highlight(null);
+  }
+  clearTimeout(scrollTimer);
+  scrollTimer=setTimeout(()=>{
+    scrollTimer=0;
+    boardRoot.classList.remove('scrolling');
+    if(!moving && !arranging && !narrow.matches)highlight(boardRoot.querySelector('.card[data-id]:hover'));
+    if(refreshPending){refreshPending=false;refresh()}
+  },140);
+},{capture:true,passive:true});
 function highlight(card){
-  if(card===litCard)return;
+  if(card===litCard || card && (scrollTimer || moving || arranging))return;
   litCard=card;
   boardRoot.classList.remove('tracing');
   for(const node of boardRoot.querySelectorAll('.lit,.origin'))node.classList.remove('lit','origin');
   for(const head of boardRoot.querySelectorAll('[data-matches]'))delete head.dataset.matches;
-  if(!card || moving || arranging)return;
+  if(!card)return;
   const ids=relatedIds(card.dataset.id);
   if(ids.size===1)return;
   const hits=new Map();
@@ -1496,6 +1568,10 @@ async function confirmGroups(choices,first=false){
 function overviewCard(a,kind,waiting=false){
   const item=el('article','card session');
   item.dataset.id=a.id;
+  fillSession(item,a,kind,waiting);
+  return item;
+}
+function fillSession(item,a,kind,waiting){
   const r=live.external[a.id],pending=r?.pending;
   const key=scope==='external'?(pending?'pending':r.status):column(a),scene=live.scenes[a.codexThread],task=live.tasks[a.id];
   const top=el('div','cardtop');
@@ -1576,14 +1652,42 @@ function overviewCard(a,kind,waiting=false){
     if(e.target.closest('a,button,input,label,details.task-outline') || getSelection().toString())return;
     primaryAction();
   };
-  return item;
 }
+let cardObserver;
 function renderOverview(rows,keep){
   const root=$('board'),scroll=keep?root.scrollTop:0;
   root.classList.remove('single','auto');
   const body=document.createDocumentFragment();
-  const offsets=new Map();
-  if(keep)for(const grid of root.querySelectorAll('[data-family]'))offsets.set(grid.dataset.family,grid.scrollTop);
+  const heights=new Map();
+  if(scope==='all' && rows.length>100 && !search && 'IntersectionObserver' in window){
+    // Reuse measured row heights above the viewport when background sync rebuilds the grid.
+    if(scroll){
+      const {top,bottom}=root.getBoundingClientRect();
+      for(const item of root.querySelectorAll('.session-grid .session:not(.deferred),.deferred[style]')){
+        const rect=item.getBoundingClientRect();
+        if(rect.height && rect.top<bottom)heights.set(item.dataset.id,rect.bottom>top?0:rect.height);
+      }
+    }
+    cardObserver=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries)if(isIntersecting && target.isConnected)target.fillCard?.();
+    },{root,rootMargin:'900px 0px'});
+  }
+  function slot(a,kind){
+    const height=heights.get(a.id);
+    if(!cardObserver || height===0 || picks.has(a.id))return overviewCard(a,kind);
+    const item=el('article','card session deferred');
+    item.dataset.arrange=item.dataset.id=a.id;
+    if(height)item.style.minHeight=height+'px';
+    item.fillCard=()=>{
+      cardObserver.unobserve(item);
+      delete item.fillCard;
+      item.classList.remove('deferred');
+      item.style.minHeight='';
+      fillSession(item,a,kind,false);
+    };
+    cardObserver.observe(item);
+    return item;
+  }
   const visible=new Map(rows.map((a,i)=>[a.id,i])),placed=new Set();
   const since=scope==='all'?dateLimit(+dateChoices.value):0;
   const allowed=id=>lookup(id) && (!since || updated(lookup(id))>=since);
@@ -1615,6 +1719,7 @@ function renderOverview(rows,keep){
     if(scenes.length)metrics.push(tr('场景通过')+' '+scenes.filter(s=>s.result==='PASS').length+'/'+scenes.length);
     heading.append(el('small','',metrics.join('  ·  ')));
     summary.append(sign,heading);
+    if(!demo && g.kind==='group' && !g.waiting)section.dataset.dropGroup=g.title;
     orderControls(section,summary,g.key,heading.title);
     if(outside.length){
       const toggle=action(full?tr('只看本项目'):tr('查看全组 +')+outside.length,()=>{
@@ -1626,7 +1731,7 @@ function renderOverview(rows,keep){
     if(lead){
       summary.append(action(tr('定位父卡'),()=>jumpToCard(lead)),action(lead.agDesktop || lead.codexThread?sessionLabel(lead):tr('打开主会话'),()=>viewSession(lead)),
         action(tr('验收'),()=>openTasks(lead.id)),action(tr('管理'),()=>organize(lead.id)));
-    }else if(g.kind==='group')summary.append(action(tr('添加成员'),()=>organize('',g.title)));
+    }else if(g.kind==='group')summary.append(action(tr('添加会话'),()=>organize('',g.title)));
     g.node=section;
     section.append(summary);
     const grid=el('div','session-grid');
@@ -1637,7 +1742,7 @@ function renderOverview(rows,keep){
       built=true;
       const ordered=placedRows(entries,g.key);
       if(!demo && g.waiting)pendingRows(grid,ordered);
-      else for(const {id,kind} of ordered)grid.append(overviewCard(lookup(id),kind));
+      else for(const {id,kind} of ordered)grid.append(slot(lookup(id),kind));
       if(!entries.length)grid.append(el('div','empty',tr('当前条件下没有匹配的成员')));
     }
     for(const x of entries)placed.add(x.id);
@@ -1658,8 +1763,8 @@ function renderOverview(rows,keep){
     body.append(section);
   }
   for(const pair of body.querySelectorAll('.group-steps')){
-    const section=pair.closest('.family'), fixed=pinned.has(section.dataset.arrange);
-    const blocked=other=>!other || pinned.has(other.dataset.arrange)!==fixed;
+    const section=pair.closest('.family'), fixed=pinZone(section.dataset.arrange);
+    const blocked=other=>!other || pinZone(other.dataset.arrange)!==fixed;
     pair.firstChild.disabled=blocked(section.previousElementSibling);
     pair.lastChild.disabled=blocked(section.nextElementSibling);
   }
@@ -1667,12 +1772,11 @@ function renderOverview(rows,keep){
   if(others.length){
     if(body.childNodes.length)body.append(el('h3','unlinked',tr('未分组')+' · '+others.length));
     const grid=el('div','session-grid');
-    for(const a of scope==='all'?placedRows(others,'singles'):others)grid.append(overviewCard(a));
+    for(const a of scope==='all'?placedRows(others,'singles'):others)grid.append(slot(a));
     body.append(grid);
   }
   if(!rows.length)body.append(el('div','empty',scope==='external' && !search?($('dispatchView').value==='pending'?tr('没有待认领的会话，可导入本项目清单。'):tr('点击「＋ 派发」创建卡片，无需会话 ID。')):tr('没有匹配的会话')));
   root.replaceChildren(body);
-  if(keep)for(const grid of root.querySelectorAll('[data-family]'))grid.scrollTop=offsets.get(grid.dataset.family) || 0;
   root.scrollTop=scroll;
 }
 
@@ -1707,12 +1811,44 @@ function showFamily(key){
 }
 let selection=[];
 let groupOnly=false;
+const groupAction=$('groupAction'),moveSources=$('moveSources');
+segments(groupAction,[['keep',tr('保留原组')],['move',tr('移出原组')]],'keep');
+function sourcesToMove(){
+  return moveSources.hidden?[]:[...moveSources.querySelectorAll('[aria-pressed=true]')].map(b=>b.value);
+}
+function setupGroupAction(){
+  const sources=new Map();
+  if(groupOnly)for(const id of selection){
+    for(const {kind,owner,group} of relationsOf(id)){
+      if(kind==='group' && !group.waiting)sources.set(owner,(sources.get(owner) || 0)+1);
+    }
+  }
+  groupAction.hidden=!sources.size;
+  selectSegment(groupAction,'keep');
+  moveSources.hidden=true;
+  moveSources.replaceChildren(...[...sources].map(([name,count])=>{
+    const b=action(name,()=>{
+      b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+      readyToSave();
+    },'source-group');
+    b.value=name;
+    b.setAttribute('aria-pressed',sources.size===1);
+    b.prepend(icon('check'));
+    b.append(el('span','number',count));
+    return b;
+  }));
+}
+groupAction.onchange=()=>{
+  moveSources.hidden=groupAction.value!=='move';
+  drawOrganizer();
+};
 const kind=$('relationKind');
 segments(kind,Object.entries(relationLabels),'group');
 function organize(id='',name='',batch){
   groupOnly=!!batch;
   $('organizer').classList.toggle('group-picker',groupOnly);
   selection=batch || (id?[id]:[...picks].filter(i=>lookup(i) && eligible(lookup(i))));
+  setupGroupAction();
   managing=id;
   $('relQuery').value='';
   $('crossOption').hidden=!currentProject;
@@ -1735,7 +1871,8 @@ function drawOrganizer(){
   $('organizeTitle').textContent=groupOnly?tr('选择分组')+' · '+selection.length:tr('整理会话');
   const named=kind.value==='group',head=selection[0];
   $('groupNames').hidden=!named;
-  $('relationHint').textContent=groupOnly?tr('点组名直接加入，已有的手动分组会保留。'):{
+  $('relationHint').textContent=groupOnly?(!moveSources.hidden?tr('选择要移出的原组，再点目标组。其他分组会保留。'):
+    groupAction.hidden?tr('点组名直接加入。待确认的卡片会从待确认列表移出。'):tr('点组名直接加入，已有的手动分组会保留。')):{
     task:tr('第一条是主任务，其他会话作为子任务，由主任务统一验收。'),
     related:tr('第一条与其他会话分别建立双向关联，用于协作或互相参考。'),
     group:selection.some(id=>live.autoGroups?.[id])?
@@ -1754,7 +1891,7 @@ function drawOrganizer(){
     button.value=groupTitle(name);
     if(groupOnly){
       button.prepend(icon('folder'));
-      button.title=tr('加入「{0}」',name);
+      button.title=moveSources.hidden?tr('加入「{0}」',name):tr('移到「{0}」',name);
     }else if(suggestions.includes(name))button.prepend(el('b','',live.groupSuggestions?.[head]?.length?tr('推荐'):tr('项目常用')));
     return button;
   }));
@@ -1803,8 +1940,10 @@ function readyToSave(){
   const save=$('saveRelations');
   save.hidden=groupOnly && (!name || existing || name===pendingGroup || name===groupTitle(pendingGroup));
   if(groupOnly){
-    save.textContent=tr('创建并加入「{0}」',name);
-    save.disabled=savingTask || save.hidden;
+    const sources=sourcesToMove(),missing=!moveSources.hidden && !sources.length;
+    for(const b of $('existingGroups').children)b.disabled=savingTask || missing || sources.includes(b.value);
+    save.textContent=moveSources.hidden?tr('创建并加入「{0}」',name):tr('创建并移到「{0}」',name);
+    save.disabled=savingTask || save.hidden || missing;
     return;
   }
   const label=existing?(suggested?tr('确认分组'):tr('加入分组')):named?tr('创建分组'):tr('保存关系');
@@ -1854,19 +1993,26 @@ $('saveRelations').onclick=()=>{
   const named=kind.value==='group';
   saveRelations({kind:kind.value,owner:named?$('groupName').value.trim():selection[0],ids:named?selection:selection.slice(1)});
 };
-async function saveRelations(payload){
+async function saveRelations(payload,dropped=false){
   if(savingTask)return;
-  const batch=groupOnly;
+  const batch=dropped || groupOnly;
+  if(batch && !dropped){
+    const sources=sourcesToMove();
+    if(!moveSources.hidden && (!sources.length || sources.includes(payload.owner)))return;
+    if(sources.length || selection.some(id=>live.autoGroups?.[id] && live.autoGroups[id]!==pendingGroup))
+      payload.moveFrom=sources;
+  }
   savingTask=true;
-  readyToSave();
+  if(!dropped)readyToSave();
   try{
     const result=await api('relate',payload);
     Object.assign(live,result);
     if(batch){
       for(const id of payload.ids)picks.delete(id);
-      $('organizer').close();
+      if(!dropped)$('organizer').close();
       group(true);
-      toast(tr('已将 {0} 张卡片加入「{1}」',payload.ids.length,payload.owner));
+      toast(payload.moveFrom?.length?tr('已将 {0} 张卡片移到「{1}」',payload.ids.length,payload.owner):
+        tr('已将 {0} 张卡片加入「{1}」',payload.ids.length,payload.owner));
     }else if(payload.remove){
       group(true);drawOrganizer();toast(tr('已解除关联，会话已保留'));
     }else{
@@ -1878,7 +2024,7 @@ async function saveRelations(payload){
       toast(tr('已保存到本机看板'));
     }
   }catch{ /* The API shows the reason and keeps the selection. */ }
-  finally{savingTask=false;readyToSave()}
+  finally{savingTask=false;if(!dropped)readyToSave()}
 }
 
 const laneIcons={doing:'play',resume:'resume',waiting:'clock',reply:'chat',done:'done',imported:'import',
@@ -1907,12 +2053,12 @@ const actionNames={
   move:tr('移动卡片'),edit:tr('编辑会话'),approve:tr('通过验收'),unapprove:tr('撤销验收'),
   'task-add':tr('添加子任务'),'task-remove':tr('解除子任务'),'task-link':tr('修改子任务'),
   'task-rename':tr('编辑待办'),'link-task':tr('添加子任务'),'unlink-task':tr('解除子任务'),
-  'link-group':tr('添加到分组'),'unlink-group':tr('移出分组'),
+  'link-group':tr('添加到分组'),'unlink-group':tr('移出分组'),'move-group':tr('移动分组'),
   'link-related':tr('建立关联'),'unlink-related':tr('解除关联'),
   create:tr('新建派发卡'),assignment:tr('编辑派发卡'),claim:tr('认领会话'),bind:tr('绑定会话'),
   import:tr('导入会话'),export:tr('导出快照'),pet:tr('更换小怪兽'),theme:tr('更换主题'),
   language:tr('切换语言'),columns:tr('调整显示列'),view:tr('切换看板视图'),project:tr('切换项目'),
-  pin:tr('调整置顶'),arrange:tr('手动调整顺序'),
+  pin:tr('调整置顶或置底'),arrange:tr('手动调整顺序'),
   group:tr('展开或收起分组'),expand:tr('展开或收起子任务'),relays:tr('切换命令行联络')
 };
 const historyKey=()=>demo?'decilatch.demo.activity':'kanban.activity';
@@ -2038,6 +2184,8 @@ function demoHidden(){
 function applyVisibility(ids){
   hiddenIds=new Set(ids);
   data=allCards.filter(a=>!hiddenIds.has(a.id));
+  cardsById.clear();
+  for(const a of data)cardsById.set(a.id,a);
   for(const id of picks)if(!lookup(id))picks.delete(id);
   $('hideCount').textContent=hiddenIds.size;
   if($('hiddenPanel').open)showHidden();
@@ -2129,7 +2277,27 @@ async function setHidden(ids,hidden){
     if($('hiddenPanel').open)syncRestore();
   }
 }
+for(const event of ['dragenter','dragover'])boardRoot.addEventListener(event,e=>{
+  const target=groupTarget(moving?.transfer,e.target);
+  if(!target)return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect=e.ctrlKey?'copy':'move';
+  target.classList.add('group-drop');
+});
+boardRoot.addEventListener('dragleave',e=>{
+  const target=e.target.closest('[data-drop-group]');
+  if(target && !target.contains(e.relatedTarget))target.classList.remove('group-drop');
+});
+boardRoot.addEventListener('drop',e=>{
+  const target=groupTarget(moving?.transfer,e.target);
+  if(!target)return;
+  e.preventDefault();
+  const {transfer}=moving;
+  stopDrag();
+  dropCards(transfer,target,e.ctrlKey);
+});
 function stopDrag(){
+  boardRoot.querySelector('.group-drop')?.classList.remove('group-drop');
   moving=null;
   hideDrop.classList.remove('hungry','mouth-open');
   $('hideLabel').textContent=tr('已隐藏');
@@ -2149,9 +2317,9 @@ function bindHide(box,a,top,canMove=false){
     if(arranging)return e.preventDefault();
     e.stopPropagation();
     const ids=picks.has(a.id)?[...picks]:[a.id];
-    moving={item:a,canMove,ids};
+    moving={item:a,canMove,ids,transfer:groupDrag(box)};
     highlight(null);
-    e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.effectAllowed=moving.transfer?'copyMove':'move';
     e.dataTransfer.setData('application/x-decilatch-card',a.id);
     box.classList.add('drag');
     if(ids.length>1){
@@ -2248,6 +2416,8 @@ function render(keep=false){
 }
 function drawBoard(keep){
   arranging?.();
+  cardObserver?.disconnect();
+  cardObserver=null;
   if(scope==='all')pinned=new Set(readPlacement('pins'));
   const restoreHover=keep && !!litCard;
   highlight(null);
@@ -2281,7 +2451,9 @@ function drawBoard(keep){
   $('scenes').hidden=scope!=='codex' || !scenes.length;
   const scrollAreas='.list, .inline-tasks .subgrid, .outline-rows';
   const prev=new Map();
-  if(keep)for(const x of $('board').querySelectorAll(scrollAreas))prev.set(x.dataset.lane || x.id || x.parentElement.id,x.scrollTop);
+  if(keep && !stacked && !tableView)for(const x of $('board').querySelectorAll(scrollAreas)){
+    if(x.scrollTop)prev.set(x.dataset.lane || x.id || x.parentElement.id,x.scrollTop);
+  }
   const matchTask=t=>{
     const item=lookup(t.id);
     return [t.id,taskLabel(t),item?.codexThread,...(item?.ids || [])].some(s=>s?.toLowerCase().includes(search));
@@ -2372,7 +2544,10 @@ function drawBoard(keep){
       active.scrollIntoView({block:'nearest',inline:'nearest'});
     }
   }
-  if(keep)for(const x of $('board').querySelectorAll(scrollAreas))x.scrollTop=prev.get(x.dataset.lane || x.id || x.parentElement.id) || 0;
+  if(prev.size)for(const x of $('board').querySelectorAll(scrollAreas)){
+    const offset=prev.get(x.dataset.lane || x.id || x.parentElement.id);
+    if(offset)x.scrollTop=offset;
+  }
 }
 function switchScope(key){
   revealedDate=revealedLane=revealedRelay='';scope=key;lane=automatic()?'doing':'resume';
@@ -2450,12 +2625,14 @@ async function find(){
 }
 async function refresh(initial=false){
   if(!initial && (polling || moving || arranging || visibilityBusy || undoing))return;
+  if(!initial && scrollTimer){refreshPending=true;return}
   polling=true;
   try{
     const before=live.tasks,visibility=hiddenIds;
     const next=await api('live',{project:currentProject},true);
     const reload=(next.archiveSynced && next.archiveSynced!==archiveStamp) || (!initial && next.editStamp!==live.editStamp);
     const archive=reload?await api('cards',{},true):null;
+    if(!initial && scrollTimer){refreshPending=true;return}
     if(savingTask || before!==live.tasks){
       next.tasks=live.tasks;next.relations=live.relations;next.autoGroups=live.autoGroups;next.groupSuggestions=live.groupSuggestions;next.groupFallbacks=live.groupFallbacks;
     }
@@ -2571,7 +2748,10 @@ async function openThread(item){
   if($('drawer').open && !canLeave())return;
   selected=item;
   const ag=item.scope==='ag';
-  if(!demo)purgeLink.hidden=!canPurge(item);
+  if(!demo){
+    purgeLink.hidden=!canPurge(item);
+    purgeLink.textContent=ag?tr('从看板永久移除…'):tr('删除本机记录…');
+  }
   $('fav').hidden=$('saveText').hidden=$('links').hidden=demo;
   $('editor').hidden=$('state').hidden=$('handoff').hidden=$('extras').hidden=ag || demo;
   $('copyId').hidden=!ag || demo;
@@ -2626,7 +2806,8 @@ $('openAg').onclick=()=>viewSession(selected);
 $('manager').onclick=()=>viewSession(data.find(a=>a.scope==='ag' && a.label==='场景总控'));
 function canPurge(item){
   return !demo && !!item && !item.codexThread &&
-    (item.scope==='empty' || (item.scope==='main' && item.label==='仅输入'));
+    (item.scope==='empty' || (item.scope==='main' && item.label==='仅输入') ||
+     (item.scope==='ag' && item.agDesktop===false && item.canRemoveIndex===true));
 }
 const purgeLink=action(tr('删除本机记录…'),previewPurge,'original danger-link');
 purgeLink.setAttribute('aria-haspopup','dialog');
@@ -2644,6 +2825,8 @@ async function previewPurge(){
   finally{purgeLink.disabled=false}
   if(!drawer.open || selected!==item || !canPurge(item) || dirty())return;
   const {token,file,count,title}=preview;
+  const ag=item.scope==='ag';
+  if(ag && (file || count!==0))return toast(tr('请求失败'));
   if(!token || typeof file!=='string' || !Number.isInteger(count) || count<0)return toast(tr('请求失败'));
   const cancel=panel.querySelector('.close'),submit=$('purgeConfirm');
   $('purgeHeading').textContent=file?tr('永久删除这条会话？'):tr('从看板永久移除这条记录？');
@@ -2651,7 +2834,9 @@ async function previewPurge(){
   $('purgeCount').textContent=tr('消息数 · {0}',count.toLocaleString(UI_LANG));
   $('purgeFile').hidden=!file;
   $('purgeFile').textContent=file.split(/[\\/]/).pop();
-  $('purgeImpact').textContent=file?tr('仅删除上面这份本机 Claude Code 日志和对应的看板记录。'):
+  $('purgeClaudeNote').hidden=$('purgeAlternative').hidden=ag;
+  $('purgeImpact').textContent=ag?tr('仅从德西拉奇移除这条空记录和它的分组，后续同步将跳过此会话。不会修改 Antigravity 的索引或文件。'):
+    file?tr('仅删除上面这份本机 Claude Code 日志和对应的看板记录。'):
     tr('没有可删除的独立日志。仅从看板移除这条记录，并阻止再次导入。');
   submit.textContent=file?tr('永久删除'):tr('永久移除');
   cancel.disabled=submit.disabled=false;

@@ -1,4 +1,4 @@
-"""Explicit, single-session removal for standalone Claude inputs and empty files."""
+"""Confirmed local removal of standalone Claude inputs or empty Antigravity CLI entries."""
 import hashlib
 import json
 import sqlite3
@@ -7,6 +7,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
+import ag_history
 import archive
 import board_undo
 
@@ -16,7 +17,29 @@ FAILED = "无法完成删除，请检查文件占用和写入权限。"
 pending = {}
 
 
+def inspect_ag(db, sid):
+    tid = sid[3:]
+    if str(UUID(tid)) != tid or db.execute("SELECT 1 FROM purged_sessions WHERE id=?", (sid,)).fetchone():
+        raise ValueError
+    rows = [row for row, _, _ in ag_history.catalog() if row["conversation_id"] == tid]
+    if len(rows) != 1 or not ag_history.can_remove_index(db, rows[0]):
+        raise ValueError
+    if db.execute("SELECT 1 FROM cards WHERE json_extract(data,'$.parent')=?", (sid,)).fetchone():
+        raise ValueError
+    # Confirm exactly the inspected catalog row and local memberships. No source path is returned.
+    groups = [name for name, in db.execute(
+        "SELECT owner FROM relations WHERE kind='group' AND member=? ORDER BY owner", (sid,))]
+    state = [tuple(rows[0]), groups]
+    for table in ("edits", "hidden_sessions", "auto_groups"):
+        if board_undo.exists(db, table):
+            state.extend(tuple(r) for r in db.execute("SELECT * FROM " + table + " WHERE id=?", (sid,)))
+    version = hashlib.sha256(repr(state).encode()).digest()
+    return {"title": "未命名会话 · " + tid[:8], "counts": {}}, None, version
+
+
 def inspect(db, sid):
+    if isinstance(sid, str) and sid.startswith("ag-"):
+        return inspect_ag(db, sid)
     if not isinstance(sid, str) or str(UUID(sid)) != sid:
         raise ValueError
     row = db.execute("SELECT cards.data,edits.data FROM cards LEFT JOIN edits USING(id) WHERE id=?", (sid,)).fetchone()
@@ -69,10 +92,12 @@ def remove(db, sid):
         if board_undo.exists(db, table):
             db.execute("DELETE FROM " + table + " WHERE id=?", (sid,))
     db.execute("DELETE FROM relations WHERE kind='group' AND member=?", (sid,))
+    db.execute("INSERT INTO purged_sessions VALUES(?)", (sid,))
+    if sid.startswith("ag-"):
+        return  # This exclusion is board-only. Never delete an AG source or rebuild Claude.
     db.execute("DELETE FROM lines WHERE src IN (SELECT src FROM sources WHERE sid=?)", (sid,))
     db.execute("DELETE FROM sources WHERE sid=?", (sid,))
     db.execute("DELETE FROM cards WHERE id=?", (sid,))
-    db.execute("INSERT INTO purged_sessions VALUES(?)", (sid,))
     archive.rebuild(db)
 
 

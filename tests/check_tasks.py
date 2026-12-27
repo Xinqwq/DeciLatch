@@ -70,6 +70,87 @@ def reject(fn, *args, **kwargs):
     raise AssertionError("invalid operation allowed")
 
 
+def check_ag_purge(archive, board, ag):
+    api = board.api
+    root = archive.DATA / "index-only"
+    root.mkdir()
+    seed_ag(root / "antigravity", [(n, ag.PROJECT_ID, int(n == 5)) for n in range(1, 6)])
+    index = root / "antigravity" / "conversation_summaries.db"
+    manager, desktop, tid, parent, child = (str(UUID(int=n)) for n in range(1, 6))
+    sid, peer = "ag-" + tid, "ag-" + desktop
+    with closing(sqlite3.connect(index)) as src, src:
+        src.execute("""UPDATE conversation_summaries SET app_data_dir='antigravity-cli', title='', preview='',
+                       status='CASCADE_RUN_STATUS_IDLE', not_fully_idle=0, step_count=0""")
+        src.execute("UPDATE conversation_summaries SET app_data_dir='antigravity' WHERE conversation_id=?", (desktop,))
+        src.execute("UPDATE conversation_summaries SET parent_conversation_id=? WHERE conversation_id=?", (parent,child))
+
+    def change(field, value):
+        with closing(sqlite3.connect(index)) as src, src:
+            src.execute(f"UPDATE conversation_summaries SET {field}=? WHERE conversation_id=?", (value, tid))
+
+    def preview(key=sid):
+        return api('/purge-preview', {'id':key})
+
+    def remove(ticket):
+        return api('/purge', {'id':sid, 'token':ticket['token']})
+
+    with (patch.object(archive, 'DB', root / 'board.sqlite3'), patch.object(ag, 'HOME', root),
+          patch.object(Path, 'home', return_value=root), closing(archive.connect()) as db):
+        archive.sync(automatic=True)
+        board.migrate(db)
+        cards = api('/live', {})['ag']
+        assert {k for k, c in cards.items() if c['canRemoveIndex']} == {sid}
+        for key in (manager, desktop, parent, child):
+            assert 'error' in preview('ag-' + key)
+        for field, value, safe in (('title','note',''), ('preview','hello',''), ('killed',1,0),
+                ('not_fully_idle',1,0), ('step_count',1,0), ('step_count',None,0),
+                ('status','CASCADE_RUN_STATUS_RUNNING','CASCADE_RUN_STATUS_IDLE')):
+            change(field, value)
+            assert 'error' in preview() and not ag.cards(db, sid)[sid]['canRemoveIndex']
+            change(field, safe)
+        with patch.object(Path, 'lstat', side_effect=PermissionError):
+            assert 'error' in preview()
+        ticket = preview()
+        change('last_modified_time', '2026-12-25 09:00:00+00:00')
+        assert 'error' in remove(ticket)
+        ticket = preview()
+        log = ag.logfile(dict(app_data_dir='antigravity-cli', conversation_id=tid))
+        log.parent.mkdir(parents=True)
+        log.touch()
+        assert 'error' in remove(ticket) and log.exists()
+        log.unlink()
+        for table, values in (('subtasks',(peer,sid,'',0)), ('subtasks',(sid,peer,'',0)),
+                              ('relations',('related',sid,peer)), ('dispatch',(sid,'Example','{}'))):
+            with db:
+                db.execute(f"INSERT INTO {table} VALUES({','.join('?'*len(values))})", values)
+            assert 'error' in preview()
+            with db:
+                db.execute(f"DELETE FROM {table}")
+        api('/edit', dict(id=sid, fields={'starred': True}))
+        api('/visibility', dict(id=sid, hidden=True))
+        ticket = preview()
+        api('/relate', dict(kind='group', owner='Test', ids=[sid,peer]))
+        assert 'error' in remove(ticket)
+        batch = api('/history', {})[0]['id']
+        original = index.read_bytes()
+        ticket = preview()
+        assert ticket['file']=='' and ticket['count']==0 and ticket['title']==cards[sid]['title']
+        with (patch.object(archive, 'rebuild', side_effect=AssertionError('Claude rebuild')),
+              patch.object(Path, 'unlink', side_effect=AssertionError('source deletion'))):
+            assert remove(ticket) == {'ok': True}
+        assert 'error' in remove(ticket) and 'error' in preview()
+        assert index.read_bytes() == original
+        assert sid not in json.dumps(api('/live', {})) and sid not in json.dumps(api('/history', {}))
+        assert api('/undo', {'id': batch}) == {'ok':True}
+        log.write_text('{"type":"USER_INPUT","source":"USER_EXPLICIT","content":"later"}\n', encoding='utf8')
+        assert ag.transcript(sid) and not api('/thread', {'id':sid})
+        board.sync_groups()
+        assert not board.group_warning and sid not in json.dumps(api('/live', {}))
+        assert not ag.cards(db, sid) and sid not in board.autogroup.entries(db)
+        reject(api, '/relate', dict(kind='group', owner='Test', ids=[sid]))
+    print('OK: empty AG CLI exclusion, source checks, unchanged catalog, undo and transcript guard')
+
+
 def check_purge(archive, board):
     api = board.api
     root = archive.DATA / "synthetic"
@@ -352,6 +433,48 @@ def check_confirm_groups(board, db, manager, peer):
     assert board.group_state(db)['autoGroups'] == before['autoGroups']
     assert ['group',au.WAIT,'main'] in board.relations(db) and ['group','Art',peer] not in board.relations(db)
     print('OK: one click, mixed pending batch, shared target, stale and hidden selections, one undo')
+
+
+def check_move_groups(board, db):
+    api = board.api
+    ids = ['main', 'main/agent-1', NATIVE]
+    with db:
+        db.executemany("INSERT INTO relations VALUES('group',?,?)",
+                       [('A',ids[0]), ('Keep',ids[0]), ('A',ids[1]), ('B',ids[1])])
+        board.autogroup.ensure(db)
+        db.execute("INSERT INTO auto_groups VALUES(?,'Auto','')", (NATIVE,))
+
+    def state():
+        return {tuple(row) for row in board.relations(db)}, board.autogroup.entries(db)
+
+    def move(sources, target='B'):
+        return api('/relate', dict(kind='group', owner=target, ids=ids, moveFrom=sources))
+
+    def restore(expected, kind):
+        entry = api('/history', {})[0]
+        assert entry['kind'] == kind and entry['count'] == 3
+        assert api('/undo', {'id':entry['id']}) == {'ok': True}
+        assert state() == expected
+
+    before = state()
+    for bad in (False, None, 'A', [''], ['A', 0], ['B'], [board.autogroup.WAIT]):
+        reject(move, bad)
+    assert 'error' in move(['A', 'Missing']) and state() == before
+    kept = move([])
+    assert all(['group', 'B', i] in kept['relations'] for i in ids)
+    assert ['group','A',ids[0]] in kept['relations'] and ['group','Auto',NATIVE] in kept['relations']
+    assert NATIVE not in kept['autoGroups']
+    restore(before, 'link-group')
+    result = move(['A', 'Auto'])
+    assert all(['group', 'B', i] in result['relations'] for i in ids)
+    assert ['group','Keep',ids[0]] in result['relations']
+    assert not any(name in ('A','Auto') for _, name, _ in result['relations'])
+    restore(before, 'move-group')
+    result = move(['A'], 'New')
+    assert ['group','Auto',NATIVE] in result['relations']
+    assert ['group','B',ids[1]] in result['relations']
+    restore(before, 'move-group')
+    print('OK: preserve or move selected groups, existing target, auto groups, stale source and atomic undo')
 
 
 def check_history(board, db, manager, peer):
@@ -707,8 +830,14 @@ with sandbox() as (archive, board, ag, db):
         with closing(archive.connect()) as confirm_db:
             board.migrate(confirm_db)
             check_confirm_groups(board, confirm_db, mgr, peer)
+    with patch.object(archive, 'DB', archive.DATA / 'move.sqlite3'):
+        archive.sync(automatic=True)
+        with closing(archive.connect()) as move_db:
+            board.migrate(move_db)
+            check_move_groups(board, move_db)
     check_learning(board.autogroup)
     check_purge(archive, board)
+    check_ag_purge(archive, board, ag)
     assert ag.live.cli_relay("【批量审查】请只读检查本次提交")
     assert ag.live.cli_relay("Message from another agent")
     assert not ag.live.cli_relay("帮我检查一下命令行工具")

@@ -101,7 +101,7 @@ const captions=[], counts={}, tabs={append(item){
 """
 tab_check += script[script.index("const scopes ="):script.index("const agStates =")]
 tab_check += script[script.index("function automatic("):script.index("function column(")]
-tab_check += script[script.index("function lookup("):script.index("function taskLabel(")]
+tab_check += script[script.index("const cardsById="):script.index("function taskLabel(")]
 tab_check += script.split("tabs.replaceChildren();", 1)[1].split("const active=tabs.querySelector", 1)[0]
 tab_check += """
 assert.deepEqual(captions,['工作区','其他记录']);

@@ -45,7 +45,7 @@ def record(db, kind, *tables):
                     changes.append((table, key, old.get(key), new.get(key)))
         if changes:
             sample = next((key[-1] for table, key, old, new in changes if new is not None), changes[0][1][-1])
-            count = len({key[-1] for _, key, _, _ in changes}) if kind in ("link-group", "unlink-group") else len(changes)
+            count = len({key[-1] for _, key, _, _ in changes}) if kind in ("link-group", "unlink-group", "move-group") else len(changes)
             append(db, kind, changes, 1 if kind == "bind" else count, sample)
 
 
@@ -63,7 +63,7 @@ def forget(db, sid):
         elif len(keep) != len(changes):
             if kind == "bind":
                 raise ValueError
-            count = len({c[1][-1] for c in keep}) if kind in ("link-group", "unlink-group") else len(keep)
+            count = len({c[1][-1] for c in keep}) if kind in ("link-group", "unlink-group", "move-group") else len(keep)
             db.execute("UPDATE board_history SET count=?,sample=?,changes=? WHERE id=?",
                        (count, keep[0][1][-1], json.dumps(keep, ensure_ascii=False), row))
 

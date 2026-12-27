@@ -44,11 +44,21 @@ def recommendations(stamp):
     return result["matches"], result["common"]
 
 
-def manual(db, ids, owner=None, remove=False):
+def manual(db, ids, owner=None, remove=False, *, move_from=None):
     ensure(db)
     saved = entries(db)
     for sid in ids:
         current, stamp = saved.get(sid, ("", ""))
+        if move_from is not None:
+            # Keeping an automatic assignment makes it a confirmed membership.
+            if current and current != WAIT and current not in move_from:
+                db.execute("INSERT OR IGNORE INTO relations VALUES('group',?,?)", (current, sid))
+                current = ""
+            if move_from:
+                for group, in db.execute("SELECT owner FROM relations WHERE kind='group' AND member=?", (sid,)).fetchall():
+                    if group in move_from:
+                        db.execute("DELETE FROM relations WHERE kind='group' AND owner=? AND member=?", (group, sid))
+                        stamp = group
         if remove:
             if current != owner and not db.execute(
                     "SELECT 1 FROM relations WHERE kind='group' AND owner=? AND member=?", (owner, sid)).fetchone():

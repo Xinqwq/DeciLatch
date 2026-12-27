@@ -313,11 +313,20 @@ def relate(db, data):
             or not all(isinstance(i, str) and 0 < len(i) <= 200 for i in ids)):
         raise ValueError
     owner = owner.strip()
+    sources = data.get("moveFrom")
+    if "moveFrom" in data:
+        if (kind != "group" or remove or owner == autogroup.WAIT
+                or not isinstance(sources, list) or len(sources) > 1000
+                or not all(isinstance(g, str) and 0 < len(g) <= 60 and g == g.strip()
+                           and g not in (owner, autogroup.WAIT) for g in sources)):
+            raise ValueError
+        sources = set(sources)
     members = list(dict.fromkeys(ids))
     if kind != "group" and owner in members:
         raise ValueError
     tables = {"task": ("subtasks",), "group": ("relations", "auto_groups"), "related": ("relations",)}[kind]
-    with board_undo.record(db, ("unlink-" if remove else "link-")+kind, *tables):
+    action = "move-group" if sources else ("unlink-" if remove else "link-")+kind
+    with board_undo.record(db, action, *tables):
         tasks = task_links(db)
         if not remove:
             validate_sessions(db, set(members) | (set() if kind == "group" else {owner}))
@@ -338,7 +347,12 @@ def relate(db, data):
                           kind TEXT NOT NULL, owner TEXT NOT NULL, member TEXT NOT NULL,
                           PRIMARY KEY(kind,owner,member))""")
             if kind == "group":
-                autogroup.manual(db, members, owner, remove)
+                if sources:
+                    selected = set(members)
+                    current = {g for k, g, sid in group_state(db)["relations"] if k == "group" and sid in selected}
+                    if not sources <= current or selected.intersection(hidden_sessions(db)):
+                        return {"error": "原分组或会话已变化，请刷新后重新选择。本次未移动任何会话。"}
+                autogroup.manual(db, members, owner, remove, move_from=sources)
             sql = ("DELETE FROM relations WHERE kind=? AND owner=? AND member=?" if remove else
                    "INSERT OR IGNORE INTO relations VALUES(?,?,?)")
             # A reference is symmetric. Store it once regardless of selection order.
@@ -582,6 +596,8 @@ def api(route, data):
         if not isinstance(sid, str) or not 1 <= len(sid) <= 200:
             raise ValueError
         if route == "/thread":
+            if sid.startswith("ag-") and db.execute("SELECT 1 FROM purged_sessions WHERE id=?", (sid,)).fetchone():
+                return []
             return ag_history.transcript(sid) if sid.startswith("ag-") else transcript(db, sid)
         if route == "/edit":
             return edit(db, sid, data.get("fields"))

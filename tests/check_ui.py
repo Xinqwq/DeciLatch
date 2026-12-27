@@ -159,6 +159,19 @@ assert.deepEqual(familyOrder(),["z","wait","y","x"]);
 pinned.add("wait");assert.deepEqual(familyOrder(),["wait","z","y","x"]);
 pinned.clear();assert.deepEqual(familyOrder(),["z","wait","y","x"]);
 mode="recent";assert.deepEqual(familyOrder(),["x","y","z","wait"]);
+togglePin(pinned,"z",false);
+togglePin(pinned,"x",true);
+togglePin(pinned,"z",true);
+assert.equal(pinZone("z"),-1);
+assert.deepEqual(familyOrder(),["y","wait","x","z"]);
+mode="manual";assert.deepEqual(familyOrder(),["wait","y","x","z"]);
+pinned=new Set(moveInList([...pinned],["x","z"].map(bottomKey),0,1));
+assert.deepEqual(familyOrder(),["wait","y","z","x"]);
+togglePin(pinned,"x",false);
+assert.equal(pinned.has(bottomKey("x")),false);
+assert.deepEqual(familyOrder(),["x","wait","y","z"]);
+togglePin(pinned,"z",true);assert.equal(pinZone("z"),0);
+assert.deepEqual(familyOrder(),["x","z","wait","y"]);
 mode="manual";project="B";pinned.clear();
 assert.deepEqual(readPlacement("groups"),[]);
 const lane=orderedSessions([..."pcd12"].map(id=>({id})),true);
@@ -169,12 +182,32 @@ pinned.clear();
 saved.set(orderKey("lane:doing"),JSON.stringify(["1",bundles.get("p"),"2"]));
 assert.equal(laneOrder(),"1pcd2");
 assert.equal(placedRows(lane,"lane:reply").map(a=>a.id).join(""),"pcd12");
+const scope="all",picks=new Set(["p","c","other-group"]);
+const origin={dataset:{dropGroup:"A"}},target={dataset:{dropGroup:"B"}};
+const grid={closest:()=>origin,querySelectorAll:()=>[..."pcd"].map(id=>({dataset:{id}}))};
+const card=id=>({dataset:{id},closest:()=>grid,querySelector:()=>true});
+assert.equal(groupDrag(card("p")),undefined); // read-only demo
+demo=false;
+const transfer=groupDrag(card("p"));
+assert.deepEqual(transfer,{ids:["p","c"],source:"A"});
+assert.deepEqual(groupDrag(card("d")).ids,["d"]);
+assert.equal(groupTarget(transfer,{closest:()=>origin}),null);
+assert.equal(groupTarget(transfer,null),null);
+assert.equal(groupTarget(transfer,{closest:()=>target}),target);
+const saveRelations=(payload,dropped)=>{assert.equal(dropped,true);calls.push(payload)};
+dropCards(transfer,target,false);
+assert.deepEqual(calls.at(-1),{kind:"group",owner:"B",ids:["p","c"],moveFrom:["A"]});
+dropCards(transfer,target,true);
+assert.deepEqual(calls.at(-1).moveFrom,[]);
+dropCards({ids:["x"]},target,false);
+assert.deepEqual(calls.at(-1).moveFrom,[]);
 ''')
     relay_ui = js[js.index("const relayToggle="):js.index("let allMode=")]
     bulk_ui = (js[js.index("function pendingBatches("):js.index("function pendingRows(")] +
                js[js.index("function updateConfirmation("):js.index("async function confirmGroups(")])
     choices_ui = js[js.index("  const suggestions=named"):js.index("  filterGroups();")]
     group_ui = (js[js.index("const relationLabels="):js.index("const allStates=")] +
+                js[js.index("function sourcesToMove("):js.index("function setupGroupAction(")] +
                 js[js.index("function relationIndex("):js.index("const boardRoot=")] +
                 js[js.index("function filterGroups("):js.index("function relResults(")])
     subprocess.run([node, "-"], check=True, text=True, encoding="utf8", input=r'''
@@ -194,6 +227,7 @@ const fields={groupName:{value:"ook"},existingGroups:{children:buttons},saveRela
 filterGroups();
 assert.deepEqual(buttons.map(b=>b.hidden),[true,false]);
 let selection,groupOnly=false;
+const moveSources={hidden:true,querySelectorAll:()=>[]};
 for(const [id,name,disabled] of [
   ["x","New",false],["a","New",false],["b","New",true],["b","Books",false],["x","  ",true]
 ]){
@@ -248,6 +282,13 @@ for(const name of ["",pendingGroup,"Books","New"]){
   fields.groupName.value=name;readyToSave();
   assert.equal(fields.saveRelations.hidden,name!=="New");
 }
+moveSources.hidden=false;
+fields.groupName.value="New";
+readyToSave();
+assert.ok(fields.saveRelations.disabled && groups.every(b=>b.disabled));
+moveSources.querySelectorAll=()=>[{value:"Books"}];
+readyToSave();
+assert.ok(!fields.saveRelations.disabled && groups[0].disabled && !groups[1].disabled);
 picks.clear();updateConfirmation();assert.ok(fields.confirmPicked.hidden && fields.groupPicked.hidden);
 fields.relayToggle={setAttribute(){}};
 let scope="all";
@@ -295,6 +336,8 @@ async function api(name,body){
 ''' + purge_ui + r'''
 (async()=>{
   assert.ok(canPurge(selected) && canPurge({scope:"empty"}));
+  const emptyAg={scope:"ag",agDesktop:false,canRemoveIndex:true};
+  assert.ok(canPurge(emptyAg) && !canPurge({...emptyAg,agDesktop:true}) && !canPurge({...emptyAg,canRemoveIndex:false}));
   for(const card of [{scope:"agent"}, {scope:"main",label:"有原回复"}, {...selected,codexThread:"bound"}])
     assert.ok(!canPurge(card));
   demo=true;await previewPurge();assert.equal(calls.length,0);demo=false;

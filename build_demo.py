@@ -126,9 +126,11 @@ def board_script(icons):
     js = section(js, "function readDispatch()", "const relationLabels=")
     js = section(js, "  if(!rows.length)body.append(el('div','empty',scope==='external'", "  root.replaceChildren(body);",
                  "  if(!rows.length)body.append(el('div','empty',tr('没有匹配的会话')));\n")
+    js = section(js, "function dropCards(", "function orderControls(")
     js = section(js, "function relationButton(", "function overviewCard(")
     js = section(js, "  if(externalId(a)){", "  foot.append(el('span','push'));")
     js = section(js, "let selection=[];", "const laneIcons=")
+    js = section(js, "  if(!demo){\n    purgeLink.hidden=", "  $('fav').hidden=")
     js = section(js, "async function copyId(", "$('switchProject').onclick=")
     js = section(js, "$('sync').onclick=", "for(const dialog of")
     js = section(js, "$('state').onchange=", "const palette=$('palette')")
@@ -156,7 +158,6 @@ def board_script(icons):
     for old, new in [
         ("img.src='/icons/'+brand+'.svg'", "img.src=" + literal(icons) + "[brand]"),
         ("let demo=false", "let demo=true"),
-        ("  if(!demo)purgeLink.hidden=!canPurge(item);", ""),
         ("switchScope(scope);refresh();", "switchScope(scope);"),
         ("  if(!automatic() && !demo)top.append(move);", ""),
         ("  check.hidden=root!==$('taskList');", "  check.hidden=true;"),
@@ -181,7 +182,7 @@ def board_script(icons):
         ("name.append(relationButton(a));", ""),
         ("name.append(action(children.length?", "if(children.length)name.append(action(children.length?"),
         (",action(tr('管理'),()=>organize(lead.id))", ""),
-        ("else if(g.kind==='group')summary.append(action(tr('添加成员'),()=>organize('',g.title)));", ""),
+        ("else if(g.kind==='group')summary.append(action(tr('添加会话'),()=>organize('',g.title)));", ""),
         (",starred:tr('收藏')", ""),
         ("row.insertCell().append(fav);", ""),
         ("  segments($('state'),Object.entries(states),item.state);",

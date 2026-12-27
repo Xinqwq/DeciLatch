@@ -732,6 +732,8 @@ main.overview{display:block;overflow-y:auto;scroll-snap-type:none;padding:2px 5p
 .family summary{display:flex;align-items:center;gap:12px;padding:12px 16px;list-style:none}
 .family summary::-webkit-details-marker{display:none}
 .family summary:hover{background:var(--bg-hover)}
+.family.group-drop{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+.family.group-drop summary{background:var(--accent-soft);color:var(--ink)}
 .family summary:focus-visible{outline-offset:-3px}
 .family summary::after{content:"";width:7px;height:7px;flex:none;border:solid var(--mute);border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);margin:0 4px;transition:transform .2s var(--spring)}
 .family[open] summary::after{transform:rotate(45deg)}
@@ -742,7 +744,9 @@ main.overview{display:block;overflow-y:auto;scroll-snap-type:none;padding:2px 5p
 .family-title small,.session-info{font-size:12px;color:var(--mute)}
 .family summary .original,.session .foot .original:last-child,#relatedNow .remove{color:var(--ink);flex:none}
 .session-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(238px,100%),1fr));gap:10px;align-items:stretch}
-.family .session-grid{padding:8px 12px 12px;max-height:48dvh;overflow:auto}
+.family .session-grid{padding:8px 12px 12px}
+.session-grid .session.deferred{min-height:205px}
+#board.scrolling .card{transition:none;transform:none}
 .unlinked{font-size:14px;color:var(--text-secondary);padding:10px 4px}
 .session{display:flex;flex-direction:column;padding:11px 13px 9px;content-visibility:auto;contain-intrinsic-size:auto 145px}
 .session .cardtop{margin:0 -3px 6px 0;gap:5px}
@@ -796,8 +800,8 @@ body:has(#hideDrop.hungry) #feedBar{visibility:hidden}
 .session-info time{flex:none;font-variant-numeric:tabular-nums}
 .session-info .passed{color:var(--emerald);font-weight:600}
 .session-info .pin{margin-inline-start:auto}
-button.icon:is(.pin,.grip){width:25px;height:25px;border-radius:8px}
-button.icon.pin[aria-pressed=true]{background:var(--accent-soft);color:var(--ink)}
+button.icon:is(.pin,.pin-bottom,.grip){width:25px;height:25px;border-radius:8px}
+button.icon:is(.pin,.pin-bottom)[aria-pressed=true]{background:var(--accent-soft);color:var(--ink)}
 button.icon.pin[aria-pressed=true] svg{stroke:currentColor;fill:var(--accent-soft)}
 .group-steps{display:inline-flex;order:0;flex:none;border:1px solid var(--line);border-radius:10px;background:var(--wash);overflow:hidden}
 .group-steps button.icon{width:28px;height:28px;border-radius:0;color:var(--ink)}
@@ -809,9 +813,9 @@ button.icon.pin[aria-pressed=true] svg{stroke:currentColor;fill:var(--accent-sof
 button.grip{cursor:grab;touch-action:none;-webkit-touch-callout:none}
 button.grip:active{cursor:grabbing}
 @media(hover:hover) and (pointer:fine){
-  :is(.session,.family>summary,tr):not(:hover,:focus-within) :is(.pin[aria-pressed=false],.grip){opacity:.56}
+  :is(.session,.family>summary,tr):not(:hover,:focus-within) :is(.pin[aria-pressed=false],.pin-bottom[aria-pressed=false],.grip){opacity:.56}
 }
-@media(any-pointer:coarse){button.icon:is(.pin,.grip){width:30px;height:30px}}
+@media(any-pointer:coarse){button.icon:is(.pin,.pin-bottom,.grip){width:30px;height:30px}}
 .order-ghost{position:fixed;top:0;left:0;max-width:min(300px,70vw);padding:8px 14px;translate:-50% 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;font-weight:650;z-index:20;pointer-events:none}
 #board .ordering{opacity:.58;outline:2px solid var(--ink);outline-offset:-2px}
 #board .insert-before{box-shadow:inset 0 4px var(--ink)}
@@ -822,7 +826,15 @@ button.grip:active{cursor:grabbing}
 #organizer{width:760px}
 #organizer.group-picker{width:470px}
 #organizer.group-picker :is(#relationKind,#pickedSessions,#crossOption,.row:has(#relQuery),#relResults,#relatedNow,#resetRelations){display:none}
-#organizer.group-picker #relationHint{margin-top:6px}
+#organizer.group-picker #relationHint{margin-top:8px}
+#groupAction{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-top:12px}
+#groupAction .segment{padding-inline:4px;font-size:12px}
+#moveSources{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:16dvh;overflow:auto;padding:4px}
+.source-group{font-size:12px;padding:5px 8px;white-space:normal;overflow-wrap:anywhere;min-height:30px;height:auto}
+.source-group svg{width:14px;height:14px;border:1px solid var(--border-strong);border-radius:4px;stroke:transparent}
+.source-group[aria-pressed=true]{color:var(--ink);border-color:var(--border-accent);background:var(--accent-soft)}
+.source-group[aria-pressed=true] svg{background:var(--accent);border-color:var(--accent);stroke:var(--button-text)}
+#organizer:has(#moveSources:not([hidden])) #existingGroups{max-height:30dvh}
 #organizer.group-picker #existingGroups{
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:6px;
   max-height:42dvh;margin-top:9px;padding:4px
@@ -854,7 +866,6 @@ button.grip:active{cursor:grabbing}
 #relatedNow:empty{display:none}
 #relatedNow .chosen-title{display:block;text-align:left;color:var(--ink);font-size:13px}
 #relatedNow .remove{color:var(--crimson)}
-.family .session-grid:has(> .session:last-child:nth-child(-n+4)){max-height:none}
 .session .foot button.original{flex:none}
 #tabs [data-scope=all]{font-weight:650}
 @media(max-width:799px){

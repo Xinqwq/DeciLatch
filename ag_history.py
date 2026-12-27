@@ -32,7 +32,9 @@ def catalog():
         db.row_factory = sqlite3.Row
         rows = db.execute("""
             SELECT conversation_id, title, preview, workspace_uris, project_id, app_data_dir,
-                   status, not_fully_idle, killed, step_count, last_modified_time
+                   status, not_fully_idle, killed, step_count, last_modified_time,
+                   conversation_id IN (SELECT parent_conversation_id FROM conversation_summaries
+                                       WHERE parent_conversation_id!='') AS has_children
             FROM conversation_summaries WHERE nesting_depth=0 AND parent_conversation_id=''
             AND app_data_dir IN ('antigravity','antigravity-cli') ORDER BY conversation_id
         """)
@@ -68,6 +70,31 @@ def catalog():
 
 def logfile(row):
     return HOME / row["app_data_dir"] / "brain" / row["conversation_id"] / ".system_generated/logs/transcript.jsonl"
+
+
+def can_remove_index(db, row):
+    """Only a verified empty, idle CLI index entry may be excluded from this board."""
+    tid = row["conversation_id"]
+    if (tid == MANAGER or row["app_data_dir"] != "antigravity-cli" or row["has_children"]
+            or row["status"] != "CASCADE_RUN_STATUS_IDLE" or row["not_fully_idle"] != 0
+            or row["killed"] != 0 or row["step_count"] != 0
+            or row["title"] not in (None, "") or row["preview"] not in (None, "")):
+        return False
+    try:
+        logfile(row).lstat()  # Even an empty file or broken link is not an index-only entry.
+    except FileNotFoundError:
+        pass
+    except OSError:
+        return False
+    else:
+        return False
+    return not db.execute("""
+        SELECT 1 FROM subtasks WHERE id=?1 OR parent=?1
+        UNION ALL SELECT 1 FROM relations WHERE kind!='group' AND (owner=?1 OR member=?1)
+        UNION ALL SELECT 1 FROM dispatch WHERE id=?1 OR json_extract(data,'$.session') IN (?1,?2)
+        UNION ALL SELECT 1 FROM cards WHERE id=?1
+        UNION ALL SELECT 1 FROM edits WHERE id=?1 AND json_extract(data,'$.codexThread') IS NOT NULL
+        LIMIT 1""", ("ag-" + tid, tid)).fetchone()
 
 
 def message(line):
@@ -111,11 +138,12 @@ def last_text(path, mtime, size):
 
 def cards(db, sid=None):
     stars = {key for key, in db.execute("SELECT id FROM edits WHERE id LIKE 'ag-%' AND json_extract(data,'$.starred')=1")}
+    removed = {key for key, in db.execute("SELECT id FROM purged_sessions WHERE id GLOB 'ag-*'")}
     result = {}
     for r, cwd, project in catalog():
         tid = r["conversation_id"]
         key = "ag-"+tid
-        if sid and sid != key:
+        if key in removed or (sid and sid != key):
             continue
         cli = r["app_data_dir"] == "antigravity-cli"
         prefix = CONFIG.get("audit_prefix")
@@ -131,7 +159,7 @@ def cards(db, sid=None):
             role, preview = last_text(path, stat.st_mtime_ns, stat.st_size)
         except OSError:
             role, preview = "", ""
-        status = r["status"].removeprefix("CASCADE_RUN_STATUS_")
+        status = (r["status"] or "").removeprefix("CASCADE_RUN_STATUS_")
         if r["killed"] or status in ("ERROR","CANCELED","CANCELLED","FAILED"):
             state = "resume"
         elif r["not_fully_idle"] or status in ("RUNNING","IN_PROGRESS","STREAMING"):
@@ -139,7 +167,7 @@ def cards(db, sid=None):
         else:
             state = "terminal" if cli else "audit" if audit else "desktop"
         result[key] = dict(id=key, ids=[tid], title=title[:180], project=project, scope="ag", label=label,
-                           cliRelay=cli and live.cli_relay(r["preview"] or title),
+                           cliRelay=cli and live.cli_relay(r["preview"] or title), canRemoveIndex=can_remove_index(db, r),
                            agDesktop=not cli, cwd=cwd, state=state, starred=key in stars, updated=millis(r["last_modified_time"]),
                            steps=r["step_count"], preview=preview or clean(r["preview"])[:420],
                            lastRole=role, note="", detail="", action="")

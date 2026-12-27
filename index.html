@@ -18,6 +18,7 @@
  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M5 9a8 8 0 0 1 14-2l1 3M4 14l1 3a8 8 0 0 0 14-2"/></symbol>
  <symbol id="i-filters" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="i-pin-bottom" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 21h16"/></symbol>
  <symbol id="i-pin" viewBox="0 0 24 24"><path d="m14 3 7 7-4 1-4 5-1 4-8-8 4-1 5-4zM8 16l-5 5"/></symbol>
  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3.4"/></symbol>
  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1z"/></symbol>
@@ -363,7 +364,9 @@
 <dialog id="organizer" aria-labelledby="organizeTitle">
  <div class="row"><h2 id="organizeTitle">整理会话</h2><button class="icon close" aria-label="关闭整理会话"><svg><use href="#i-close"/></svg></button></div>
  <div class="segments" id="relationKind" role="radiogroup" aria-label="关系类型"></div>
+ <div id="groupAction" class="segments" role="radiogroup" aria-label="原分组" hidden></div>
  <p id="relationHint"></p>
+ <div id="moveSources" role="group" aria-label="移出的分组" hidden></div>
  <div id="groupNames"><input id="groupName" maxlength="60" placeholder="输入新组名，或点选已有组" aria-label="组名"><div id="existingGroups"></div></div>
  <div id="pickedSessions"></div>
  <label id="crossOption"><input type="checkbox" id="crossProject">跨项目选择</label>
@@ -376,8 +379,8 @@
  <h2 id="purgeHeading"></h2>
  <div class="danger-target"><strong id="purgeTitle"></strong><span id="purgeCount"></span><code id="purgeFile" dir="auto"></code></div>
  <p id="purgeImpact"></p>
- <p>不会更改 Claude 的共享历史、备份或云端数据。</p>
- <p id="purgeWarning"><strong>此操作无法撤销。</strong> 想保留原文，请取消并改用「隐藏」。</p>
+ <p id="purgeClaudeNote">不会更改 Claude 的共享历史、备份或云端数据。</p>
+ <p id="purgeWarning"><strong>此操作无法撤销。</strong> <span id="purgeAlternative">想保留原文，请取消并改用「隐藏」。</span></p>
  <div class="row">
   <button class="close" type="button" autofocus>取消</button>
   <button id="purgeConfirm" type="button" class="danger"></button>
