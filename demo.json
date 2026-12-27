@@ -1,0 +1,330 @@
+{
+  "sessions": [
+    {
+      "id": "market", "project": "周末集市", "agent": "codex", "state": "inProgress",
+      "title": "下雨了摊位怎么挪",
+      "ask": "雨棚就那么大，你让画摊位图的和做签到的碰一下，别一边改了另一边还按老图来",
+      "reply": "两边都问了。卖花的挪到棚里了，签到那边还得把原来那个摊号留着。",
+      "earlier": ["要是真下雨，摊主是各自带伞还是往棚里挪","棚下还有两个空位，卖花的和卖旧书的可以挪进去。"]
+    },
+    {
+      "id": "map", "project": "周末集市", "agent": "ag", "state": "doing",
+      "title": "花摊挪到雨棚下面",
+      "ask": "这排花桶摆出来是不是把隔壁卖饼的挡住了，往里挪一点给我看看",
+      "reply": "往里挪了半格，烤盘前面能站两个人了。我再把花桶占的地方画上去。"
+    },
+    {
+      "id": "checkin", "project": "周末集市", "agent": "ag", "state": "desktop",
+      "title": "老摊号也得能签到",
+      "ask": "我手里单子印的还是七号的码，到了现场变十三号了，那我扫哪个捏",
+      "reply": "新旧两个码都能扫，签到页会写「原七号，现十三号」。我让做打印的也留了这行字。"
+    },
+    {
+      "id": "print", "project": "周末集市", "agent": "codex", "state": "waiting",
+      "title": "摊主小票别切掉最后一行",
+      "ask": "你给我打个最长的摊名试试，上次短的都好好的，一换长的下面就没了",
+      "reply": "拿「今天不一定开门的手作面包摊」试了，摊名占两行，底下两个摊号都在。字号照印铺试过的那档留了，你看看行不行。"
+    },
+    {
+      "id": "rain", "project": "周末集市", "agent": "claude", "state": "done",
+      "title": "晴天那版先留着",
+      "ask": "万一明早出太阳了呢，之前那个位置你别给我覆盖掉",
+      "reply": "晴天图还在，雨棚那版单独存了一份。"
+    },
+    {
+      "id": "power", "project": "周末集市", "agent": "codex", "state": "interrupted",
+      "title": "换了摊位，插座跟着走吗",
+      "ask": "做煎饼的原来就在电箱边上，现在隔了条过道，线准备怎么走",
+      "reply": "先把要用电的摊位标黄了。换位以后插座的距离还没重新算。"
+    },
+    {
+      "id": "arrows", "project": "周末集市", "agent": "ag", "state": "desktop",
+      "title": "从西门进来看反了",
+      "ask": "我站在西门朝里看，卖花的明明在我左边，你这箭头怎么往右指",
+      "reply": "西门那张一直用的是东门底图。换了朝向，把样张发给画摊位图的看了。"
+    },
+    {
+      "id": "hours", "project": "周末集市", "agent": "claude", "state": "waiting",
+      "title": "收摊和停止入场分开写",
+      "ask": "五点就不让进了，那我四点五十进去十分钟就要走了吗",
+      "reply": "海报上现在分两行写，五点停止入场，六点收摊。要不要把末班车也写上？"
+    },
+    {
+      "id": "stamp", "project": "纸袋印铺", "agent": "codex", "state": "inProgress",
+      "title": "章盖上去怎么是反的",
+      "ask": "预览直接给我看盖出来的样子，我又不是翻过来看章面的",
+      "reply": "预览翻过来了。切到刻章那一面才显示反字。正在试换底纸后会不会又反过来。",
+      "earlier": ["袋子预览上这几个字怎么是反的","默认显示的是刻章那一面，盖出来是正的。"]
+    },
+    {
+      "id": "paper", "project": "纸袋印铺", "agent": "codex", "state": "waiting",
+      "title": "牛皮纸上试一下白墨",
+      "ask": "这白色印到黄纸上还有这么白吗，你让做预览那个也换张底纸看看",
+      "reply": "换了牛皮纸底。白墨薄的那张透黄，厚的那张小字有点糊，两张都留着了，你看用哪张。"
+    },
+    {
+      "id": "fold", "project": "纸袋印铺", "agent": "ag", "state": "doing",
+      "title": "折起来刚好把店名吃掉了",
+      "ask": "你先把这个袋子立起来转一圈给我看看，平摊着肯定放得下啊",
+      "reply": "正面没挡住，侧面最后一个字陷在折缝里了。我把那行往中间收一点。"
+    },
+    {
+      "id": "ink", "project": "纸袋印铺", "agent": "ag", "state": "desktop",
+      "title": "同一只袋子要印几遍",
+      "ask": "盖一回就够了吧，我看刚才那张边儿都重了",
+      "reply": "你看到的那张盖了两回。单次的边沿更清楚，我把两张标好次数给做试印的了。"
+    },
+    {
+      "id": "die", "project": "纸袋印铺", "agent": "claude", "state": "done",
+      "title": "给提手留两个孔",
+      "ask": "上头这俩圈印出来干嘛，那是留给人家打孔的",
+      "reply": "打孔位置只留在刀版，拿去印的那张已经去掉了。"
+    },
+    {
+      "id": "radio", "project": "纸飞机电台", "agent": "ag", "state": "desktop",
+      "title": "同一个人点了两遍",
+      "ask": "人家就是手抖点了两下，你怎么还真给他排了两遍呀",
+      "reply": "连点只排一次了。等这首放完，再点还能重新排。"
+    },
+    {
+      "id": "queue", "project": "纸飞机电台", "agent": "codex", "state": "interrupted",
+      "title": "把刚才那首挪回去",
+      "ask": "刚才手滑把中间那首顶到前头了，能不能撤回，后头那几首顺序别动",
+      "reply": "撤回能把歌放回原位了。有人同时插队的情况还没测。"
+    },
+    {
+      "id": "resume", "project": "纸飞机电台", "agent": "codex", "state": "inProgress",
+      "title": "回来怎么又从头播了",
+      "earlier": ["耳机一拔就停，这个没问题","拔掉耳机时会暂停，再戴上要手动点播放。"],
+      "ask": "关了重进又从头播了，你问问放电影的那个，他上次记进度那套直接拿来用不行吗",
+      "reply": "他那边存的是片子放到第几秒。我在加节目编号，同一集才能接着听。"
+    },
+    {
+      "id": "dedicate", "project": "纸飞机电台", "agent": "codex", "state": "waiting",
+      "title": "点歌留言别提前露出来",
+      "ask": "写了生日快乐，结果人家进来老远就看见了，这还惊喜个啥",
+      "reply": "排队时只露歌名，切到这首才显示留言。你可以往前切一首再试。"
+    },
+    {
+      "id": "jingle", "project": "纸飞机电台", "agent": "claude", "state": "inbox",
+      "title": "片头留几秒",
+      "ask": "开头那个翻纸的声音有点长",
+      "reply": "现在是四秒，另存了一份两秒的。"
+    },
+    {
+      "id": "movie", "project": "晚风露天影院", "agent": "ag", "state": "doing",
+      "title": "第二场别把第一场的人赶走",
+      "earlier": ["两场中间给我空十分钟","原来两场挨着排，第二场现在往后推了十分钟。"],
+      "ask": "散场灯一亮片尾还在放呢，还有人等彩蛋的呀",
+      "reply": "我把开灯交给放映那边，正在和排场次的核对两场之间够不够收椅子。"
+    },
+    {
+      "id": "reel", "project": "晚风露天影院", "agent": "codex", "state": "completed",
+      "title": "断电以后接着放",
+      "ask": "刚才试的时候我把电断了，重开能直接回到刚刚那儿吗",
+      "reply": "能。每十秒记一次位置，重开时会先问要不要继续。我把这段发给电台那边了。"
+    },
+    {
+      "id": "chairs", "project": "晚风露天影院", "agent": "codex", "state": "waiting",
+      "title": "多出来的一排座位",
+      "ask": "最后面那排是大家自带小板凳坐的，你怎么给它编上座了",
+      "reply": "最后一排改成自带座椅区了，留了空地，不再出票。你看下过道还够不够宽。"
+    },
+    {
+      "id": "subs", "project": "晚风露天影院", "agent": "ag", "state": "resume",
+      "title": "幕布下面一行字看不到",
+      "ask": "你坐到最后一排去看，前头一有人站起来下面那行就全没了",
+      "reply": "单行字幕往上提过了，双行那版还停在原位置。"
+    },
+    {
+      "id": "lights", "project": "晚风露天影院", "agent": "claude", "state": "done",
+      "title": "散场只开小路上的灯",
+      "ask": "边上那几盏够看路就行了，别给我把整块幕布照白了",
+      "reply": "先开两侧的地灯，幕布前的大灯等片尾放完再亮。"
+    },
+    {
+      "id": "books", "project": "旧书漂流柜", "agent": "codex", "state": "inProgress",
+      "title": "借走一本怎么两本都灰了",
+      "earlier": ["我就拿走了一本，另外一本怎么也灰了","借出记录写了一条，书架上两个位置都显示已借出。"],
+      "ask": "书名一样的就不能有两本吗，柜子里还躺着一本呢",
+      "reply": "找到了，两本都拿书名当编号。我在给每本贴独立的号，借书和还书两边都得改。"
+    },
+    {
+      "id": "spine", "project": "旧书漂流柜", "agent": "ag", "state": "desktop",
+      "title": "标签贴在书脊哪儿",
+      "ask": "薄得跟本作业本似的，这么大一张贴上去书名还看得着吗",
+      "reply": "薄册用窄签，编号竖着排。借了印铺那版折线，贴过拐角也能看清。"
+    },
+    {
+      "id": "returns", "project": "旧书漂流柜", "agent": "ag", "state": "doing",
+      "title": "还错格子怎么办",
+      "ask": "借的时候在三层，还回来三层满了，难道我还得拿回家",
+      "reply": "可以放到别的空格。还书时扫一下新格子，我在试别人正好也往这格放的情况。"
+    },
+    {
+      "id": "bookmark", "project": "旧书漂流柜", "agent": "codex", "state": "waiting",
+      "title": "翻到哪一页别给下个人看",
+      "ask": "我上次读到第几页人家一借就知道了？这个你放我自己这边就行",
+      "reply": "借阅页上看不到上一位读到哪儿了，页码只记在你自己的书签里。换个号试试。"
+    },
+    {
+      "id": "cover", "project": "旧书漂流柜", "agent": "claude", "state": "done",
+      "title": "书皮颜色对不上",
+      "ask": "这本是绿皮的，蓝的是下册",
+      "reply": "两张封面换回来了，上下册也分别标出来了。"
+    },
+    {
+      "id": "repair", "project": "巷口修理铺", "agent": "ag", "state": "doing",
+      "title": "修好了跟取走了是两码事",
+      "ask": "它还在我桌上，怎么就算人家拿回去了",
+      "reply": "我把修好待取单列出来了，正在和做取件单的对编号。"
+    },
+    {
+      "id": "ticket", "project": "巷口修理铺", "agent": "codex", "state": "waiting",
+      "title": "半张取件单也得认得出来",
+      "earlier": ["中间给我加条虚线好撕","虚线加在正中间，左边留给店里，右边交给来取的人。"],
+      "ask": "一撕开，号全在我这半张上面，人家拿走那半张是空的",
+      "reply": "虚线两边都印了编号。拿集市那份长名字试过，没把右边的号挤掉。"
+    },
+    {
+      "id": "parts", "project": "巷口修理铺", "agent": "codex", "state": "interrupted",
+      "title": "等个零件要等多久",
+      "ask": "我只知道还没到，你别给我随便填个明天",
+      "reply": "没到货的现在显示等配件。上周已经填了默认日期的那批还没处理。"
+    },
+    {
+      "id": "screws", "project": "巷口修理铺", "agent": "ag", "state": "desktop",
+      "title": "拆下来的螺丝放哪盒了",
+      "ask": "我记得是个蓝盒子，你翻翻前两张图",
+      "reply": "蓝盒是隔壁那台风扇的，这个收音机的螺丝在透明盒里，盒盖上有取件号。"
+    },
+    {
+      "id": "receipt", "project": "巷口修理铺", "agent": "claude", "state": "waiting",
+      "title": "旧件要不要带走",
+      "ask": "换下来的轮子有人还要的，单子上给我留个勾",
+      "reply": "留了「旧件带走」这一格，空着的时候要不要再问一次？"
+    },
+    {
+      "id": "garden", "project": "屋顶菜园", "agent": "codex", "state": "inProgress",
+      "title": "下过雨还要浇吗",
+      "ask": "这盆放屋檐底下，昨天那么大雨一滴都没进去，你按天气给我全跳过了",
+      "reply": "露天的和檐下的分开了。我在挨盆核对，靠边那两盆有时候也能淋到。"
+    },
+    {
+      "id": "basil", "project": "屋顶菜园", "agent": "ag", "state": "doing",
+      "title": "这盆到底是薄荷还是罗勒",
+      "ask": "先别管那个牌子，昨天换盆的时候我好像插反了",
+      "reply": "我找到换盆前的照片了，在对叶子和盆沿那道缺口。"
+    },
+    {
+      "id": "timer", "project": "屋顶菜园", "agent": "codex", "state": "waiting",
+      "title": "早上浇过的晚上别再喊我",
+      "ask": "刚刚明明点了浇过了，怎么又提醒我一遍",
+      "reply": "同一盆当天只提醒一次。旁边没浇的那盆还会提醒，等晚上那轮跑完你看下。"
+    },
+    {
+      "id": "seed", "project": "屋顶菜园", "agent": "claude", "state": "done",
+      "title": "空盆也占着位置呢",
+      "ask": "别一拔掉菜整排就往左挪一个，我下回去找又找错了",
+      "reply": "空盆保留原位，重新种上再填名字。"
+    },
+    {
+      "id": "puzzle", "project": "拼图档案馆", "agent": "ag", "state": "doing",
+      "title": "还差几片能拼完",
+      "earlier": ["现在剩下多少了","盒子里还剩三十七片。"],
+      "ask": "你这算的是盒子里还有几片，我要看桌上还空着几个位置",
+      "reply": "我在数底板上的空位。单独拼成一块、还没装到底板上的那部分也会单列出来。"
+    },
+    {
+      "id": "edge", "project": "拼图档案馆", "agent": "codex", "state": "waiting",
+      "title": "边角拼完以后单独存一份",
+      "ask": "试天空那块的时候我都给它打散了，边上拼好的能不能锁一下",
+      "reply": "外圈锁上了，重排只动中间。留了一份只拼完边的存档，你可以从那里再试。"
+    },
+    {
+      "id": "missing", "project": "拼图档案馆", "agent": "claude", "state": "resume",
+      "title": "找找那片蓝的",
+      "ask": "就云下面那片，前天拍照的时候我记得还在",
+      "reply": "前天的照片里能看到它，昨天收桌子那张还没对完。"
+    }
+  ],
+  "contacts": [
+    ["market","map",2],
+    ["map","market",1],
+    ["market","checkin",1],
+    ["checkin","print",1],
+    ["print","market",1],
+    ["map","power",2],
+    ["arrows","map",1],
+    ["print","paper",1],
+    ["paper","stamp",1],
+    ["stamp","paper",2],
+    ["stamp","fold",1],
+    ["ink","paper",2],
+    ["radio","queue",1],
+    ["radio","dedicate",2],
+    ["resume","reel",1],
+    ["reel","resume",2],
+    ["movie","reel",3],
+    ["movie","chairs",1],
+    ["movie","subs",2],
+    ["subs","chairs",1],
+    ["books","spine",1],
+    ["books","returns",2],
+    ["returns","books",2],
+    ["spine","fold",1],
+    ["repair","ticket",2],
+    ["ticket","print",1],
+    ["repair","parts",1],
+    ["screws","repair",1],
+    ["garden","timer",2],
+    ["timer","garden",1],
+    ["garden","basil",1],
+    ["puzzle","edge",1]
+  ],
+  "tasks": {
+    "map": "market",
+    "checkin": "market",
+    "print": "market",
+    "rain": "market",
+    "power": "map",
+    "arrows": "map",
+    "fold": "stamp",
+    "ink": "stamp",
+    "die": "stamp",
+    "queue": "radio",
+    "dedicate": "radio",
+    "reel": "movie",
+    "chairs": "movie",
+    "subs": "movie",
+    "lights": "movie",
+    "spine": "books",
+    "returns": "books",
+    "bookmark": "books",
+    "cover": "books",
+    "ticket": "repair",
+    "parts": "repair",
+    "screws": "repair",
+    "timer": "garden",
+    "basil": "garden",
+    "seed": "garden",
+    "edge": "puzzle",
+    "missing": "puzzle"
+  },
+  "relations": [
+    ["group","纸上效果","print"],
+    ["group","纸上效果","paper"],
+    ["group","纸上效果","spine"],
+    ["group","纸上效果","ticket"],
+    ["group","断点续播","resume"],
+    ["group","断点续播","reel"],
+    ["group","空位保留","seed"],
+    ["group","空位保留","returns"],
+    ["group","空位保留","puzzle"],
+    ["related","stamp","paper"],
+    ["related","ticket","receipt"],
+    ["related","arrows","hours"],
+    ["related","radio","resume"],
+    ["related","chairs","subs"]
+  ]
+}

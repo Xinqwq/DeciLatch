@@ -1,0 +1,15 @@
+{
+  "project": "D:/Projects/Example",
+  "name": "示例项目",
+  "reviews": "D:/Projects/Example/reviews.md",
+  "scene_titles": {},
+  "scene_prefix": "场景",
+  "audit_prefix": "",
+  "repository_folders": ["Projects"],
+  "ag_manager": "",
+  "ag_project": "",
+  "worktrees": [],
+  "aliases": [
+    "Example"
+  ]
+}

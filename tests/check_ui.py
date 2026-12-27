@@ -1,0 +1,123 @@
+"""Check deployed styles, dependencies and API boundaries on the loopback board."""
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import board
+
+for url, (filename, mime) in board.STATIC.items():
+    with urlopen(board.URL + url, timeout=5) as response:
+        assert response.headers.get_content_type() == mime
+        assert response.read() == (board.ROOT / filename).read_bytes()
+        assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+for blocked in ('/config.json', '/archive.sqlite3', '/.git/config', '/board.py'):
+    try:
+        urlopen(board.URL + blocked, timeout=5)
+    except HTTPError as error:
+        assert error.code == 404
+    else:
+        raise AssertionError(blocked)
+
+html, js, css, themes, colors = [
+    (board.ROOT / name).read_text(encoding='utf8')
+    for name in ('index.html', 'board.js', 'board.css', 'themes.js', 'themes.css')
+]
+ids = re.findall(r' id="([^"]+)"', html)
+assert len(ids) == len(set(ids)) and set(re.findall(r"\$\('([^']+)'\)", js)) <= set(ids)
+assert '<select' not in html and html.index('/themes.js') < html.index('/themes.css')
+palettes = set(re.findall(r'"(\w+)":', themes))
+assert len(palettes) == 6 and palettes == set(re.findall(r'data-palette="(\w+)"', colors))
+assert palettes == set(re.findall(r'data-theme="(\w+)"', colors))
+# A shared segment height used to stretch a swatch into an oval.
+assert "node.id==='themes'?'swatch':'segment'" in js
+swatches = re.findall(r'\.swatch\{([^}]+)\}', css)
+assert swatches and 'width:var(--diameter);height:var(--diameter)' in swatches[0]
+assert all('height:' not in rule and 'width:' not in rule for rule in swatches[1:])
+assert {"organizer", "allView", "relationKind", "pickMatches", "saveRelations"} <= set(ids)
+assert set(re.findall(r"([a-z]+):'", re.search(r"const relationLabels=\{([^}]+)", js)[1])) == {
+    "task", "group", "related"
+}
+for brand in ('codex', 'claude', 'antigravity'):
+    svg = (board.ROOT / 'icons' / (brand+'.svg')).read_text(encoding='utf8')
+    assert 'currentColor' not in svg and '#' in svg
+    if brand=='claude':
+        assert '#D97757' in svg
+assert {'dispatchPanel','chooseProject','dispatchBar','bindList','runExchange'} <= set(ids)
+assert {"switchProject","projectPanel","projectFilter","crossProject"} <= set(ids)
+assert "kanban.project" in js and "unified?overviewCard(item)" in js
+assert "['flat','看板']" in js and "查看全组" in js
+assert "taskOutline(a,children)" in js and "orderedSessions(rows)" in js
+assert ".relation-tag" in css and ".task-outline" in css
+assert {"columnPicker","columnLabel","columnList","showColumns"} <= set(ids)
+assert re.search(r'<input id="query"[^>]*></label>\s*<details id="columnPicker"', html)
+assert "kanban.columns." in js and "visibleRows(rows)" in js and "jump-target" in css
+assert "pointerover" in js and "pointerout" in js and "#board.tracing" in css
+if node := shutil.which("node"):
+    subprocess.run([node, '--check', board.ROOT / 'ai-kanban/main.mjs'], check=True)
+    order = js[js.index("const contactIndex="):js.index("const boardRoot=")]
+    sessions = js[js.index("function sessionLabel("):js.index("let taskId,")]
+    subprocess.run([node, "-"], check=True, text=True, encoding="utf8", input=order+sessions+r'''
+const assert=require("node:assert/strict");
+let demo=false;
+const calls=[];
+const api=async(path,body)=>calls.push([path,body]),toast=()=>{};
+const $=()=>({close(){}}),openThread=a=>calls.push(["read",a.id]);
+viewSession({id:"ag-desktop",scope:"ag",agDesktop:true});
+viewSession({id:"ag-cli",scope:"ag",agDesktop:false});
+viewSession({scope:"codex",codexThread:"original"});
+assert.deepEqual(calls,[["open",{antigravity:"ag-desktop"}],["read","ag-cli"],["open",{thread:"original"}]]);
+demo=true;
+viewSession({id:"ag-example",scope:"ag",agDesktop:true});
+viewSession({id:"cx-example",scope:"codex",codexThread:"example"});
+assert.deepEqual(calls.slice(-2),[["read","ag-example"],["read","cx-example"]]);
+assert.equal(sessionLabel({codexThread:"example"}),"查看示例");
+const live={tasks:{c:{parent:"p"},d:{parent:"c"}}}, links={};
+const relationsOf=id=>links[id] || [];
+const childrenOf=id=>Object.keys(live.tasks).filter(k=>live.tasks[k].parent===id).map(id=>({id}));
+function connect(kind,owner,...members){
+  const group={kind,owner,items:members.map(id=>({id})),priority:1};
+  if(kind==="task")group.lead={id:owner};
+  for(const member of members){
+    const link={group,kind,owner,member};
+    (links[member]??=[]).push(link);
+    if(kind==="task")(links[owner]??=[]).push(link);
+  }
+}
+connect("task","p","c");connect("task","c","d");
+connect("group","","x","y");connect("related","","a","b");
+const sorted=ids=>orderedSessions([...ids].map(id=>({id}))).map(a=>a.id).join("");
+assert.equal(sorted("1dxac2ybp"),"pcdxyab12");
+assert.equal(sorted("1y2x"),"yx12");
+connect("group","","b","x","p");
+const mixed=sorted("1dxac2ybp");
+assert.equal([...mixed].sort().join(""),"12abcdpxy");
+assert.ok(mixed.includes("pcd"));
+const lit=id=>[...relatedIds(id)].sort().join("");
+assert.equal(lit("c"),"cdp");
+assert.equal(lit("p"),"bcdpx");
+assert.equal(lit("b"),"abpx");
+assert.equal(lit("a"),"ab");
+assert.equal(lit("z"),"z");
+const sessions=[{id:"a"},{id:"j"},{id:"k"},{id:"l"}];
+indexContacts(sessions,[
+  {from:"j",to:"a",count:1,updated:2},
+  {from:"j",to:"k",count:3,updated:3},
+  {from:"a",to:"j",count:2,updated:4},
+  {from:"k",to:"l",count:1,updated:5},
+  {from:"j",to:"j",count:2,updated:5},
+  {from:"j",to:"unknown",count:1,updated:6}
+]);
+assert.deepEqual([...contactsOf("j")].map(x=>[x.peer.id,x.sent,x.received,x.updated]),[["a",1,2,4],["k",3,0,3]]);
+assert.equal(lit("j"),"ajk");
+assert.equal(lit("a"),"abj");
+assert.equal(lit("k"),"jkl");
+assert.equal(lit("b"),"abpx");
+indexContacts(sessions,[]);
+assert.equal(lit("j"),"j");
+''')
+print("OK: live files, static allowlist, six themes, project switching, unified lanes and DOM bindings")

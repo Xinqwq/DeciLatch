@@ -1,0 +1,61 @@
+Non-Commercial Source-Available License (Draft, v1.0)
+Copyright (c) 2026 Xinqwq
+
+1. Scope and Purpose
+This License applies to the source code, configuration templates, scripts,
+and documentation in this repository (the "Software"), distributed as a
+source-available public snapshot for personal learning, academic research,
+and non-commercial evaluation. This License is NOT an OSI-approved open
+source license.
+
+2. Permitted Uses
+Subject to the restrictions in Section 3 and the conditions in Section 4, you
+may:
+  (a) View, download, fork, and inspect the Software;
+  (b) Copy, modify, and create derivative works for personal, educational,
+      non-profit research, or internal non-commercial evaluation;
+  (c) Share unmodified copies with others for the same non-commercial
+      purposes, provided this License is included.
+
+3. Prohibited Uses (No Commercialization)
+Without prior written permission from the Licensor, you may NOT:
+  (a) Commercial Products or Sales: Sell, rent, lease, sublicense,
+      distribute for a fee, bundle into paid software, or otherwise monetize
+      the Software or any derivative work;
+  (b) Hosted / SaaS / Managed Services: Offer the Software or any derivative
+      work as a commercial hosted service, SaaS, API, cloud offering, or
+      managed Kanban/governance platform;
+  (c) Commercial Operations: Use the Software or any derivative work in
+      connection with revenue-generating business operations, paid client
+      delivery, advertising-supported products, or commercial consulting;
+  (d) Circumvention: Remove, obscure, or bypass license notices, attribution,
+      or source-available boundaries in distributed copies.
+
+4. Conditions
+  (a) Attribution: Retain the copyright notice above, this License text, and
+      any existing attribution headers in all copies or substantial portions.
+  (b) Modification Notice: If you modify files and redistribute them under
+      Section 2(c), clearly mark the modified files and summarize what changed.
+  (c) Third-Party Dependencies: Third-party libraries, icons, or tools
+      included or referenced by the Software remain governed by their own
+      respective licenses. Compliance with those licenses is your
+      responsibility.
+
+5. Commercial Licensing & Exceptions
+If you wish to use the Software in a manner prohibited by Section 3 (such as
+enterprise deployment, commercial integration, or hosted offerings), contact
+the Licensor to request a separate written commercial license.
+
+6. Privacy and Sanitization Notice
+This public snapshot is intended to contain sanitized code and sample data
+only. The Licensor grants no rights to any personal data, credentials,
+tokens, local paths, session logs, or third-party confidential materials
+that may be inadvertently present.
+
+7. No Warranty & Limitation of Liability
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. IN NO EVENT SHALL
+THE LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

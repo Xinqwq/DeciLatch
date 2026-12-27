@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="apple">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Kanban · 对话看板</title>
+<script src="/themes.js"></script>
+<link rel="stylesheet" href="/themes.css">
+<link rel="stylesheet" href="/board.css">
+<script src="/board.js" defer></script>
+</head>
+<body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="i-logo" viewBox="0 0 24 24"><rect x="2" y="3" width="5" height="18" rx="1.7"/><rect x="9.5" y="3" width="5" height="12" rx="1.7"/><rect x="17" y="3" width="5" height="15" rx="1.7"/></symbol>
+ <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M5 9a8 8 0 0 1 14-2l1 3M4 14l1 3a8 8 0 0 0 14-2"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1z"/></symbol>
+ <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2zM7 9h10m-10 4h6"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
+ <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4 4-4-4 4-4"/></symbol>
+ <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
+ <symbol id="i-project" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+ <symbol id="i-all" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+ <symbol id="i-external" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-3-8-7-2Zm7 2L21 3"/></symbol>
+ <symbol id="i-tasks" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="2"/><rect x="13" y="14" width="8" height="7" rx="2"/><path d="M6 10v5q0 3 3 3h4M13 6l2 2 5-5"/></symbol>
+
+ <symbol id="i-agent" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0m-1-16a4 4 0 0 1 0 8m3 2q4 2 4 6"/></symbol>
+ <symbol id="i-observer" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+ <symbol id="i-empty" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5Zm9 0v6h5M9 15h6"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+ <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2c2 2 6 3 8 3v7c0 5-5 9-8 10-3-1-8-5-8-10V5c2 0 6-1 8-3ZM8 12l3 3 5-6"/></symbol>
+ <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4M4 14v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-resume" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6m2-2v5l3 2"/></symbol>
+ <symbol id="i-kanban" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v10m6-10v13"/></symbol>
+ <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M3 14h18M10 9v11"/></symbol>
+ <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+ <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+<header class="glass">
+  <div class="brand">
+   <div class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg></div>
+   <h1>AI Kanban</h1>
+   <button class="product" id="switchProject" aria-haspopup="dialog" aria-controls="projectPanel"><svg aria-hidden="true"><use href="#i-project"/></svg><span id="product">选择项目</span><span aria-hidden="true">▾</span></button>
+  </div>
+  <button id="quick" aria-label="全局搜索" aria-keyshortcuts="Control+k Meta+k">
+   <svg><use href="#i-search"/></svg><span>全局搜索</span><kbd>Ctrl K</kbd>
+  </button>
+  <div id="themes" role="radiogroup" aria-label="界面配色"></div>
+  <button id="sync" class="primary" title="同步本机" aria-label="同步本机"><svg><use href="#i-sync"/></svg><span>同步本机</span></button>
+</header>
+<div class="workspace">
+ <aside class="glass">
+   <nav id="tabs" aria-label="记录来源"></nav>
+   <button id="about" title="同步和恢复详情" aria-label="同步和恢复详情">
+     <span class="online">本机同步</span><span id="last" role="status">正在读取…</span><svg><use href="#i-info"/></svg>
+   </button>
+ </aside>
+ <div class="content">
+  <div class="tools">
+   <div class="heading"><h2 id="sectionTitle">对话看板</h2><span id="resultCount"></span></div>
+   <div class="filters">
+    <div class="row search-tools">
+     <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="query" type="search" placeholder="筛选当前会话" maxlength="160" aria-label="搜索当前分类的对话"></label>
+     <details id="columnPicker" hidden>
+      <summary><svg aria-hidden="true"><use href="#i-kanban"/></svg><span id="columnLabel">显示列</span></summary>
+      <div class="column-menu glass">
+       <div class="row"><strong>看板列</strong><button id="showColumns" class="original">显示全部</button></div>
+       <div id="columnList" role="group" aria-label="显示状态列"></div>
+      </div>
+     </details>
+    </div>
+    <button id="scenes" aria-pressed="false" title="只看关联的编号场景，数字为通过验收数 / 关联场景数">场景验收</button>
+    <button id="manager" hidden title="在 Antigravity 中打开场景总控会话">场景总控</button>
+    <button id="stars" aria-pressed="false" title="只看收藏">收藏</button>
+    <button id="newDispatch" hidden>＋ 派发</button>
+    <button id="organize" class="primary" hidden>整理会话</button>
+    <div class="segments" id="allView" role="radiogroup" aria-label="全部会话视图" hidden></div>
+    <div class="segments" id="view" role="radiogroup" aria-label="展示方式"></div>
+    <div class="segments" id="taskView" role="radiogroup" aria-label="子任务视图" hidden></div>
+   </div>
+  </div>
+  <div id="dispatchBar" class="row" hidden>
+   <div class="segments" id="dispatchView" role="radiogroup" aria-label="派发筛选"></div>
+   <span class="push"></span><button id="importList">导入清单</button><button id="exportList">导出快照</button>
+  </div>
+  <div id="refine" hidden>
+   <div class="segments" id="quality" role="radiogroup" aria-label="恢复情况"></div>
+  </div>
+  <nav id="switches" aria-label="按状态浏览"></nav>
+  <main id="board" aria-label="看板"></main>
+ </div>
+</div>
+<dialog id="projectPanel" aria-labelledby="projectHeading">
+ <div class="row"><h2 id="projectHeading">切换项目</h2><button class="icon close" aria-label="关闭项目选择"><svg><use href="#i-close"/></svg></button></div>
+ <input type="search" id="projectFilter" placeholder="搜索项目" aria-label="搜索项目">
+ <div class="segments" id="project" role="radiogroup" aria-label="项目" aria-orientation="vertical"></div>
+</dialog>
+<dialog id="palette" aria-label="全局搜索">
+ <div class="row palette-input"><svg><use href="#i-search"/></svg><input id="omnibox" type="search" role="combobox" aria-label="搜索会话、子任务和操作" placeholder="搜索会话、子任务、ID 或切换主题" aria-expanded="true" aria-controls="choices" autocomplete="off" maxlength="160"><button class="close" aria-label="关闭全局搜索">Esc</button></div>
+ <div id="choices" role="listbox" aria-label="搜索结果"></div>
+ <div class="keys"><span>↑ ↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></div>
+</dialog>
+<dialog id="movePanel" aria-labelledby="moveTitle">
+ <div class="row"><strong>移动对话</strong><button class="icon close" aria-label="关闭移动面板"><svg><use href="#i-close"/></svg></button></div>
+ <h2 id="moveTitle"></h2>
+ <div class="segments" id="moveState" role="radiogroup" aria-label="选择目标分栏"></div>
+</dialog>
+<dialog id="explain">
+ <div class="row"><h2>本机同步和恢复</h2><button class="icon close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+ <p>「全部会话」合并 Codex、Antigravity 和本机 Claude 历史。接续到 Codex 的会话只计一次，后台记录和空文件保留在各自分类。点击左上角项目名切换项目。默认「看板」按状态分列，点「分组」查看关系，点「表格」按项目、来源或时间排序。</p>
+ <p>悬停卡片或用键盘聚焦，父子任务、同组和直接关联的卡片会一起高亮。点「显示列」可隐藏不需要的列，按项目记住选择。点「↳ 父任务 · 定位」或子卡标题跳到父卡，点「打开 Codex」或「打开 Antigravity」进入对应客户端，点「查看原文」可读本机记录。</p>
+ <p>卡片上的「→ 已发」「← 收到」「⇄ 往来」显示这条会话与哪些会话联系过，包含同一客户端内和跨客户端的联系。悬停可看收发次数与最近联系时间，点击可定位对方。看板仅显示本机记录里能识别的联系，不能据此判断对方是否已读。联系记录不会改变分组、父子关系或验收结果。</p>
+ <p>同列的父子任务、同组和关联会话相邻显示，卡片上的色条和文字标出关系。父卡默认列出子任务和验收进度，点子任务可定位到对应状态列。收起清单后，下次打开仍会保持收起。</p>
+ <p>勾选卡片后点「整理会话」，也可以直接粘贴多个 ID。勾选「跨项目选择」可把不同项目的会话放在同一组，原项目归属保持不变。关联用于协作或互相参考，子任务由父任务统一验收。点卡片的「关系」可解除关联，不会删除对话。</p>
+ <p>按 Ctrl + K 或点「全局搜索」，可跨分类查找会话标题、ID、子任务和操作。当前分类搜索还支持查找已收录的 Claude 正文。</p>
+ <p>在主页点「子任务」进度条可展开或收起子卡。点「管理」可添加待办和调整关联。下次用同一浏览器打开看板时，会恢复展开的主卡。如果当前有主卡展开，还会记住所在分类和窄窗口的分栏。收起主卡会取消该组的临时勾选，刷新页面会清空所有勾选。</p>
+ <p>「子任务」页默认一项一卡。点击「父任务验收」可在同一父任务下逐项或批量验收。点击「原会话」可查看内容，点击主任务名称可管理关联。切换到「主任务进度」可按主任务汇总。</p>
+ <p>Claude 的子代理会自动归入原会话。完成状态只记录在看板，解除关联会保留原对话。</p>
+ <p>看板打开时每 5 秒检查当前项目和工作树，切回页面时立即检查。新对话在本机留下记录后会自动出现。Codex 命令行任务单独列出。内部子代理和审批日志不计入。</p>
+ <p>「Antigravity」包含桌面对话、画面审核和命令行任务。桌面对话可单击「打开 Antigravity ↗」切换到客户端里的原会话。「场景总控」直达验收会话。命令行记录保留在看板内。「查看原文」可查找、导出本机留存的提问与回复，也可复制 ID。</p>
+ <p>卡片显示最新回合的公开回复。在 Codex 分类中点击卡片打开桌面会话，点「Claude 原文」查看历史或编辑备注。仅完成首次读档的会话标为「已导入」。进行中的回合 15 分钟没有新活动会标为「待核实」。</p>
+ <p>场景评分取自 Antigravity 维护的编号总表。只有总表明确通过的场景才显示 PASS。正在执行新回合的场景仍列入「进行中」，卡片保留总表结论。</p>
+
+ <p id="explainStatus"></p>
+ <div id="report"></div>
+ <p>「同步本机」还会重新扫描 Claude Code 的项目日志、桌面会话信息、历史输入和 claude-mem 留存的提问与摘要。图片和附件用占位符表示，工具执行、模型思考和内部请求未收录。</p>
+ <p>初始分组依据 Claude 的最后状态。订阅报错放入「待接续」，等待答复或验收放入「待确认」，已完成或归档放入「已完成」，其余放入「待整理」。这些分组不代表已重新核验工作结果。</p>
+ <p>Codex 页自动分栏，Claude 归档页可拖动卡片或点卡片右上角的双向箭头移动。收藏、标题、手动分组和备注都只保存在本地，重新同步会保留你的修改。</p>
+ <p>星标用来挑选对话。先选项目，再点「收藏」核对清单。星标不会自动新建对话。「已导入 Codex」可筛出已经建立过接续对话的记录。</p>
+ <p>点击「复制接续指令」，粘贴到 Codex 对话中即可读取本机摘录。打开卡片不会执行历史命令。档案可能含私人内容，请妥善保管所在目录。</p>
+</dialog>
+<dialog id="dispatchPanel" aria-labelledby="dispatchHeading">
+ <div class="row"><h2 id="dispatchHeading">新建外部派发</h2><button class="icon close" aria-label="关闭派发"><svg><use href="#i-close"/></svg></button></div>
+ <p id="dispatchMeta"></p>
+ <div class="field-pair">
+  <label>标题<input id="dispatchTitle" maxlength="300" required></label>
+  <label>承接人<input id="assignee" maxlength="80" required></label>
+  <label>D（决定/控制）<input id="pmpD" maxlength="80"></label>
+  <label>E（专家）<input id="pmpE" maxlength="80"></label>
+ </div>
+ <p id="pmpLegend">PMP 字幕　D（决定/控制） · E（专家） · C（询问） · I（关心）</p>
+ <div class="segments" role="radiogroup" id="dispatchState" aria-label="派发状态"></div>
+ <label>回传说明<textarea id="returnNote" rows="3" maxlength="5000" placeholder="交付物、回传位置或进展"></textarea></label>
+ <label id="returnLinkField">补充链接<input id="returnLink" maxlength="1024" placeholder="https://…"></label>
+ <div class="row"><a id="visitLink" target="_blank" rel="noopener noreferrer" hidden>打开链接 ↗</a>
+  <span class="push"></span><button id="saveDispatch" class="primary">保存派发</button></div>
+ <details id="bindBox">
+  <summary id="bindTitle">绑定真实会话</summary>
+  <p>绑定保留派发卡的承接人、PMP 和验收关系。请先保存当前修改。</p>
+  <input type="search" id="bindQuery" aria-label="搜索绑定对象" placeholder="查找本项目会话、ID 或来源">
+  <div id="bindList"></div>
+ </details>
+</dialog>
+<dialog id="exchange" aria-labelledby="exchangeHeading">
+ <div class="row"><h2 id="exchangeHeading">导入外部会话</h2><button class="icon close" aria-label="关闭项目交换"><svg><use href="#i-close"/></svg></button></div>
+ <div class="row">目标项目<button id="chooseProject" aria-pressed="false"></button></div>
+ <div id="importFields">
+  <label>来源代号<input id="importSource" maxlength="45" placeholder="JSON 中有 source 时可留空"></label>
+  <label>JSON 或 Markdown<input type="file" id="importFile" accept=".json,.md,.markdown"></label>
+  <textarea id="importText" rows="6" aria-label="粘贴外部清单" placeholder="也可以粘贴表格或 JSON"></textarea>
+  <p>仅接收有明确项目、会话 ID 和标题的条目。新条目先进入待认领，重导不覆盖已有卡片。</p>
+ </div>
+ <p id="exportHint" hidden>写入本机的项目快照。仅含本项目主会话的 ID、来源、标题和工作状态。标题可能含私密信息，请审核后再自行提交到协作仓库。</p>
+ <p id="exchangeResult" role="status"></p>
+ <button class="primary" id="runExchange" disabled>导入待认领</button>
+</dialog>
+<dialog id="organizer" aria-labelledby="organizeTitle">
+ <div class="row"><h2 id="organizeTitle">整理会话</h2><button class="icon close" aria-label="关闭整理会话"><svg><use href="#i-close"/></svg></button></div>
+ <div class="segments" id="relationKind" role="radiogroup" aria-label="关系类型"></div>
+ <p id="relationHint"></p>
+ <div id="groupNames"><input id="groupName" maxlength="60" placeholder="输入新组名，或点选已有组" aria-label="组名"><div id="existingGroups"></div></div>
+ <div id="pickedSessions"></div>
+ <label id="crossOption"><input type="checkbox" id="crossProject">跨项目选择</label>
+ <div class="row"><input type="search" id="relQuery" placeholder="搜索项目、标题、来源或粘贴会话 ID" aria-label="查找要关联的会话" maxlength="40000"><button id="pickMatches">选中匹配项</button></div>
+ <div id="relResults"></div>
+ <div class="row"><button id="resetRelations" class="original">清空选择</button><span class="push"></span><button id="saveRelations" class="primary">保存关系</button></div>
+ <div id="relatedNow"></div>
+</dialog>
+<dialog id="taskPanel" aria-labelledby="taskTitle">
+ <div class="row"><strong>子任务验收</strong><button class="icon close" aria-label="关闭子任务"><svg><use href="#i-close"/></svg></button></div>
+ <div id="taskParent"></div>
+ <h2 id="taskTitle"></h2>
+ <div class="row"><span id="taskCount"></span><button id="viewTask" class="original">打开会话</button></div>
+ <progress id="taskBar" aria-label="子任务验收进度"></progress>
+ <div id="taskList"></div>
+ <div class="addtask"><input id="taskName" maxlength="300" aria-label="新增待办" placeholder="写下下一步，按回车添加"><button id="addTask" class="primary">添加待办</button></div>
+ <div class="addtask"><div class="segments" id="taskMode" role="radiogroup" aria-label="关联方向"></div>
+ <input id="taskSearch" type="search" maxlength="160" aria-label="查找已有会话" placeholder="搜索已有会话的标题或 ID"></div>
+ <div id="taskResults"></div>
+ <p>在父任务下勾选子卡，统一验收。验收只更新本机看板。解除关联会保留会话和原文。</p>
+</dialog>
+<dialog id="drawer">
+ <div class="drawerbar">
+   <button class="icon close" aria-label="关闭对话"><svg><use href="#i-close"/></svg></button>
+   <button id="fav" class="icon" aria-label="收藏对话"><svg><use href="#i-star"/></svg></button>
+   <div class="push"></div>
+   <button id="saveText">导出文字</button>
+   <button id="openAg" class="primary" hidden>打开 Antigravity ↗</button>
+   <button id="copyId" hidden><svg><use href="#i-copy"/></svg>复制 ID</button>
+   <button id="handoff" class="primary"><svg><use href="#i-copy"/></svg>复制接续指令</button>
+ </div>
+ <div class="reading" id="reading">
+   <section class="details">
+    <div id="crumb"></div>
+    <div class="segments" id="state" role="radiogroup" aria-label="移动到"></div>
+    <h2 id="subject"></h2>
+    <div id="status"></div>
+    <details id="editor">
+     <summary>标题与备注</summary>
+     <label>标题<input id="rename" maxlength="300"></label>
+     <label>备注<textarea id="notes" rows="3" maxlength="10000" placeholder="记下下一步或需要确认的内容"></textarea></label>
+     <button id="save" class="primary">保存</button>
+    </details>
+    <div id="note"></div>
+    <details id="links"><summary>来源与关联会话</summary><div id="sources"></div></details>
+    <div id="fallback" hidden><label>请复制以下接续指令<textarea id="manual" readonly rows="5"></textarea></label></div>
+   </section>
+   <div class="threadbar">
+    <input id="inside" type="search" aria-label="在对话内搜索" placeholder="在对话内查找" maxlength="160">
+    <span id="hits"></span><button id="prev" class="icon" aria-label="上一个匹配"><svg><use href="#i-arrow"/></svg></button><button id="next" class="icon" aria-label="下一个匹配"><svg><use href="#i-arrow"/></svg></button>
+    <button id="end">到末尾</button><button id="top">到开头</button>
+   </div>
+   <div class="extras"><label id="extras"><input type="checkbox" id="extra"> 显示压缩摘要与事件</label><span id="total"></span></div>
+   <section id="thread"></section>
+ </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
