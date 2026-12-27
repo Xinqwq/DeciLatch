@@ -137,7 +137,12 @@ for lang, name in readmes.items():
         assert target.exists(), (name, link)
         if anchor:
             assert target.read_text("utf-8").count(f'name="{anchor}"') == 1, (name, link)
-    assert f"https://xinqwq.github.io/DeciLatch/?lang={lang}#demo" in readme
+    pages = "https://xinqwq.github.io/DeciLatch/"
+    assert f"{pages}?lang={lang}#demo" in readme
+    assert f'href="{pages}?lang={lang}#film"' in readme and 'id="film"' in site
+    play = f'href="{pages}game-{lang}.mp4"'
+    assert f"{play}><img " in readme and f"{play}><strong>" in readme
+    assert f'href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-{lang}.mp4"' in readme
     assert 'name="setup"' in readme
     for media in (f"game-{lang}.mp4", f"poster-{lang}.jpg", f"wide-{lang}.webp", f"narrow-{lang}.webp"):
         assert (build_demo.ROOT / "docs" / media).is_file()

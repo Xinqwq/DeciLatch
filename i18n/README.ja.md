@@ -15,8 +15,8 @@
 <h2 align="center">ひと振りでダメージが 2 回？</h2>
 <p align="center">「−18」が 2 つ。HP が実際に 2 回減ったのか、数字が二重に表示されただけなのか。</p>
 
-<p align="center"><a href="../docs/game-ja.mp4?raw=1"><img src="../docs/game-ja.webp" alt="ひと振りで 2 回ダメージが入る不具合を調査。Codex、Antigravity、Claude Code のセッション、DECI の役割分担、Windows のトレイ表示を紹介します。" width="100%"></a></p>
-<p align="center"><a href="../docs/game-ja.mp4?raw=1"><strong>▶ 効果音付きの日本語版をダウンロード</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-ja.mp4"><img src="../docs/game-ja.webp" alt="ひと振りで 2 回ダメージが入る不具合を調査。Codex、Antigravity、Claude Code のセッション、DECI の役割分担、Windows のトレイ表示を紹介します。" width="100%"></a></p>
+<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-ja.mp4"><strong>▶ 日本語版を再生</strong></a> &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=ja#film">チャプターを見る</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-ja.mp4">MP4 をダウンロード</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
 <p align="center">会話のやり取りとグループをたどって、二重ダメージの原因を探ります。10 秒からは 12・13 フレーム目のヒットを各 1.8 秒ずつ表示。続く 2.8 秒で両方を並べて修正結果を確認します。後半は 3 つの AI の会話をまとめたボード、DECI の役割分担、Windows のトレイ表示を紹介します。</p>
 

@@ -15,8 +15,8 @@
 <h2 align="center">一剑，两次伤害？</h2>
 <p align="center">头上跳了两次 −18，是真扣了两次血，还是多画了一个数字？</p>
 
-<p align="center"><a href="docs/game-zh.mp4?raw=1"><img src="preview.webp" alt="一剑打出两次 −18。看板汇总 Codex、Antigravity 和 Claude Code 会话，展示 DECI 分工和放大的 Windows 托盘提示。" width="100%"></a></p>
-<p align="center"><a href="docs/game-zh.mp4?raw=1"><strong>▶ 下载带音效的中文版</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-zh.mp4"><img src="preview.webp" alt="一剑打出两次 −18。看板汇总 Codex、Antigravity 和 Claude Code 会话，展示 DECI 分工和放大的 Windows 托盘提示。" width="100%"></a></p>
+<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-zh.mp4"><strong>▶ 播放中文版</strong></a> &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=zh#film">分段观看</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-zh.mp4">下载 MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
 <p align="center">顺着联络和分组追查这一剑。第 10 秒起，第 12、13 帧的两次命中各停留 1.8 秒，接着用 2.8 秒并排对照，看看修复结果。后半段看三家会话汇总、DECI 分工和 Windows 托盘提示。</p>
 

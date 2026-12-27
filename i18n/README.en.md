@@ -15,8 +15,8 @@ Review subtasks individually or in bulk from the parent task. When you reimport 
 <h2 align="center">One swing. Two hits?</h2>
 <p align="center">Two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
 
-<p align="center"><a href="../docs/game-en.mp4?raw=1"><img src="../docs/game-en.webp" alt="One swing deals damage twice. The board brings together Codex, Antigravity and Claude Code sessions, shows DECI roles and zooms in on the Windows tray tooltip." width="100%"></a></p>
-<p align="center"><a href="../docs/game-en.mp4?raw=1"><strong>▶ Download the English clip with sound</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-en.mp4"><img src="../docs/game-en.webp" alt="One swing deals damage twice. The board brings together Codex, Antigravity and Claude Code sessions, shows DECI roles and zooms in on the Windows tray tooltip." width="100%"></a></p>
+<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-en.mp4"><strong>▶ Watch in English</strong></a> &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=en#film">Chapters</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-en.mp4">Download MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
 <p align="center">Follow the bug across linked sessions and groups. At 10 s, the replay holds each hit in frames 12 and 13 for 1.8 seconds, then shows both frames side by side with the fix for 2.8 seconds. The second half brings all three agents onto one board and shows DECI roles and the Windows tray tooltip.</p>
 
