@@ -69,7 +69,7 @@ function launchIcons(stage) {
     el, vx:0, vy:0, delay:reduced.matches ? 0 : i * .165
   }));
   let bounds, raf, previous, drag, returning = false;
-  let lastScroll = Math.max(0, window.scrollY);
+  let lastScroll = Math.max(0, window.scrollY), lastInput = 0, reverseAt;
 
   function paint() {
     for (const p of items) {
@@ -153,6 +153,7 @@ function launchIcons(stage) {
     const delta = y - lastScroll;
     lastScroll = y;
     if (drag || reduced.matches || !delta) return;
+    if (delta > 0 || y <= 2) reverseAt = undefined;
     if (y <= 2 && bounds.free) {
       bounds.free = false;
       bounds.floor = floorAt(0);
@@ -161,20 +162,47 @@ function launchIcons(stage) {
       wake();
       return;
     }
-    if (delta < 0 || y < 8 || (!bounds.free && y >= bounds.height)) return;
+    const up = delta < 0;
+    if (y < 8 || (!up && !bounds.free && y >= bounds.height)) return;
+    // Give a new upward gesture one impulse, even after a pause mid-page.
+    const now = performance.now();
+    const lift = up && (reverseAt === undefined || now - lastInput > 160 || !raf || reverseAt - y > innerHeight * .45);
+    lastInput = now;
+    if (lift) reverseAt = y;
     returning = false;
-    bounds.floor = floorAt(y);
+    const top = y - bounds.top;
+    const floor = floorAt(y);
+    const ontoPreview = up && bounds.floor > bounds.height && floor <= bounds.height;
+    bounds.floor = floor;
     for (const [i, p] of items.entries()) {
-      if (!bounds.free) {
-        // Launch the four tiles at different angles, then let gravity take over.
+      if (!bounds.free || lift) {
+        const angle = (i + .5) * 2 * Math.PI / items.length;
         p.delay = 0;
-        p.vx = [-.26, .06, .53, -.18][i] * bounds.width;
-        p.vy = [-.36, -.13, .28, .07][i] * bounds.width;
+        p.vx = -Math.sin(angle) * bounds.width * .38;
+        p.vy = -Math.cos(angle) * bounds.width * .32;
+        if (up) {
+          // Re-enter from above if offscreen. Visible tiles arc up and fall back.
+          if (!bounds.free || p.y - p.r >= top + innerHeight || p.y > bounds.floor) {
+            p.x = p.homeX;
+            p.y = Math.max(p.homeY, top - p.r);
+            p.vy = i * 55;
+          } else {
+            const rise = Math.min(p.y - p.r, innerHeight * (.16 + .025 * i));
+            p.vy = -Math.sqrt(2 * bounds.gravity * Math.max(0, rise));
+          }
+        }
       }
-      // Keep the first drop visible even on a fast swipe. Later drops trail the scroll.
-      if (p.y < bounds.height - p.r)
-        p.y = Math.min(bounds.height - p.r, p.y + delta * .72);
-      p.y = Math.max(p.y, y - bounds.top + p.r);
+      if (up) {
+        if (!lift) p.y = Math.max(p.homeY, p.y + delta * .8);
+        // Bounce on the preview edge instead of pinning tiles below the new floor.
+        if (ontoPreview && p.y >= floor - 2 * p.r)
+          p.vy = -Math.sqrt(2 * bounds.gravity * p.r * 2.5);
+      } else {
+        // Keep the first drop visible even on a fast swipe. Later drops trail the scroll.
+        if (p.y < bounds.height - p.r)
+          p.y = Math.min(bounds.height - p.r, p.y + delta * .72);
+        p.y = Math.max(p.y, top + p.r);
+      }
     }
     bounds.free = true;
     wake();

@@ -118,11 +118,8 @@ p, dd { font-size: 18px; line-height: 1.6; color: var(--muted); text-wrap: prett
   -webkit-mask: url(openai.svg) center / contain no-repeat;
   mask: url(openai.svg) center / contain no-repeat;
 }
-.knot b {
-  position: absolute; top: -12%; right: -11%; min-width: 39%; aspect-ratio: 1;
-  display: grid; place-items: center; border-radius: 50%; border: 1px solid #ffffff42;
-  background: #242428; color: white; font-size: clamp(11px, 1.4cqw, 17px); font-weight: 600;
-}
+.latch { --angle: -8deg; top: 1.8cqw; left: 65%; width: 10% }
+.latch img { width: 81% }
 #demo { padding-block: 32px 24px }
 h2 { font-size: clamp(38px, 4.2vw, 68px); line-height: 1.13; letter-spacing: -.048em; margin-bottom: 20px; text-wrap: balance }
 .intro { justify-content: space-between; gap: 20px; margin-bottom: 30px }
@@ -190,7 +187,7 @@ footer .wrap { padding-block: 38px; flex-wrap: wrap }
   .mark:nth-of-type(2) { top: auto; bottom: 74cqw; left: 23%; width: 15% }
   .mark:nth-of-type(3) { top: auto; bottom: 74cqw; left: 41%; width: 16% }
   .knot { top: auto; bottom: 75cqw; left: 61%; width: 14% }
-  .knot b { min-width: 47%; font-size: clamp(10px, 2.9cqw, 16px) }
+  .latch { top: auto; bottom: 74cqw; left: 79%; width: 16% }
   #demo { padding-top: 26px }
   .intro { display: block; margin-bottom: 18px }
   #pop { display: inline-block; margin-top: 16px }

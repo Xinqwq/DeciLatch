@@ -114,7 +114,10 @@ assert '<select id="lang"' in site and 'value="auto"' in site and site.count('da
 assert 'data-theme="linear"' in site and site.count('class="github"') == 2
 assert (build_demo.ROOT / "docs/github.svg").is_file()
 assert (build_demo.ROOT / "docs/openai.svg").is_file()
-assert f'class="mark knot"><b>{len(ids)}</b>' in site
+stage = site.split('<div class="stage"', 1)[1].split('</section>', 1)[0]
+assert '<span class="mark knot"></span>' in stage
+assert 'class="mark latch"><img src="kanban.svg"' in stage
+assert stage.count('class="mark') == 5 and '<b>' not in stage
 assert re.findall(r'data-time="([\d.]+)"', site) == ["10", "13.6", "16.4", "20", "26.4"] and "33 s" in site
 readme = build_demo.source("README.md")
 assert readme.count("<details open>") == 1 and readme.count("<details") == readme.count("</details>")

@@ -75,9 +75,9 @@ for (const hz of [30, 60, 120]) {
   assert(!sim.running() && resting[0]!==80);
 }
 
-// Scrolling alone releases all four tiles, even if the entrance has finished.
+// Test both directions without a pointer event or an intermediate reset at the top.
 for (const reduced of [false, true]) {
-  const sim = scene(reduced, [40,150,260,390]);
+  const sim = scene(reduced, [40,130,220,310,400]);
   const settle = () => { for (let i=0;i<360 && sim.running();i++) sim.step(16); assert(!sim.running()); };
   settle();
   const home = sim.heights(), initial = sim.step(0);
@@ -95,6 +95,24 @@ for (const reduced of [false, true]) {
     settle();
     if (reduced) assert.deepEqual(sim.heights(),home);
     else assert(sim.heights().every((v,i)=>v>afterHero[i]+390 && v>820+960));
+    sim.scroll(420);
+    const x = sim.step(16);
+    const reentry = sim.heights();
+    assert(x.every(Number.isFinite));
+    if (!reduced) assert(reentry.every(y=>y<420+960));
+    for (let i=0;i<18;i++) sim.step(16);
+    if (!reduced) assert(sim.heights().every((v,i)=>v>reentry[i]+20), 'upward scroll must replay gravity');
+    settle();
+    sim.scroll(100);
+    sim.step(16);
+    if (!reduced) assert(sim.heights().every(y=>y<300), 're-enter the preview before reaching the top');
+    settle();
+    const landed = sim.heights();
+    sim.scroll(60);
+    sim.step(32);
+    if (reduced) assert.deepEqual(sim.heights(),home);
+    else assert(sim.heights().every((v,i)=>v<landed[i]), 'visible icons should lift on another upward gesture');
+    settle();
     sim.scroll(0);
     settle();
     assert.deepEqual(sim.heights(),home);
@@ -105,6 +123,16 @@ for (const reduced of [false, true]) {
   settle();
   assert(sim.heights().every(y=>y<420), 'drag after scrolling should use the original floor');
 }
+
+// An uninterrupted upward swipe can arrive with the tiles below the preview.
+const swipe = scene(false, [40,130,220,310,400]);
+swipe.scroll(200);
+for (let i=0;i<220;i++) swipe.step(16);
+for (let y=199;y>=147;y--) { swipe.scroll(y); swipe.step(16); }
+for (let i=0;i<18;i++) swipe.step(16);
+assert(swipe.heights().every(y=>y<340), 'bounce when the preview edge re-enters');
+for (let i=0;i<240;i++) swipe.step(16);
+assert(swipe.heights().every(y=>y>370 && y<380));
 
 const flick = scene();
 flick.send('down',80,0);
@@ -123,4 +151,4 @@ for (const [reduced,event,wait] of [[false,'up',110],[true,'up',4],[false,'cance
     assert(!sim.running() && sim.visible()===3);
   } else assert(sim.heights()[0] > previous[0]);
 }
-console.log('Kinetic icons OK: scroll, return, replay, cascade, gravity, throw, transfer, wall bounce, rest, cancel and reduced motion');
+console.log('Kinetic icons OK: down and up, paused and continuous swipes, return, replay, cascade, gravity, throw, transfer, wall bounce, rest, cancel and reduced motion');
