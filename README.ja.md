@@ -10,7 +10,7 @@
 親タスクでサブタスクを個別または一括でレビューし、結果をこの PC に記録します。外部リストを再度取り込んだり、新しい Git スナップショットを読み込んだりしても、この PC で確定したレビュー結果と PMP の役割分担は上書きされません。スナップショットに含まれる連携元のステータスは別に表示されます。
 
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
-<p align="center"><a href="#demo">デモ</a> &nbsp; / &nbsp; <a href="#setup">初期設定</a> &nbsp; / &nbsp; <a href="#relations">会話の整理</a> &nbsp; / &nbsp; <a href="#privacy">プライバシー</a> &nbsp; / &nbsp; <a href="#license">ライセンス</a></p>
+<p align="center"><a href="#demo">画面とデモ</a> &nbsp; / &nbsp; <a href="#setup">初期設定</a> &nbsp; / &nbsp; <a href="#relations">会話の整理</a> &nbsp; / &nbsp; <a href="#privacy">プライバシー</a> &nbsp; / &nbsp; <a href="#license">ライセンス</a></p>
 
 <h2 align="center">ひと振りでダメージが 2 回？</h2>
 <p align="center">「−18」が 2 つ。HP が実際に 2 回減ったのか、数字が二重に表示されただけなのか。</p>
@@ -23,6 +23,9 @@
 <a name="demo"></a>
 
 ## ⚡ デモを試す
+
+<p align="center"><a href="docs/board-ja.png?raw=1"><img src="docs/board-ja.png" alt="DeciLatch のデモ画面。Codex の親タスク、Antigravity によるダメージ表示の調査、Claude Code の再現用セーブが 4 列に並ぶ。" width="100%"></a></p>
+<p align="center">左の「一振りでなんで2回もダメージが入るの？」には 4 件のサブタスクがあります。再現用セーブは承認済みで、再テストの結果はレビュー待ちです。 <a href="docs/board-ja.png?raw=1">画面を拡大</a></p>
 
 **Python 3.12** を用意し、リポジトリのルート `DeciLatch` で実行します。デモは読み取り専用で、AI クライアントやアカウントは不要です。端末上の実際の会話は読み込みません。
 

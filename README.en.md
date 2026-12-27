@@ -10,7 +10,7 @@
 Review subtasks individually or in bulk from the parent task. The board saves those decisions locally. **Baseline protection** keeps local PMP role assignments and review decisions intact when you reimport a list or read a newer Git snapshot. The board shows the source status from the snapshot separately.
 
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
-<p align="center"><a href="#demo">Try the demo</a> &nbsp; / &nbsp; <a href="#setup">Setup</a> &nbsp; / &nbsp; <a href="#relations">Relationships</a> &nbsp; / &nbsp; <a href="#privacy">Privacy</a> &nbsp; / &nbsp; <a href="#license">License</a></p>
+<p align="center"><a href="#demo">Screenshot &amp; demo</a> &nbsp; / &nbsp; <a href="#setup">Setup</a> &nbsp; / &nbsp; <a href="#relations">Relationships</a> &nbsp; / &nbsp; <a href="#privacy">Privacy</a> &nbsp; / &nbsp; <a href="#license">License</a></p>
 
 <h2 align="center">One swing. Two hits?</h2>
 <p align="center">Two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
@@ -23,6 +23,9 @@ Review subtasks individually or in bulk from the parent task. The board saves th
 <a name="demo"></a>
 
 ## ⚡ Try the demo
+
+<p align="center"><a href="docs/board-en.png?raw=1"><img src="docs/board-en.png" alt="DeciLatch demo with four status columns showing the Codex parent task, an Antigravity damage display check and a Claude Code save for reproducing the bug." width="100%"></a></p>
+<p align="center">Start with “Why did one swing deal damage twice?” on the left. Of the four subtasks, the save file is approved and the retest is still in review. <a href="docs/board-en.png?raw=1">View full-size screenshot</a></p>
 
 From the `DeciLatch` repository root, run this with **Python 3.12**. The read-only demo needs no AI account or client and never reads your own sessions.
 

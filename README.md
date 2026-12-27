@@ -10,7 +10,7 @@
 在父任务下逐项或批量验收子任务，结果记在本机。**基线锁扣**保护的是已经确认的分工和验收结论。重新导入外部清单或读取新的 Git 快照，都不会覆盖本机的 PMP 角色归属和验收结果。快照中的来源状态单独显示。
 
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
-<p align="center"><a href="#demo">试用演示</a> &nbsp; / &nbsp; <a href="#setup">接入本机</a> &nbsp; / &nbsp; <a href="#relations">会话关系</a> &nbsp; / &nbsp; <a href="#privacy">隐私</a> &nbsp; / &nbsp; <a href="#license">许可</a></p>
+<p align="center"><a href="#demo">看板截图与演示</a> &nbsp; / &nbsp; <a href="#setup">接入本机</a> &nbsp; / &nbsp; <a href="#relations">会话关系</a> &nbsp; / &nbsp; <a href="#privacy">隐私</a> &nbsp; / &nbsp; <a href="#license">许可</a></p>
 
 <h2 align="center">一剑，两次伤害？</h2>
 <p align="center">头上跳了两次 −18，是真扣了两次血，还是多画了一个数字？</p>
@@ -23,6 +23,9 @@
 <a name="demo"></a>
 
 ## ⚡ 先试一局
+
+<p align="center"><a href="docs/board-zh.png?raw=1"><img src="docs/board-zh.png" alt="DeciLatch 四列看板，Codex 父任务已验收 1 个子任务，Antigravity 在核对伤害飘字，Claude Code 留下了复现存档。" width="100%"></a></p>
+<p align="center">从左边的「一剑怎么扣了两次血」看起。4 个子任务里，复现存档已验收，复测结果还在等确认。 <a href="docs/board-zh.png?raw=1">放大看板截图</a></p>
 
 装好 **Python 3.12**，在仓库根目录 `DeciLatch` 运行。演示只读，不需要 AI 账号或客户端，也不会读取你的会话。
 
