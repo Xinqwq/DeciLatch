@@ -82,12 +82,11 @@ p, dd { font-size: 18px; line-height: 1.6; color: var(--muted); text-wrap: prett
 .actions .primary:hover { background: color-mix(in srgb, var(--accent) 90%, var(--button-ink)) }
 #play span:first-child { font-size: 12px }
 .legend { grid-template-columns: repeat(4, 1fr); text-align: center; margin-top: 4cqw; color: var(--muted); font-size: 14px }
-.legend b { display: block; font-size: 36px; margin-bottom: 6px; letter-spacing: -.06em; transition: translate .2s }
-.legend:hover b { translate: 0 -4px }
-.legend>span:nth-child(1) b, dl div:nth-child(1) b { color: var(--accent-strong) }
-.legend>span:nth-child(2) b, dl div:nth-child(2) b { color: var(--emerald) }
-.legend>span:nth-child(3) b, dl div:nth-child(3) b { color: var(--amber) }
-.legend>span:nth-child(4) b, dl div:nth-child(4) b { color: var(--crimson) }
+.legend b { display: block; font-size: 36px; margin-bottom: 6px; letter-spacing: -.06em }
+.legend>span:nth-child(1) b, dl div:nth-child(1) b { color: var(--accent-strong); --beat: 0ms }
+.legend>span:nth-child(2) b, dl div:nth-child(2) b { color: var(--emerald); --beat: 130ms }
+.legend>span:nth-child(3) b, dl div:nth-child(3) b { color: var(--amber); --beat: 260ms }
+.legend>span:nth-child(4) b, dl div:nth-child(4) b { color: var(--crimson); --beat: 390ms }
 .stage { position: absolute; inset: 0; pointer-events: none }
 .stage img { width: 100%; height: auto; display: block; pointer-events: none }
 .stage .wide, .phone { position: absolute; box-shadow: 0 0 0 1px #ffffff36, 0 20px 54px #000b }
@@ -148,6 +147,14 @@ footer .wrap { padding-block: 38px; flex-wrap: wrap }
 }
 @media (prefers-reduced-motion: no-preference) {
   .swatch:hover { translate: 0 -2px }
+  @keyframes role-in {
+    from { opacity: .15; transform: translateY(.36em) scale(.78) }
+    55% { opacity: 1; transform: translateY(-.10em) scale(1.14); text-shadow: 0 0 .44em currentColor }
+    to { transform: none }
+  }
+  .legend .in-view b, #roles .in-view b { animation: role-in .54s ease-out var(--beat) backwards }
+  .legend b, dt b { transition: translate .2s var(--spring), text-shadow .2s }
+  .legend>span:hover b, #roles dl>div:hover b { translate: 0 -4px; text-shadow: 0 0 .4em currentColor }
   @keyframes arrive { from { opacity: 0; translate: 0 24px } }
   .pitch, .wide, .phone { animation: arrive .55s ease-out both }
   .wide { animation-delay: .1s }
@@ -172,14 +179,14 @@ footer .wrap { padding-block: 38px; flex-wrap: wrap }
   .actions a { font-size: 14px; gap: 4px }
 }
 @media (max-width: 800px) {
-  .pitch { width: 100%; padding-block: 7cqw 105cqw; pointer-events: none }
+  .pitch { width: 100%; padding-block: 7cqw calc(105cqw + 24px); pointer-events: none }
   .pitch a, .pitch p { pointer-events: auto }
   h1, :lang(en) h1 { font-size: clamp(39px, 12cqw, 68px) }
   :lang(ja) h1 { font-size: clamp(35px, 10.8cqw, 64px) }
   .pitch p { width: 100%; max-width: 480px; margin-block: 20px }
   .actions { width: min(100%, 440px) }
   .actions a { gap: 6px; font-size: 14px }
-  .legend { display: none }
+  .legend { width: min(100%, 440px); gap: 4px; margin-top: 22px }
   .stage .wide { width: 114%; left: -3%; top: auto; bottom: 6cqw; border-radius: 2cqw }
   .phone { top: auto; bottom: 17cqw; right: 0; width: 35%; padding: 1.1cqw; border-radius: 5cqw }
   .phone img { border-radius: 4cqw }

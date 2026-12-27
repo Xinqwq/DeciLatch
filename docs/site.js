@@ -20,8 +20,8 @@ const copy = {
   start: ['デモを開く', 'Open demo'],
   guide: ['セットアップ', 'Set up locally'],
   lead: [
-    'Codex・Antigravity・Claude Code の会話をプロジェクト別にまとめ、親タスクで 1 件ずつ承認。リストやスナップショットを読み直しても、手元の判断は残ります。',
-    'Group Codex, Antigravity and Claude Code sessions by project. Review each subtask under its parent. Reimporting lists or snapshots preserves your decisions.'
+    'Codex・Antigravity・Claude Code の会話をプロジェクト別に整理。DECI で担当者と承認者を示し、親タスクで成果を 1 件ずつ確認できます。',
+    'Group Codex, Antigravity and Claude Code sessions by project. Use DECI to see who does the work and who approves it. Review each subtask under its parent.'
   ],
   watch: ['動画を見る', 'Watch clip'],
   demo: ['バグを追ってみる', 'Trace a bug'],
@@ -48,23 +48,26 @@ const copy = {
     'The RACI responsibility matrix inspired the D / E / C / I roles. We adapted them for work across multiple AI agents.'
   ],
   d: ['決定', 'Decision'],
-  decide: ['成果を確認して承認し、いつベースラインを確定するか決めます。', 'Makes the final call, approves work and decides when to lock the baseline.'],
+  decide: ['タスクを承認するか判断し、差し戻す場合は理由を伝えます。', 'Decides whether to approve the work and explains any changes needed.'],
   e: ['専門家', 'Expert'],
   expert: ['サブタスクを進め、専門知識を生かして成果をまとめます。', 'Completes subtasks or contributes specialist expertise.'],
   c: ['相談先', 'Consulted'],
   consult: ['依頼前や作業が行き詰まったときに意見を聞く相手です。', 'Advises before an assignment or when work stalls.'],
   i: ['関係者', 'Interested'],
   interest: ['進捗を追い、スナップショットで経緯を確認します。', 'Tracks progress and reviews snapshot history.'],
-  baseline: [
-    'リストを再度取り込んだり、新しいスナップショットを読み込んだりしても、ローカルで確定した役割とレビュー結果は保持されます。',
-    'Baseline protection keeps local role assignments and review decisions intact when you reimport a list or load a newer snapshot.'
-  ],
-  caveat: [
-    'DECI はこのプロジェクト独自の取り決めです。標準の RACI と一対一で対応するものではなく、公式のプロジェクト管理規格でもありません。',
-    'DECI is specific to this project. Its roles do not map directly to RACI. It is not an official project management standard.'
+  retention: [
+    'リストを再度取り込んだり、新しいスナップショットを読み込んだりしても、この端末で確定した役割分担と承認結果は上書きされません。',
+    'When you reimport a list or load a new snapshot, the board keeps the role assignments and review decisions you confirmed locally.'
   ],
   license: ['非商用ソースアベイラブルライセンス', 'Non-commercial source-available license']
 };
+
+if ('IntersectionObserver' in window) {
+  const roles = new IntersectionObserver(entries => {
+    for (const entry of entries) entry.target.classList.toggle('in-view', entry.isIntersecting);
+  }, { threshold: .25 });
+  document.querySelectorAll('.legend>span, #roles dt').forEach(role => roles.observe(role));
+}
 
 const picker = document.querySelector('#lang');
 const frame = document.querySelector('#preview');

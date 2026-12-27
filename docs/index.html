@@ -11,9 +11,9 @@
   <link rel="icon" href="kanban.svg">
   <script src="palette.js"></script>
   <link rel="stylesheet" href="themes.css">
-  <link rel="stylesheet" href="site.css?v=6">
+  <link rel="stylesheet" href="site.css?v=7">
   <script defer src="marks.js?v=6"></script>
-  <script defer src="site.js"></script>
+  <script defer src="site.js?v=7"></script>
 </head>
 <body>
   <header>
@@ -50,7 +50,7 @@
     <section class="hero wrap">
       <div class="pitch">
         <h1><span data-i="agents">三个编程助手，</span> <span data-i="progress">共用一张</span> <span data-i="board">本地看板。</span></h1>
-        <p data-i="lead">按项目汇总 Codex、Antigravity 和 Claude Code 的会话。在父任务下逐项验收，重新导入清单或读取快照时保留本机的验收结果。</p>
+        <p data-i="lead">按项目汇总 Codex、Antigravity 和 Claude Code 的会话。用 DECI 标明谁负责、谁验收，在父任务里逐项查看结果。</p>
         <div class="actions">
           <a class="primary" href="#demo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="16" height="14" rx="3"/><path d="M7.4 3v14M12.6 3v14"/></svg><span data-i="start">打开演示</span></a>
           <a href="#film" id="play"><span aria-hidden="true">▶</span> <span data-i="watch">看短片</span> · 33 s</a>
@@ -101,13 +101,12 @@
       <h2 data-i="inspiration">角色与灵感来源</h2>
       <p data-i="origin">D / E / C / I 的分工灵感源自 RACI 职责矩阵，按多 Agent 协作的需要做了调整。</p>
       <dl>
-        <div><dt><b>D</b><span data-i="d">决定</span></dt><dd data-i="decide">最终拍板，验收成果并决定何时锁定基线。</dd></div>
+        <div><dt><b>D</b><span data-i="d">决定</span></dt><dd data-i="decide">决定任务是否通过验收，需要返工时说明原因。</dd></div>
         <div><dt><b>E</b><span data-i="e">专家</span></dt><dd data-i="expert">执行子任务或提供专业成果。</dd></div>
         <div><dt><b>C</b><span data-i="c">询问</span></dt><dd data-i="consult">派发前或任务受阻时，向这个角色征求意见。</dd></div>
         <div><dt><b>I</b><span data-i="i">关心</span></dt><dd data-i="interest">跟进进度，通过快照查看变更记录。</dd></div>
       </dl>
-      <p data-i="baseline">基线锁扣会保留本机确认的分工和验收结果。重新导入清单或读取新快照，都不会覆盖它们。</p>
-      <p class="note" data-i="caveat">DECI 是本项目的约定，与标准 RACI 角色没有一一对应关系，也不代表官方项目管理规范。</p>
+      <p data-i="retention">重新导入清单或读取新快照时，已在本机确认的分工和验收结果不会被覆盖。</p>
     </section>
   </main>
   <footer>

@@ -7,11 +7,11 @@
 <details>
 <summary><strong>English</strong></summary>
 
-<h1 align="center">DeciLatch · 德西拉奇 — A multi-agent board for DECI roles, reviews and baseline protection</h1>
+<h1 align="center">DeciLatch · 德西拉奇 — A board for assigning and reviewing work across AI agents</h1>
 
 <p align="center">Organize Codex, Antigravity and Claude Code sessions by project on one Windows board.</p>
 
-Review subtasks individually or in bulk from the parent task. The board saves those decisions locally. **Baseline protection** keeps local DECI role assignments and review decisions intact when you reimport a list or read a newer Git snapshot. The board shows the source status from the snapshot separately.
+Review subtasks individually or in bulk from the parent task. When you reimport a list or load a new Git snapshot, the board keeps the role assignments and review decisions you confirmed locally. The board shows the source status from the snapshot separately.
 
 <p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=en#demo"><strong>▶ Try the board online</strong></a> &nbsp; / &nbsp; <a href="#demo-en">Screenshot &amp; demo</a> &nbsp; / &nbsp; <a href="#roles-en">Roles</a> &nbsp; / &nbsp; <a href="#setup-en">Setup</a> &nbsp; / &nbsp; <a href="#relations-en">Relationships</a> &nbsp; / &nbsp; <a href="#privacy-en">Privacy</a> &nbsp; / &nbsp; <a href="#license-en">License</a></p>
 
@@ -77,12 +77,10 @@ Search **All projects** for **INT4**. Why are the logits identical before and af
 
 The **RACI** responsibility matrix inspired the **D / E / C / I** roles. We adapted them for teams working with multiple AI agents.
 
-- **D (Decision)** makes the final call, approves work and decides when to lock the baseline.
+- **D (Decision)** decides whether to approve the work and explains any changes needed.
 - **E (Expert)** completes subtasks or contributes specialist expertise.
 - **C (Consulted)** advises before an assignment or when work stalls.
 - **I (Interested)** tracks progress and reviews snapshot history.
-
-> DECI is specific to this project. Its roles do not map directly to RACI or define an official project management standard.
 
 <a name="setup-en"></a>
 
@@ -365,11 +363,11 @@ The [Non-Commercial Source-Available License](LICENSE) (draft v1.0) governs this
 <details>
 <summary><strong>日本語</strong></summary>
 
-<h1 align="center">DeciLatch · 德西拉奇 — 複数の AI エージェントの役割を DECI で管理し、承認済みの基準を守るボード</h1>
+<h1 align="center">DeciLatch · 德西拉奇 — 複数の AI エージェントの役割分担と承認を管理するボード</h1>
 
 <p align="center">Windows 上で Codex、Antigravity、Claude Code のセッションをプロジェクトごとに整理できます。</p>
 
-親タスクでサブタスクを個別または一括でレビューし、結果をこの PC に記録します。外部リストを再度取り込んだり、新しい Git スナップショットを読み込んだりしても、この PC で確定したレビュー結果と DECI の役割分担は上書きされません。スナップショットに含まれる連携元のステータスは別に表示されます。
+親タスクでサブタスクを個別または一括でレビューし、結果をこの PC に記録します。リストを再度取り込んだり、新しい Git スナップショットを読み込んだりしても、この端末で確定した役割分担と承認結果は上書きされません。スナップショットに含まれる連携元のステータスは別に表示されます。
 
 <p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=ja#demo"><strong>▶ ブラウザーで試す</strong></a> &nbsp; / &nbsp; <a href="#demo-ja">画面とデモ</a> &nbsp; / &nbsp; <a href="#roles-ja">役割分担</a> &nbsp; / &nbsp; <a href="#setup-ja">初期設定</a> &nbsp; / &nbsp; <a href="#relations-ja">会話の整理</a> &nbsp; / &nbsp; <a href="#privacy-ja">プライバシー</a> &nbsp; / &nbsp; <a href="#license-ja">ライセンス</a></p>
 
@@ -435,12 +433,10 @@ python -B board.py --demo
 
 **D / E / C / I** の役割分担は、**RACI** の責任分担マトリクスを参考に、複数の AI エージェントとの共同作業に合わせて決めました。
 
-- **D（決定）** 成果を確認して承認し、いつベースラインを確定するか決めます。
+- **D（決定）** タスクを承認するか判断し、差し戻す場合は理由を伝えます。
 - **E（専門家）** サブタスクを進め、専門知識を生かして成果をまとめます。
 - **C（相談先）** 依頼前や作業が行き詰まったときに意見を聞く相手です。
 - **I（関係者）** 進捗を追い、スナップショットで経緯を確認します。
-
-> DECI はこのプロジェクト独自の取り決めです。標準の RACI と一対一で対応するものではなく、公式のプロジェクト管理規格でもありません。
 
 <a name="setup-ja"></a>
 
@@ -751,11 +747,11 @@ python -B tests/check_live.py
 <details open>
 <summary><strong>简体中文</strong></summary>
 
-<h1 align="center">DeciLatch · 德西拉奇 — 面向多 Agent 的 DECI 治理与基线锁扣看板</h1>
+<h1 align="center">DeciLatch · 德西拉奇 — 多 Agent 分工与验收看板</h1>
 
 <p align="center">在 Windows 上按项目整理 Codex、Antigravity 和 Claude Code 的会话。</p>
 
-在父任务里逐项或批量验收子任务。**基线锁扣**会保留本机已确认的分工和验收结果，重新导入清单或读取新快照也不会覆盖它们。看板会单独显示快照中的来源状态。
+在父任务里逐项或批量验收子任务。重新导入清单或读取新快照时，已在本机确认的分工和验收结果不会被覆盖。看板会单独显示快照中的来源状态。
 
 <p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=zh#demo"><strong>▶ 在线体验看板</strong></a> &nbsp; / &nbsp; <a href="#demo">看板截图与演示</a> &nbsp; / &nbsp; <a href="#roles">角色分工</a> &nbsp; / &nbsp; <a href="#setup">接入本机</a> &nbsp; / &nbsp; <a href="#relations">会话关系</a> &nbsp; / &nbsp; <a href="#privacy">隐私</a> &nbsp; / &nbsp; <a href="#license">许可</a></p>
 
@@ -821,12 +817,10 @@ python -B board.py --demo
 
 看板用 **D / E / C / I** 标明分工。灵感源自 **RACI** 职责矩阵，角色定义按多 Agent 协作的需要做了调整。
 
-- **D（决定）** 最终拍板，验收成果并决定何时锁定基线。
+- **D（决定）** 决定任务是否通过验收，需要返工时说明原因。
 - **E（专家）** 执行子任务或提供专业成果。
 - **C（询问）** 派发前或任务受阻时，向这个角色征求意见。
 - **I（关心）** 跟进进度，通过快照查看变更记录。
-
-> DECI 是本项目的约定，与标准 RACI 角色没有一一对应关系，也不代表官方项目管理规范。
 
 <a name="setup"></a>
 

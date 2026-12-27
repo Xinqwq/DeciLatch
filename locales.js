@@ -113,7 +113,7 @@ const TRANSLATIONS = {
   "无法读取文件": ["ファイルを読み込めません","Couldn’t read the file"],
   "已导出 {0} 条 · {1}": ["{0} 件をエクスポートしました · {1}","Exported {0} · {1}"],
   "新增待认领 {0} 条，已有 {1} 条，跳过其他项目或无效记录 {2} 条。": ["引き受け待ちに {0} 件追加しました。登録済みは {1} 件、他のプロジェクトの項目や無効なデータは {2} 件スキップしました。","Added {0} to Unclaimed, found {1} already on the board and skipped {2} invalid entries or entries from other projects."],
-  "DeciLatch · 德西拉奇 — 面向多 Agent 的 DECI 治理与基线锁扣看板": ["DeciLatch · 德西拉奇 — 複数の AI エージェントの役割を DECI で管理し、承認済みの基準を守るボード","DeciLatch · 德西拉奇 — A multi-agent board for DECI roles, reviews and baseline protection"],
+  "DeciLatch · 德西拉奇 — 多 Agent 分工与验收看板": ["DeciLatch · 德西拉奇 — 複数の AI エージェントの役割分担と承認を管理するボード","DeciLatch · 德西拉奇 — A board for assigning and reviewing work across AI agents"],
   "· 德西拉奇": ["· 德西拉奇","· 德西拉奇"],
   "演示": ["デモ","Demo"],
   "选择项目": ["プロジェクトを選択","Choose project"],

@@ -109,6 +109,8 @@ subprocess.run(["node", "-"], input="const example=" + json.dumps(views["zh"]) +
 # Exercise the same language and media switching code as the landing page, without a browser.
 site = build_demo.source("docs/index.html")
 assert "connect-src 'none'" in site and "RACI" in site
+assert re.findall(r'<b>([DECI])</b>', site) == list("DECIDECI")
+assert 'data-i="retention"' in site and 'data-i="caveat"' not in site
 assert build_demo.source("docs/themes.css") == build_demo.source("themes.css")
 assert '<select id="lang"' in site and 'value="auto"' in site and site.count('data-palette="') == 6
 assert 'data-theme="linear"' in site and site.count('class="github"') == 2
@@ -142,12 +144,23 @@ const location = new URL('https://example.org/DeciLatch/?lang=zh#demo');
 const child = {location:{replace(url){this.href = url.href}}};
 const elements = {'#wide':{},'#narrow':{},'#guide':{},'#preview':{contentWindow:child}, video:{setAttribute(){}}, '#lang':{}, '#pop':{}, '#play':{}};
 const document = {title:'DeciLatch', documentElement:{}, querySelector:s=>elements[s],
-  querySelectorAll:s=>s==='[data-i]'?nodes:[]};
-const window = {addEventListener(name,fn){this[name]=fn}};
+  querySelectorAll:s=>s==='[data-i]'?nodes:s==='.legend>span, #roles dt'?roles:[]};
+const roles = Array.from({length:8},()=>({classList:{toggle(name,value){this[name]=value}}}));
+let observed = [], onView;
+class IntersectionObserver {
+  constructor(callback) { onView=callback; }
+  observe(role) { observed.push(role); }
+}
+const window = {IntersectionObserver,addEventListener(name,fn){this[name]=fn}};
 const history = {replaceState(_state,_title,url){location.href=url.href}};
 const localStorage = {setItem(k,v){this[k]=v}};
 """
 verify = r"""
+assert.deepEqual(observed,roles);
+for (const isIntersecting of [true,false]) {
+  onView([{target:roles[2],isIntersecting},{target:roles[7],isIntersecting}]);
+  assert.deepEqual(roles.filter(role=>role.classList['in-view']),isIntersecting?[roles[2],roles[7]]:[]);
+}
 function message(lang,origin=location.origin,source=child) {
   window.message({source,origin,data:{type:'decilatch-language',lang}});
 }
