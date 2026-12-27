@@ -2,6 +2,7 @@
 
 // Positions and velocities use stage coordinates in CSS pixels and seconds.
 function collide(a, b) {
+  if (a.delay > 0 || b.delay > 0) return;
   const x = b.x - a.x, y = b.y - a.y;
   const distance = Math.hypot(x, y);
   const overlap = a.r + b.r - distance;
@@ -28,9 +29,12 @@ function confine(p, bounds) {
     p.vx = (p.x < left ? 1 : -1) * Math.abs(p.vx) * .72;
     p.x = Math.max(left, Math.min(right, p.x));
   }
-  if (p.y < p.r || p.y > bottom) {
-    p.vy = (p.y < p.r ? 1 : -1) * Math.abs(p.vy) * .72;
-    p.y = Math.max(p.r, Math.min(bottom, p.y));
+  if (p.y < p.r) {
+    p.y = p.r;
+    p.vy = Math.abs(p.vy) * .72;
+  } else if (p.y >= bottom) {
+    p.y = bottom;
+    p.vy = p.vy > 64 ? -p.vy * .55 : Math.min(0, p.vy);
   }
 }
 
@@ -38,11 +42,12 @@ function advance(items, bounds, dt) {
   // Short steps keep a fast throw from crossing a smaller icon between frames.
   const count = Math.ceil(dt * 160), step = dt / count;
   for (let i = 0; i < count; i++) {
+    const damping = Math.exp(-1.6 * step);
     for (const p of items) {
       if (p.held) continue;
-      const damping = Math.exp(-2.05 * step);
+      if (p.delay > 0) { p.delay -= step; continue; }
       p.vx *= damping;
-      p.vy *= damping;
+      p.vy += bounds.gravity * step;
       p.x += p.vx * step;
       p.y += p.vy * step;
     }
@@ -54,11 +59,14 @@ function advance(items, bounds, dt) {
 
 function launchIcons(stage) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const items = [...stage.querySelectorAll('.mark')].map(el => ({el, vx:0, vy:0}));
-  let bounds, raf, previous, drag;
+  const items = [...stage.querySelectorAll('.mark')].map((el, i) => ({
+    el, vx:0, vy:0, delay:reduced.matches ? 0 : i * .165
+  }));
+  let bounds, raf, previous, drag, released = false;
 
   function paint() {
     for (const p of items) {
+      p.el.style.visibility = p.delay > 0 ? 'hidden' : '';
       p.el.style.translate = (p.x - p.homeX) + 'px ' + (p.y - p.homeY) + 'px';
     }
   }
@@ -67,14 +75,22 @@ function launchIcons(stage) {
     const box = stage.getBoundingClientRect();
     const edge = Math.min(64, Math.max(0, box.left - 5));
     const old = bounds;
-    bounds = {left:-edge, right:box.width + edge, width:box.width, height:box.height};
+    // The top of the tilted preview holds the icons until the first grab.
+    const preview = stage.querySelector('.wide');
+    const compact = preview.offsetWidth > box.width;
+    const ledge = preview.offsetTop + box.width * .031;
+    const floor = compact ? box.height : Math.min(box.height, Math.max(box.width * .51, innerHeight - 100));
+    const height = released ? floor : ledge;
+    // On short screens keep the landing area clear of the buttons on the left.
+    const left = floor < box.height ? preview.offsetLeft : -edge;
+    bounds = {left, right:box.width + edge, width:box.width, height, floor,
+      gravity:reduced.matches ? 0 : Math.max(950, box.width * 2.05)};
     for (const p of items) {
-      const rect = p.el.getBoundingClientRect();
       p.r = p.el.offsetWidth * .56;
       p.homeX = p.el.offsetLeft + p.el.offsetWidth / 2;
       p.homeY = p.el.offsetTop + p.el.offsetHeight / 2;
-      p.x = old ? p.x * box.width / old.width : rect.left + rect.width / 2 - box.left;
-      p.y = old ? p.y * box.height / old.height : rect.top + rect.height / 2 - box.top;
+      p.x = released && old ? p.x * box.width / old.width : p.homeX;
+      p.y = old ? p.y * height / old.height : height - (reduced.matches ? p.r : box.width * (compact ? .19 : .27));
       confine(p, bounds);
     }
     stage.classList.add('playing');
@@ -84,12 +100,13 @@ function launchIcons(stage) {
   function tick(now) {
     const dt = Math.min(.05, Math.max(.001, (now - previous) / 1000));
     previous = now;
-    advance(items, bounds, dt);
+    if (!reduced.matches) advance(items, bounds, dt);
     let moving = false;
     for (const p of items) {
       if (p.held) continue;
-      if (reduced.matches || Math.hypot(p.vx, p.vy) < 7) p.vx = p.vy = 0;
-      else moving = true;
+      if (reduced.matches) p.delay = p.vx = p.vy = 0;
+      else if (p.delay > 0 || Math.hypot(p.vx, p.vy) >= 7 || p.y + p.r < bounds.height - .5) moving = true;
+      else p.vx = p.vy = 0;
     }
     paint();
     raf = moving ? requestAnimationFrame(tick) : 0;
@@ -101,16 +118,23 @@ function launchIcons(stage) {
     raf = requestAnimationFrame(tick);
   }
 
-  new ResizeObserver(() => {
-    if (bounds) { measure(); wake(); }
-  }).observe(stage);
+  measure();
+  if (!reduced.matches) wake();
+  function resize() { measure(); wake(); }
+  new ResizeObserver(resize).observe(stage);
+  window.addEventListener('resize', resize);
+  reduced.addEventListener('change', resize);
 
   for (const p of items) {
     const el = p.el;
     el.onpointerdown = e => {
       if (drag || !e.isPrimary || e.button !== 0) return;
-      if (!bounds) measure();
       el.setPointerCapture(e.pointerId);
+      if (!released) {
+        released = true;
+        bounds.height = bounds.floor;
+        wake();
+      }
       p.held = true;
       p.vx = p.vy = 0;
       drag = {p, id:e.pointerId, x:e.clientX, y:e.clientY, time:e.timeStamp};

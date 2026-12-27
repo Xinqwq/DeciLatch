@@ -65,18 +65,6 @@ window.addEventListener('kanban-language', ({detail:lang})=>{
 });
 """
 
-LANGUAGE_BUTTONS = """
-const languages=$('language');
-segments(languages,[['auto',''],['zh','中'],['ja','日'],['en','EN']],UI_PREF);
-for(const button of languages.children){
-  const key=button.value;
-  button.title={auto:tr('跟随系统'),zh:'简体中文',ja:'日本語',en:'English'}[key];
-  button.setAttribute('aria-label',button.title);
-  if(key==='auto')button.append(icon('globe'));
-  else button.lang=key==='zh'?'zh-CN':key;
-}
-"""
-
 READ_ONLY = """
 const epoch=Date.now();
 const [sampleCards,sampleLive,sampleThreads]=JSON.parse(SAMPLE_JSON,
@@ -94,7 +82,6 @@ async function api(path,body={}){
 def board_script(icons):
     js = source("board.js")
     js = section(js, "window.addEventListener('kanban-language'", "try{currentProject=", LANGUAGE)
-    js = js.replace("function applyTheme(id){", LANGUAGE_BUTTONS + "function applyTheme(id){")
     js = section(js, "async function api(", "function date(", READ_ONLY)
     js = section(js, "async function refresh(", "async function load(")
     js = section(js, "  archiveReport(result.stats);", "  group();", """  live=sampleLive;
@@ -214,8 +201,6 @@ def build():
              for name in ("kanban", "claude", "codex", "antigravity")}
     html = source("index.html").replace("/icons/kanban.svg", icons.pop("kanban"))
     html = html.replace('data-theme="apple"', 'data-theme="linear"', 1)
-    html = section(html, '<label class="language-picker">', '<button id="sync"',
-                   '<div class="segments" id="language" role="radiogroup" aria-label="界面语言"></div>\n  ')
     html = section(html, '<button id="newDispatch"', '<div class="segments" id="allView"')
     html = section(html, '<div id="dispatchBar"', '<div id="refine"')
     html = section(html, '<dialog id="movePanel"', '<dialog id="taskPanel"')
@@ -223,11 +208,9 @@ def build():
                    '<p>演示模式只读，不会修改数据或打开真实会话。</p>\n')
     html = section(html, '<button id="about"', '</button>',
                    '<button id="about" disabled><span class="online"></span><span id="last" role="status"></span>')
-    css = source("themes.css") + "\n" + section(source("board.css"), ".language-picker{", "#sync:disabled svg") + """
+    css = source("themes.css") + "\n" + source("board.css") + """
 #stars {display:none!important}
 #about:disabled {cursor:default;opacity:1;grid-template-columns:1fr}
-#language {flex:none;gap:2px}
-#language .segment {width:32px;padding:0}
 @media (min-width:991px) and (max-width:1179px){h1 span{display:none}}
 @media (max-width:720px){
   header {display:grid;grid-template-columns:max-content minmax(0,1fr) auto;
@@ -236,13 +219,12 @@ def build():
   .product {flex:1}
   #quick {grid-area:quick}
   #themes {grid-area:themes;justify-self:start}
-  #language {grid-area:language;justify-self:end}
+  .language-picker {grid-area:language;justify-self:end}
+  .language-picker::after {display:block}
 }
-@media (max-width:365px){#language .segment {width:30px}}
 """
     # Keep the app's change handler, preference persistence and OS language updates.
     i18n = section(source("i18n.js"), "    // Reloading", "    if(picker.value===")
-    i18n = section(i18n, "  document.getElementById('languageCode')", "  const notify=")
     i18n = i18n.replace("  const temporary=", """  const lang=new URLSearchParams(location.search).get('lang');
   if(['zh','en','ja','auto'].includes(lang))return lang;
   const temporary=""")

@@ -30,9 +30,12 @@ assert not re.search(r'\b(?:openDispatch|commitDispatch|changeTask|saveRelations
 assert "if(scope==='external')return viewSession(a);" in script and "$('dispatchView')" not in script
 assert "decilatch.demo." in script and "'kanban." not in script
 assert "parent.postMessage({type:'decilatch-language',lang},location.origin)" in script
-assert 'id="language" role="radiogroup"' in html and '<select id="language"' not in html
-assert "picker.selectedOptions" not in script and "localStorage.setItem(uiPreferenceKey,picker.value)" in script
-assert "segments(languages,[['auto',''],['zh','中'],['ja','日'],['en','EN']],UI_PREF)" in script
+picker = html.split('<select id="language"', 1)[1].split("</select>", 1)[0]
+assert re.findall(r'<option value="([^"]+)"', picker) == ["auto", "zh", "ja", "en"]
+assert "picker.selectedOptions" in script and "localStorage.setItem(uiPreferenceKey,picker.value)" in script
+assert "picker.value=UI_PREF" in script and "if(picker.value==='auto')notify('auto')" in script
+assert re.search(r'<html [^>]*data-theme="linear"', html)
+assert "const themeKey='decilatch.demo.theme'" in script and "localStorage.getItem(themeKey)" in script
 assert 'grid-template-areas:"brand brand quick" "themes language language"' in html
 assert "let keys=['resume','confirm','inbox','archived']" in script
 assert "$('scenes').hidden=true" in script
@@ -107,10 +110,21 @@ subprocess.run(["node", "-"], input="const example=" + json.dumps(views["zh"]) +
 site = build_demo.source("docs/index.html")
 assert "connect-src 'none'" in site and "RACI" in site
 assert build_demo.source("docs/themes.css") == build_demo.source("themes.css")
-assert '<select' not in site and 'value="auto"' in site and site.count('data-palette="') == 6
-assert 'data-time="12.5"' in site and 'data-time="18.5"' in site and '44 s' in site
-for lang, name in (("zh", "README.md"), ("ja", "README.ja.md"), ("en", "README.en.md")):
-    assert f"https://xinqwq.github.io/DeciLatch/?lang={lang}#demo" in build_demo.source(name)
+assert '<select id="lang"' in site and 'value="auto"' in site and site.count('data-palette="') == 6
+assert 'data-theme="linear"' in site and site.count('class="github"') == 2
+assert (build_demo.ROOT / "docs/github.svg").is_file()
+assert re.findall(r'data-time="([\d.]+)"', site) == ["10", "13.6", "16.4", "20", "26.4"] and "33 s" in site
+readme = build_demo.source("README.md")
+assert readme.count("<details open>") == 1 and readme.count("<details") == readme.count("</details>")
+for link in re.findall(r'(?:src|href)="([^"]+)"', readme):
+    if link.startswith("#"):
+        assert readme.count(f'name="{link[1:]}"') == 1, link
+    elif not link.startswith(("https://", "http://")):
+        assert (build_demo.ROOT / link.split("?")[0].split("#")[0]).is_file(), link
+for lang in ("zh", "ja", "en"):
+    assert f"https://xinqwq.github.io/DeciLatch/?lang={lang}#demo" in readme
+    anchor = "setup" if lang == "zh" else "setup-" + lang
+    assert f'name="{anchor}"' in readme
     for media in (f"game-{lang}.mp4", f"poster-{lang}.jpg", f"wide-{lang}.webp", f"narrow-{lang}.webp"):
         assert (build_demo.ROOT / "docs" / media).is_file()
 
@@ -121,7 +135,7 @@ const assert = require('node:assert/strict');
 const nodes = Object.entries(chinese).map(([i,textContent]) => ({dataset:{i},textContent}));
 const location = new URL('https://example.org/DeciLatch/?lang=zh#demo');
 const child = {location:{replace(url){this.href = url.href}}};
-const elements = {'#wide':{},'#narrow':{},'#guide':{},'#preview':{contentWindow:child}, video:{setAttribute(){}}, '#lang':{elements:{locale:{}}}, '#pop':{}, '#play':{}};
+const elements = {'#wide':{},'#narrow':{},'#guide':{},'#preview':{contentWindow:child}, video:{setAttribute(){}}, '#lang':{}, '#pop':{}, '#play':{}};
 const document = {title:'DeciLatch', documentElement:{}, querySelector:s=>elements[s],
   querySelectorAll:s=>s==='[data-i]'?nodes:[]};
 const window = {addEventListener(name,fn){this[name]=fn}};
@@ -143,6 +157,7 @@ for (const lang of ['ja','en','zh']) {
   assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang='+lang);
   assert.equal(video.poster,'poster-'+lang+'.jpg');
   assert.equal(video.src,'game-'+lang+'.mp4');
+  assert.equal(elements['#guide'].href,'https://github.com/Xinqwq/DeciLatch#setup'+(lang==='zh'?'':'-'+lang));
   assert(nodes.every(n=>n.textContent && (lang==='zh')===(n.textContent===chinese[n.dataset.i])));
 }
 console.log('Pages site OK: language switch, trusted frame, video, poster and README links');

@@ -2,8 +2,6 @@
 *
 !/.gitignore
 !/README.md
-!/README.ja.md
-!/README.en.md
 !/docs/
 !/docs/banner.svg
 !/docs/badges.svg
@@ -16,6 +14,7 @@
 !/tests/check_marks.js
 !/docs/site.js
 !/docs/kanban.svg
+!/docs/github.svg
 !/docs/claude.svg
 !/docs/codex.svg
 !/docs/antigravity.svg

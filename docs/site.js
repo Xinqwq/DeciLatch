@@ -4,7 +4,7 @@ const copy = {
   try: ['ボードを試す', 'Try the board'],
   film: ['紹介動画', 'Video'],
   roles: ['DECI の役割', 'DECI roles'],
-  auto: ['自動', 'Auto'],
+  auto: ['システム', 'System'],
   search: ['デモ内検索', 'Search demo'],
   porcelain: ['白磁', 'Porcelain'],
   celadon: ['汝窯の青磁', 'Celadon'],
@@ -66,8 +66,7 @@ const copy = {
   license: ['非商用ソースアベイラブルライセンス', 'Non-commercial source-available license']
 };
 
-const languageGroup = document.querySelector('#lang');
-const picker = languageGroup.elements.locale;
+const picker = document.querySelector('#lang');
 const frame = document.querySelector('#preview');
 const video = document.querySelector('video');
 const labels = document.querySelectorAll('[data-i]');
@@ -85,8 +84,7 @@ function setLanguage(pref) {
   document.title = lang === 'zh' ? defaultTitle : 'DeciLatch · ' + [copy.agents, copy.progress, copy.board].map(row => row[column]).join(lang === 'ja' ? '' : ' ');
   for (const node of labels) node.textContent = copy[node.dataset.i][column];
   for (const id of ['wide', 'narrow']) document.querySelector('#' + id).src = id + '-' + lang + '.webp';
-  document.querySelector('#guide').href = 'https://github.com/Xinqwq/DeciLatch' +
-    (lang === 'zh' ? '' : '/blob/main/README.' + lang + '.md') + '#setup';
+  document.querySelector('#guide').href = 'https://github.com/Xinqwq/DeciLatch#setup' + (lang === 'zh' ? '' : '-' + lang);
   for (const swatch of document.querySelectorAll('.swatch')) swatch.title = swatch.textContent;
   frame.title = 'DeciLatch · ' + copy.demo[column];
   const board = 'demo/?lang=' + pref;
@@ -106,7 +104,7 @@ function changeLanguage(pref) {
   setLanguage(pref);
 }
 
-languageGroup.onchange = () => changeLanguage(picker.value);
+picker.onchange = () => changeLanguage(picker.value);
 window.addEventListener('message', e => {
   if (e.origin === location.origin && e.source === frame.contentWindow && e.data?.type === 'decilatch-language')
     changeLanguage(e.data.lang);

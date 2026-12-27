@@ -10,15 +10,14 @@ function scene(reduced = false) {
   let now = 0, frame;
   const marks = [50, 220, 370].map(left => ({
     offsetLeft:left, offsetTop:100, offsetWidth:60, offsetHeight:60, style:{},
-    getBoundingClientRect:() => ({left, top:100, width:60, height:60}),
     setPointerCapture() {}
   }));
   const stage = {
-    classList:{add() {}}, querySelectorAll:() => marks,
+    classList:{add() {}}, querySelectorAll:() => marks, querySelector:() => ({offsetTop:175}),
     getBoundingClientRect:() => ({left:0, top:0, width:520, height:420})
   };
   vm.runInNewContext(code, {
-    document:{querySelector:() => stage}, matchMedia:() => ({matches:reduced}),
+    innerHeight:960, window:{addEventListener(){}}, document:{querySelector:() => stage}, matchMedia:() => ({matches:reduced, addEventListener(){}}),
     ResizeObserver:class { observe() {} }, performance:{now:() => now},
     requestAnimationFrame(fn) { frame = fn; return 1; }
   });
@@ -33,11 +32,31 @@ function scene(reduced = false) {
     if (callback) callback(now);
     return marks.map(m => Number.parseFloat(m.style.translate) + m.offsetLeft + 30);
   }
-  return {send, step, running:() => Boolean(frame)};
+  const heights = () => marks.map(m => parseFloat(m.style.translate.split(' ')[1]) + m.offsetTop + 30);
+  return {send, step, heights, running:() => Boolean(frame), visible:() => marks.filter(m=>!m.style.visibility).length};
 }
 
 for (const hz of [30, 60, 120]) {
   const sim = scene();
+  assert.equal(sim.visible(),1);
+  for (let i=0; i<Math.ceil(hz*.22); i++) sim.step(1000/hz);
+  assert.equal(sim.visible(),2);
+  assert(sim.heights()[0]>sim.heights()[1]);
+  for (let i=0; i<3*hz; i++) sim.step(1000/hz);
+  assert.equal(sim.visible(),3);
+  assert(!sim.running());
+  const ledge = sim.heights()[1];
+  sim.send('down',80,0);
+  sim.step(1000/hz);
+  assert(sim.heights()[1]>ledge && sim.heights()[0]===ledge, 'other icons should drop when one is held');
+  sim.send('up',80,0);
+  let landed = false, bounced = false;
+  for (let i=0; i<4*hz; i++) {
+    sim.step(1000/hz);
+    if (sim.heights()[0] > 375) landed = true;
+    if (landed && sim.heights()[0] < 352) bounced = true;
+  }
+  assert(bounced && !sim.running(), 'gravity, floor bounce and rest');
   sim.send('down',80,0);
   sim.send('move',130,25);
   sim.send('up',130,5);
@@ -64,7 +83,11 @@ for (const [reduced,event,wait] of [[false,'up',110],[true,'up',4],[false,'cance
   sim.send('down',80,0);
   sim.send('move',120,10);
   sim.send(event,120,wait);
+  const previous=sim.heights();
   assert.equal(sim.step(16)[0],120);
-  assert(!sim.running());
+  if (reduced) {
+    assert.deepEqual(sim.heights(),previous);
+    assert(!sim.running() && sim.visible()===3);
+  } else assert(sim.heights()[0] > previous[0]);
 }
-console.log('Kinetic icons OK: throw, transfer, wall bounce, rest, cancel and reduced motion');
+console.log('Kinetic icons OK: cascade, gravity, throw, transfer, wall bounce, rest, cancel and reduced motion');
