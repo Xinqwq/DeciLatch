@@ -147,6 +147,43 @@ def relations(db):
     return [list(row) for row in db.execute("SELECT kind,owner,member FROM relations ORDER BY rowid")]
 
 
+def hidden_sessions(db):
+    # Old archives have no preferences table. Polling must stay read-only.
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='hidden_sessions'").fetchone():
+        return []
+    return [sid for sid, in db.execute("SELECT id FROM hidden_sessions ORDER BY id")]
+
+
+def local_card_exists(db, sid):
+    if db.execute("SELECT 1 FROM cards WHERE id=?", (sid,)).fetchone():
+        return True
+    if sid.startswith(("dispatch:", "ext:")):
+        return db.execute("SELECT 1 FROM dispatch WHERE id=?", (sid,)).fetchone() is not None
+    if sid.startswith("ag-"):
+        return sid in ag_history.cards(db, sid)
+    return sid in native_cards(db, imported(db))
+
+
+def set_visibility(db, data):
+    if not isinstance(data, dict) or data.keys() != {"id", "hidden"}:
+        raise ValueError
+    sid, hidden = data["id"], data["hidden"]
+    if (type(hidden) is not bool or not isinstance(sid, str)
+            or not 1 <= len(sid) <= 200 or not sid.isprintable() or sid.strip() != sid or sid.startswith("todo-")):
+        raise ValueError
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        # A hidden source may disappear or be offline. Restoring never needs the source.
+        if hidden and not local_card_exists(db, sid):
+            raise ValueError
+        db.execute("CREATE TABLE IF NOT EXISTS hidden_sessions(id TEXT PRIMARY KEY NOT NULL)")
+        if hidden:
+            db.execute("INSERT OR IGNORE INTO hidden_sessions(id) VALUES(?)", (sid,))
+        else:
+            db.execute("DELETE FROM hidden_sessions WHERE id=?", (sid,))
+        return hidden_sessions(db)
+
+
 def validate_sessions(db, keys):
     known = {r[0] for r in db.execute(
         """SELECT id FROM cards WHERE json_extract(data,'$.scope') IN ('main','agent')""")}
@@ -397,6 +434,7 @@ def api(route, data):
                 result["warnings"].append("Claude Code 记录同步失败，正在重试")
             result["tasks"] = task_links(db, result["scenes"])
             result["relations"] = relations(db)
+            result["hidden"] = hidden_sessions(db)
             try:
                 result["ag"] = ag_history.cards(db)
             except (sqlite3.Error, OSError):
@@ -410,6 +448,8 @@ def api(route, data):
             import contacts
             result["contacts"] = contacts.snapshot(db, result["native"], result["ag"])
             return result
+        if route == "/visibility":
+            return set_visibility(db, data)
         if route == "/relate":
             return relate(db, data)
         if route == "/task":

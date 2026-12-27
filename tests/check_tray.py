@@ -26,6 +26,7 @@ live = {
     "warnings": [],
 }
 assert tray.counts(cards, live) == (3, 3)
+assert tray.counts(cards, dict(live, hidden=["active", "ready", "ag-a", "ext:b"])) == (1, 1)
 
 
 def snapshot(path, body):

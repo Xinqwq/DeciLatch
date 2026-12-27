@@ -15,8 +15,9 @@
 <h2 align="center">一剑，两次伤害？</h2>
 <p align="center">头上跳了两次 −18，是真扣了两次血，还是多画了一个数字？</p>
 
-<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-zh.mp4"><img src="preview.webp" alt="一剑打出两次 −18。看板汇总 Codex、Antigravity 和 Claude Code 会话，展示 DECI 分工和放大的 Windows 托盘提示。" width="100%"></a></p>
-<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-zh.mp4"><strong>▶ 播放中文版</strong></a> &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=zh#film">分段观看</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-zh.mp4">下载 MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+https://github.com/user-attachments/assets/2298e0de-0c57-494d-8ef3-d8de563707fc
+
+<p align="center">点音量图标开启声音 &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=zh#film">分段观看</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-zh.mp4">下载 MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
 <p align="center">顺着联络和分组追查这一剑。第 10 秒起，第 12、13 帧的两次命中各停留 1.8 秒，接着用 2.8 秒并排对照，看看修复结果。后半段看三家会话汇总、DECI 分工和 Windows 托盘提示。</p>
 
@@ -27,6 +28,8 @@
 **[打开在线演示](https://xinqwq.github.io/DeciLatch/?lang=zh#demo)**　无需安装或登录。按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜索公开示例，悬停卡片可高亮相关任务。演示只读，不连接你的本机看板。
 
 官网和在线演示默认使用黑紫色的「纯炭星紫」。六套主题任选，浏览器会记住选择。语言下拉菜单可选跟随系统、简体中文、日语或英语。往下滑，五个图标会依次落下。往回滑，它们会再落一次。也可以抓起一个甩向其他图标。回到页顶，图标会复位。
+
+**想把一张卡片收起来？** 拖到侧栏的小怪兽嘴里，或点卡片上的隐藏图标。点「撤销」可立即放回，之后也能在「已隐藏」里搜索并恢复。原会话不会归档，在线演示只在当前浏览器记住选择。
 
 <p align="center"><a href="docs/board-zh.png?raw=1"><img src="docs/board-zh.png" alt="DeciLatch 四列看板，Codex 父任务已验收 1 个子任务，Antigravity 在核对伤害飘字，Claude Code 留下了复现存档。" width="100%"></a></p>
 <p align="center">从左边的「一剑怎么扣了两次血」看起。4 个子任务里，复现存档已验收，复测结果还在等确认。 <a href="docs/board-zh.png?raw=1">放大看板截图</a></p>

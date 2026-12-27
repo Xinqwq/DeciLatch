@@ -144,6 +144,69 @@ aside{width:196px;flex:none;display:flex;flex-direction:column;padding:12px 10px
 .online::before{content:"";width:7px;height:7px;border-radius:50%;background:#25b675;box-shadow:0 0 0 3px #22c57c1c}
 #last.warn{color:var(--amber)}
 #about:has(.warn) .online::before{background:var(--amber);box-shadow:none}
+/* Hidden sessions */
+#hideDrop{
+  --halo:color-mix(in srgb,#9965ff 13%,transparent);
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  height:66px;flex:none;gap:6px;margin:auto 1px 0;padding:3px 9px 3px 3px;
+  border-radius:15px;border-color:color-mix(in srgb,#a077ff 18%,var(--line));
+  background:radial-gradient(circle at 18% 55%,var(--halo),transparent 55%),var(--wash);
+  box-shadow:inset 0 1px 0 var(--rim);text-align:start;
+}
+#hideDrop>*{pointer-events:none}
+#hideDrop+#about{margin-top:0}
+#hideLabel{line-height:1.25;white-space:normal;overflow-wrap:anywhere;font-weight:620}
+#hideCount{
+  display:grid;place-items:center;min-width:22px;height:22px;padding-inline:5px;
+  border-radius:8px;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;
+  color:var(--ink);background:var(--bg-thumb);box-shadow:var(--shadow-xs);
+}
+.hide-monster{width:60px;height:56px;stroke:none;overflow:visible;filter:drop-shadow(0 2px 2px #32166b26)}
+.monster-body,.monster-eyes,.monster-mouth,.monster-paws{transform-origin:48px 54px;transition:transform .22s var(--spring)}
+.monster-body{transform-origin:48px 72px}
+.monster-mouth{transform:scale(.71,.53)}
+#hideDrop:is(:hover,:focus-visible,.hungry,.mouth-open){
+  --halo:#9561ff42;border-color:var(--border-accent);
+  box-shadow:inset 0 1px 0 var(--rim),0 2px 12px var(--glow);
+}
+#hideDrop:is(:hover,:focus-visible,.hungry) .monster-body{transform:translateY(-2px) rotate(-4deg)}
+#hideDrop:is(:hover,:focus-visible,.hungry) .monster-mouth{transform:scale(.88,.8)}
+#hideDrop.hungry{border-style:dashed;background-color:var(--bg-active-nav)}
+#hideDrop.hungry .monster-body{animation:monster-wait .9s ease-in-out infinite alternate}
+#hideDrop:is(.hungry,.mouth-open) .monster-eyes{transform:translateY(-2px) scale(1.08)}
+#hideDrop:is(.hungry,.mouth-open) .monster-paws{transform:translateY(-6px)}
+#hideDrop.mouth-open{
+  border-style:solid;box-shadow:inset 0 0 0 1px var(--accent),0 0 16px var(--glow);
+  background-color:var(--accent-soft);color:var(--ink);
+}
+#hideDrop.mouth-open .monster-body{animation:none;transform:scale(1.08)}
+#hideDrop.mouth-open .monster-eyes{transform:translateY(-6px)}
+#hideDrop.mouth-open .monster-mouth{transform:translateY(-3px) scale(1.23,1.52)}
+.monster-snack{opacity:0;transform-origin:48px 55px}
+#hideDrop.chomp .monster-snack{animation:monster-swallow .3s ease-in}
+#hideDrop.chomp .monster-body{animation:monster-chew .48s .17s ease-out}
+#hideDrop.chomp .monster-mouth{animation:monster-bite .48s .17s ease-out backwards}
+#hideDrop.chomp #hideCount{background:var(--accent);color:var(--button-text)}
+@keyframes monster-swallow{
+  from{opacity:0;transform:translate(46px,-37px) rotate(18deg) scale(1.4)}
+  32%{opacity:1}
+  80%{opacity:1;transform:translate(0,2px) rotate(-8deg) scale(.66)}
+  to{opacity:0;transform:translateY(6px) scale(.1)}
+}
+@keyframes monster-wait{
+  from{transform:scale(1.04,.96) rotate(-3deg)}
+  to{transform:scale(.99,1.05) rotate(3deg)}
+}
+@keyframes monster-chew{
+  0%,100%{transform:none}
+  18%,57%{transform:scale(1.11,.84)}
+  35%,77%{transform:scale(.95,1.04) rotate(-4deg)}
+}
+@keyframes monster-bite{
+  0%{transform:scale(1.2,1.4)}
+  18%,57%{transform:scale(.88,.13)}
+  35%,77%{transform:scale(.75,.75)}
+}
 .content{display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;gap:12px}
 .tools{justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:5px 3px 0}
 .heading{gap:9px}
@@ -217,6 +280,14 @@ main{display:flex;min-height:0;min-width:0;gap:12px;overflow:auto;flex:1;scroll-
 .cardtop .icon{width:25px;height:25px}
 .cardtop .icon svg{width:16px;height:16px}
 .cardtop .icon[aria-pressed=true]{background:none}
+button.icon.hide-action{width:25px;height:25px;border-radius:7px;transition:opacity .15s,background-color .15s,color .15s}
+@media(hover:hover) and (pointer:fine){
+  .card:not(:hover,:focus-within) .hide-action{opacity:.34}
+}
+@media(any-pointer:coarse){
+  button.icon.hide-action{width:30px;height:30px}
+  .card:not(:hover,:focus-within) .hide-action{opacity:1}
+}
 .tag,.project,.badge{font-size:11.5px;font-weight:570;line-height:21px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 7px;background:var(--bg-track);color:var(--text-secondary);max-width:100%}
 .project{color:var(--ink);background:var(--accent-soft);max-width:70%}
 .cardtop .tag,.badge{display:flex;gap:4px;align-items:center;color:var(--tone);background:var(--tint)}
@@ -284,7 +355,6 @@ progress{accent-color:var(--accent);height:8px;width:100%}
 .tasktoggle.original[aria-expanded=true],.tasktoggle.original:hover:not(:disabled){background:var(--accent-soft);text-decoration:none}
 .tasktoggle::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:rotate(-45deg);flex:none;transition:transform .2s ease-out}
 .tasktoggle[aria-expanded=true]::before{transform:rotate(45deg) translate(-1px,-1px)}
-.taskcard>.activity{margin:0 0 6px}
 main.subtasks{flex-direction:column;gap:0;overflow:hidden}
 .pickbar{display:flex;align-items:center;gap:11px;flex-wrap:wrap;padding:3px 4px 10px;min-height:45px}
 .pickbar button{height:30px;font-size:12px}
@@ -337,6 +407,17 @@ h2{font-size:20px;line-height:1.42;overflow-wrap:anywhere}
 #explain p,#report{font-size:13px;line-height:1.8;margin-top:14px;color:var(--text-secondary)}
 #report{padding:12px 15px;background:var(--accent-soft);border-radius:12px;color:var(--ink);white-space:pre-line}
 #movePanel{width:448px}
+#hiddenPanel{width:540px}
+#hiddenPanel[open]{display:flex;flex-direction:column}
+#hiddenHint{font-size:13px;color:var(--text-secondary);margin:6px 0 14px}
+#hiddenQuery{width:100%;flex:none}
+#hiddenList{margin:12px -4px -4px;padding:4px;min-height:0;max-height:54dvh;overflow:auto;overscroll-behavior:contain}
+.hidden-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 2px}
+.hidden-item+.hidden-item{border-top:1px solid var(--line)}
+.hidden-item>div{min-width:0;overflow-wrap:anywhere}
+.hidden-item strong,.hidden-item small{display:block}
+.hidden-item small{margin-top:3px;color:var(--mute);font-size:12px}
+.hidden-item button{flex:none;color:var(--ink);background:var(--accent-soft);border-color:var(--border-accent)}
 #moveTitle,#taskPanel h2{margin:10px 0 15px}
 #taskPanel{width:844px}
 #taskCount{font-size:13px;color:var(--ink)}
@@ -390,6 +471,12 @@ input[type=checkbox]{vertical-align:middle}
 .msg p.found{border-left:3px solid var(--amber);padding-left:12px}
 mark{background:#ffe19d;color:#27211a;border-radius:4px}
 #toast{pointer-events:none;position:fixed;bottom:20px;right:20px;padding:10px 16px;background:var(--text-primary);color:var(--bg-panel);box-shadow:var(--shadow-card);font-size:13px;border-radius:12px;max-width:min(90vw,430px);z-index:3;animation:appear .18s ease-out}
+#toast:has(.undo){display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}
+#toast .undo{
+  pointer-events:auto;flex:none;padding:0 9px;height:32px;
+  color:inherit;background:transparent;border:1px solid currentColor;font-weight:650;
+}
+#toast .undo:is(:hover,:focus-visible){background:var(--bg-panel);color:var(--text-primary)}
 .confetti{position:absolute;left:50%;top:0;background:var(--accent);width:6px;height:9px}
 .confetti:nth-child(3n){background:var(--emerald)}
 .confetti:nth-child(3n+1){background:var(--amber)}
@@ -418,6 +505,14 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
   .list{padding-inline:7px}
   .list>.card{padding:12px 11px 9px}
 }
+@media(min-width:1180px) and (max-height:825px){
+  #tabs{gap:3px}
+  #tabs button{min-height:35px;height:auto}
+  #tabs .caption:not(:first-child){margin-top:6px;padding-top:10px}
+  #hideDrop{height:52px}
+  .hide-monster{width:48px;height:44px}
+  #about{padding:8px 10px}
+}
 @media(max-width:1179px){
   .workspace{flex-direction:column;gap:10px}
   aside{flex-direction:row;align-items:center;padding:5px 8px;gap:6px;width:auto;border-radius:15px}
@@ -426,6 +521,9 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
   #tabs .number{font-size:11px}
   #tabs .caption{display:none}
   #tabs svg{width:16px;height:16px}
+  #hideDrop{display:flex;gap:4px;margin:0;height:38px;padding:1px 6px 1px 2px;border-radius:11px;font-size:12px}
+  .hide-monster{width:37px;height:34px}
+  #hideCount{height:20px;min-width:20px;font-size:11px}
   #about{margin:0;height:31px;padding:0 8px;display:flex;align-items:center;gap:6px;border:0;flex:none}
   .online{font-size:0;gap:0}
   #last{display:none}
@@ -456,6 +554,7 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
 }
 @media(max-width:799px){
   :root{--gap:9px}
+  #hideLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .brand{gap:8px}
   #quick span,#sync span{display:none}
   #sync{width:36px;padding:0;flex:none}
@@ -479,6 +578,9 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
   #taskView .segment{font-size:12px;padding-inline:7px}
 }
 @media(max-width:620px){
+  #hideDrop{height:66px;padding:2px 4px;gap:0;flex-direction:column}
+  .hide-monster{width:44px;height:40px}
+  #hiddenPanel{padding:15px}
   header{gap:7px;padding:9px 10px}
   #tabs{display:grid;grid-template-rows:repeat(2,32px);grid-auto-flow:column;grid-auto-columns:max-content}
   #tabs button{height:32px}
@@ -574,6 +676,13 @@ main.overview{display:block;overflow-y:auto;scroll-snap-type:none;padding:2px 5p
 .session .source{display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--text-secondary);font-weight:620;font-size:12px;min-width:0;overflow:hidden}
 .session .source svg{color:var(--ink);width:15px;height:15px}
 .session .badge{font-size:11px;flex:none;padding:0 6px}
+.cardtop:has(.hide-action){gap:3px}
+@container(max-width:238px){
+  .session .cardtop:has(.hide-action){display:grid;grid-template-columns:auto minmax(0,1fr) auto auto}
+  .session .cardtop:has(.hide-action) .push{display:none}
+  .session .cardtop:has(.hide-action) .source{grid-column:2}
+  .session .cardtop:has(.hide-action) .badge{grid-area:2/1/3/-1}
+}
 .session .subject{font-size:14px;margin:0 0 7px;min-height:1.5em}
 .session-info{font-size:11.5px;margin-top:auto;gap:4px}
 .session-info span,.chosen-title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

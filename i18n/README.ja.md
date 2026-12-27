@@ -15,8 +15,9 @@
 <h2 align="center">ひと振りでダメージが 2 回？</h2>
 <p align="center">「−18」が 2 つ。HP が実際に 2 回減ったのか、数字が二重に表示されただけなのか。</p>
 
-<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-ja.mp4"><img src="../docs/game-ja.webp" alt="ひと振りで 2 回ダメージが入る不具合を調査。Codex、Antigravity、Claude Code のセッション、DECI の役割分担、Windows のトレイ表示を紹介します。" width="100%"></a></p>
-<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-ja.mp4"><strong>▶ 日本語版を再生</strong></a> &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=ja#film">チャプターを見る</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-ja.mp4">MP4 をダウンロード</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+https://github.com/user-attachments/assets/c43e9716-0a5f-4cc0-ae5b-801c633294c7
+
+<p align="center">音量アイコンで音声をオンにできます &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=ja#film">チャプターを見る</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-ja.mp4">MP4 をダウンロード</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
 <p align="center">会話のやり取りとグループをたどって、二重ダメージの原因を探ります。10 秒からは 12・13 フレーム目のヒットを各 1.8 秒ずつ表示。続く 2.8 秒で両方を並べて修正結果を確認します。後半は 3 つの AI の会話をまとめたボード、DECI の役割分担、Windows のトレイ表示を紹介します。</p>
 
@@ -27,6 +28,8 @@
 **[オンラインデモを開く](https://xinqwq.github.io/DeciLatch/?lang=ja#demo)**　インストールもログインも不要です。<kbd>Ctrl</kbd> + <kbd>K</kbd> で公開サンプルを検索できます。カードにポインターを合わせると関連タスクが強調されます。デモは読み取り専用で、手元のボードには接続しません。
 
 公式サイトとオンラインデモの初期テーマは「炭黒と藤色」です。6 種類から選べ、設定はブラウザーに保存されます。言語はプルダウンでシステム設定・簡体字中国語・日本語・英語から選べます。下にスクロールしても、上にスクロールし直しても、5 つのアイコンが落ちてきます。つかんで投げると、ほかのアイコンにぶつかって跳ね返ります。ページの先頭に戻ると元の位置に戻ります。
+
+**カードを隠すには** サイドバーのモンスターの口にドラッグするか、カードの非表示アイコンを押します。「元に戻す」ですぐに戻せます。後から「非表示」で検索して戻すこともできます。元のセッションはアーカイブされません。オンラインデモでは設定をこのブラウザーにのみ保存します。
 
 <p align="center"><a href="../docs/board-ja.png?raw=1"><img src="../docs/board-ja.png" alt="DeciLatch のデモ画面。Codex の親タスク、Antigravity によるダメージ表示の調査、Claude Code の再現用セーブが 4 列に並ぶ。" width="100%"></a></p>
 <p align="center">左の「一振りでなんで2回もダメージが入るの？」には 4 件のサブタスクがあります。再現用セーブは承認済みで、再テストの結果はレビュー待ちです。 <a href="../docs/board-ja.png?raw=1">画面を拡大</a></p>

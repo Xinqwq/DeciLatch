@@ -84,7 +84,9 @@ const tab = (label,count,active,click) => ({dataset:{},count,click,prepend(){}})
 let scope='all';
 const switchScope = key => { scope=key };
 const [cards,live] = example;
-const data=cards.cards.concat(Object.values(live.native),Object.values(live.ag)), activeRows=data;
+const allCards=cards.cards.concat(Object.values(live.native),Object.values(live.ag));
+let hiddenIds=new Set(), data=allCards;
+const activeRows=data;
 const captions=[], counts={}, tabs={append(item){
   if(typeof item==='string'){captions.push(item);return}
   const key=item.dataset.scope;
@@ -102,6 +104,21 @@ assert.deepEqual(captions,['工作区','其他记录']);
 assert.deepEqual(counts,{all:40,codex:16,ag:14,main:8,external:1,tasks:28,exec:1,agent:1,observer:1,empty:1});
 assert.deepEqual(data.filter(a=>inScope(a,'external')).map(a=>a.id),['verify']);
 console.log('Pages tabs OK: all sessions, bound assignment, subtasks, CLI, subagents, background logs and empty files');
+"""
+tab_check += script[script.index("function applyVisibility("):script.index("function showHidden(")]
+tab_check += """
+const picks=new Set(['verify']), counter={}, $=()=>counter;
+const parent=live.tasks.verify.parent;
+const accepted=childrenOf(parent,true);
+applyVisibility(['verify']);
+assert.equal(lookup('verify'),undefined);
+assert.equal(counter.textContent,1);
+assert.equal(picks.size,0);
+assert(!childrenOf(parent).some(t=>t.id==='verify'));
+assert.deepEqual(childrenOf(parent,true),accepted);
+applyVisibility([]);
+assert.deepEqual(data,allCards);
+assert.deepEqual(childrenOf(parent),accepted);
 """
 subprocess.run(["node", "-"], input="const example=" + json.dumps(views["zh"]) + ";\n" + tab_check,
                text=True, encoding="utf8", check=True)
@@ -140,8 +157,8 @@ for lang, name in readmes.items():
     pages = "https://xinqwq.github.io/DeciLatch/"
     assert f"{pages}?lang={lang}#demo" in readme
     assert f'href="{pages}?lang={lang}#film"' in readme and 'id="film"' in site
-    play = f'href="{pages}game-{lang}.mp4"'
-    assert f"{play}><img " in readme and f"{play}><strong>" in readme
+    assert len(re.findall(r'\n\nhttps://github\.com/user-attachments/assets/[0-9a-f-]{36}\n\n', readme)) == 1
+    assert f'href="{pages}game-{lang}.mp4"' not in readme
     assert f'href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-{lang}.mp4"' in readme
     assert 'name="setup"' in readme
     for media in (f"game-{lang}.mp4", f"poster-{lang}.jpg", f"wide-{lang}.webp", f"narrow-{lang}.webp"):

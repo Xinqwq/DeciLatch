@@ -88,8 +88,9 @@ def counts(cards, live):
         if sid.startswith(("dispatch:", "ext:")):
             items[sid] = {"state": card.get("status")}
     doing = waiting = 0
+    hidden = set(live.get("hidden", ()))
     for sid, card in items.items():
-        if external.get(sid, {}).get("pending"):
+        if sid in hidden or external.get(sid, {}).get("pending"):
             continue
         key = card.get("state")
         tid = card.get("codexThread")

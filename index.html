@@ -18,6 +18,7 @@
  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M5 9a8 8 0 0 1 14-2l1 3M4 14l1 3a8 8 0 0 0 14-2"/></symbol>
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1z"/></symbol>
+ <symbol id="i-hide" viewBox="0 0 24 24"><path d="M3 3l18 18M9 5.5Q10.4 5 12 5c6 0 10 7 10 7a20 20 0 0 1-3 3.8M6 6.8C3.6 8.6 2 12 2 12s4 7 10 7a10 10 0 0 0 5.1-1.4M10 10a3 3 0 0 0 4 4"/></symbol>
  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2zM7 9h10m-10 4h6"/></symbol>
  <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
@@ -72,6 +73,57 @@
 <div class="workspace">
  <aside class="glass">
    <nav id="tabs" aria-label="记录来源"></nav>
+   <button id="hideDrop" type="button" aria-haspopup="dialog" aria-controls="hiddenPanel">
+     <svg class="hide-monster" viewBox="0 0 96 88" aria-hidden="true">
+       <defs>
+         <radialGradient id="hide-fur" cx=".35" cy=".18" r=".88">
+           <stop stop-color="#dfd0ff"/><stop offset=".36" stop-color="#b096ff"/>
+           <stop offset=".75" stop-color="#855bf0"/><stop offset="1" stop-color="#5333b4"/>
+         </radialGradient>
+         <linearGradient id="hide-horn" x2=".2" y2="1">
+           <stop stop-color="#fff9bd"/><stop offset=".55" stop-color="#ffcf60"/><stop offset="1" stop-color="#ff8c58"/>
+         </linearGradient>
+         <g id="hide-eye">
+           <ellipse rx="11" ry="12" fill="white" stroke="#57358c" stroke-width="2"/>
+           <circle cx="1.75" cy="1.5" r="8" fill="#301c61"/>
+           <path d="M-3 6q5 4 10 0" stroke="#9061f8" stroke-width="2.5"/>
+           <circle cx="-.5" cy="-2" r="3.2" fill="white"/><circle cx="5" cy="2" r="1.6" fill="#abeaff"/>
+         </g>
+         <g id="hide-side">
+           <path d="M16 29Q7 22 14 5q2-3 4 0 3 8 15 12Z" fill="url(#hide-horn)" stroke="#53316d" stroke-width="2.5"/>
+           <path d="M14 18q5-1 8-5" stroke="#fa9850" stroke-width="3"/>
+           <ellipse cx="30" cy="74" rx="11" ry="7" fill="#7953da" stroke="#49307f" stroke-width="2.5"/>
+         </g>
+         <g id="hide-paw">
+           <path d="M12 53C0 51 5 68 17 68c9 0 10-9 6-12q-6-6-11-3Z" fill="url(#hide-fur)" stroke="#523392" stroke-width="2.5"/>
+           <path d="m12 56-1 3m6-3-1 3" stroke="#f3ddff" stroke-width="2.5"/>
+         </g>
+       </defs>
+       <ellipse cx="48" cy="79" rx="35" ry="5" fill="#2f1862" opacity=".2"/>
+       <g class="monster-body">
+         <use href="#hide-side"/><use href="#hide-side" transform="translate(96) scale(-1 1)"/>
+         <path d="M48 11c25 0 38 18 38 43 0 16-15 23-38 23S10 70 10 54c0-25 13-43 38-43Z" fill="url(#hide-fur)" stroke="#50308e" stroke-width="2.8"/>
+         <path d="M16 37C21 20 37 12 54 15" stroke="white" stroke-opacity=".53" stroke-width="3.2"/>
+         <path d="m48 12 2.5 5.5L56 20l-5.5 2.5L48 28l-2.5-5.5L40 20l5.5-2.5Z" fill="#fff7b6"/>
+         <g class="monster-eyes">
+           <use href="#hide-eye" x="32" y="34"/><use href="#hide-eye" transform="translate(64 34) scale(-1 1)"/>
+         </g>
+         <path d="M18 48h6m48 0h6" stroke="#ff9cbb" stroke-width="5"/>
+         <g class="monster-mouth">
+           <path d="M28 48Q48 51 68 48C69 76 27 76 28 48Z" fill="#381947" stroke="#46205d" stroke-width="2.8"/>
+           <path d="M36 63q4-7 12-4 8-3 12 4-12 9-24 0Z" fill="#ff7594"/>
+           <path d="M41 62q2-2 5-1" stroke="#ffd2d6" stroke-width="2.5"/>
+           <path d="M31 48.5 36 57l5-8m14 0 5 8 5-8.5" fill="white"/>
+         </g>
+         <g class="monster-snack">
+           <rect x="29" y="43" width="38" height="25" rx="5" fill="#fff" stroke="#4e36ad" stroke-width="2"/>
+           <path d="M35 51h21m-21 5h26m-26 5h14" stroke="#8565ec" stroke-width="2.5"/>
+         </g>
+         <g class="monster-paws"><use href="#hide-paw"/><use href="#hide-paw" transform="translate(96) scale(-1 1)"/></g>
+       </g>
+     </svg>
+     <span id="hideLabel">已隐藏</span><span id="hideCount">0</span>
+   </button>
    <button id="about" title="同步和恢复详情" aria-label="同步和恢复详情">
      <span class="online">本机同步</span><span id="last" role="status">正在读取…</span><svg><use href="#i-info"/></svg>
    </button>
@@ -120,6 +172,12 @@
  <div class="row palette-input"><svg><use href="#i-search"/></svg><input id="omnibox" type="search" role="combobox" aria-label="搜索会话、子任务和操作" placeholder="搜索会话、子任务、ID 或切换主题" aria-expanded="true" aria-controls="choices" autocomplete="off" maxlength="160"><button class="close" aria-label="关闭全局搜索">Esc</button></div>
  <div id="choices" role="listbox" aria-label="搜索结果"></div>
  <div class="keys"><span>↑ ↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></div>
+</dialog>
+<dialog id="hiddenPanel" aria-labelledby="hiddenHeading" aria-describedby="hiddenHint">
+ <div class="row"><h2 id="hiddenHeading">已隐藏的会话</h2><button class="icon close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+ <p id="hiddenHint">仅在此看板隐藏，不会归档或删除原会话。</p>
+ <input id="hiddenQuery" type="search" placeholder="搜索已隐藏的会话" aria-label="搜索已隐藏的会话" autocomplete="off">
+ <div id="hiddenList"></div>
 </dialog>
 <dialog id="movePanel" aria-labelledby="moveTitle">
  <div class="row"><strong>移动对话</strong><button class="icon close" aria-label="关闭移动面板"><svg><use href="#i-close"/></svg></button></div>

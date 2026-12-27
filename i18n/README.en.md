@@ -15,8 +15,9 @@ Review subtasks individually or in bulk from the parent task. When you reimport 
 <h2 align="center">One swing. Two hits?</h2>
 <p align="center">Two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
 
-<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-en.mp4"><img src="../docs/game-en.webp" alt="One swing deals damage twice. The board brings together Codex, Antigravity and Claude Code sessions, shows DECI roles and zooms in on the Windows tray tooltip." width="100%"></a></p>
-<p align="center"><a href="https://xinqwq.github.io/DeciLatch/game-en.mp4"><strong>▶ Watch in English</strong></a> &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=en#film">Chapters</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-en.mp4">Download MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+https://github.com/user-attachments/assets/85e6cc71-61c2-480f-ab06-a9a129ed2955
+
+<p align="center">Use the volume icon to unmute &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=en#film">Chapters</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-en.mp4">Download MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
 <p align="center">Follow the bug across linked sessions and groups. At 10 s, the replay holds each hit in frames 12 and 13 for 1.8 seconds, then shows both frames side by side with the fix for 2.8 seconds. The second half brings all three agents onto one board and shows DECI roles and the Windows tray tooltip.</p>
 
@@ -27,6 +28,8 @@ Review subtasks individually or in bulk from the parent task. When you reimport 
 **[Open the live demo](https://xinqwq.github.io/DeciLatch/?lang=en#demo)** No installation or sign-in required. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the public examples or hover over a card to highlight related tasks. The read-only demo never connects to your local board.
 
 The site and live demo start in Carbon Violet, a black and purple theme. Your browser remembers which of the six themes you choose. Use the language dropdown to follow your system settings or pick Simplified Chinese, Japanese or English. Scroll down or back up to watch the five icons fall. Fling one into the others, or return to the top to reset them.
+
+**Want a card out of the way?** Drag it into the sidebar monster’s mouth or tap the hide icon on the card. Choose **Undo** straight away, or open **Hidden** to find and restore it later. This leaves the original session unarchived. The online demo remembers your choice only in this browser.
 
 <p align="center"><a href="../docs/board-en.png?raw=1"><img src="../docs/board-en.png" alt="DeciLatch demo with four status columns showing the Codex parent task, an Antigravity damage display check and a Claude Code save for reproducing the bug." width="100%"></a></p>
 <p align="center">Start with “Why did one swing deal damage twice?” on the left. Of the four subtasks, the save file is approved and the retest is still in review. <a href="../docs/board-en.png?raw=1">View full-size screenshot</a></p>

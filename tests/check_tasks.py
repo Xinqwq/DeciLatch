@@ -1,15 +1,66 @@
-"""Isolated checks for real source mapping, local-only task edits and visible dialogue."""
+"""Exercise the source adapters and local board API with synthetic fixtures only."""
 import json
+import os
 import sqlite3
 import sys
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from uuid import UUID
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import ag_history as ag
-import archive, board
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+NATIVE = str(UUID(int=101))
+
+
+def seed_ag(home, rows):
+    home.mkdir()
+    with closing(sqlite3.connect(home/'conversation_summaries.db')) as temp, temp:
+        temp.execute('CREATE TABLE conversation_summaries(conversation_id,title,preview,workspace_uris,project_id,app_data_dir,status,not_fully_idle,killed,step_count,last_modified_time,nesting_depth,parent_conversation_id)')
+        for n,project,depth in rows:
+            temp.execute("INSERT INTO conversation_summaries VALUES(?, 'test', 'test', '[]', ?, 'antigravity','CASCADE_RUN_STATUS_RUNNING',1,0,3,'2026-12-25 08:00:00+00:00',?,'')",(str(UUID(int=n)),project,depth))
+
+
+@contextmanager
+def sandbox():
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        config = json.loads((ROOT / "config.example.json").read_text(encoding="utf8"))
+        config.update(project=str(root / "Example"), reviews=str(root / "reviews.md"),
+                      ag_manager=str(UUID(int=1)), ag_project="fixture",
+                      snapshot_dir=str(root / "snapshots"), snapshot_source="fixture")
+        (root / "config.json").write_text(json.dumps(config), encoding="utf8")
+        # archive resolves the data directory and configuration at import time.
+        with patch.dict(os.environ, DECILATCH_DATA=folder, CLAUDE_CONFIG_DIR=str(root / "logs")):
+            import archive, board, contacts, live
+            import ag_history as ag
+        assert archive.DB.parent == root and archive.PROJECTS.is_relative_to(root)
+        assert board.handoff.SNAPSHOTS.is_relative_to(root)
+        parent = archive.PROJECTS / "sample" / "main.jsonl"
+        agent = parent.with_suffix("") / "subagents" / "agent-1.jsonl"
+        agent.parent.mkdir(parents=True)
+        for f in (parent, agent):
+            f.write_text(json.dumps(dict(type="user", timestamp=100, cwd=config["project"],
+                                         message={"content": f.stem})), encoding="utf8")
+        seed_ag(root / "antigravity", [(1, ag.PROJECT_ID, 0), (2, ag.PROJECT_ID, 0)])
+        log = root / "antigravity/brain" / ag.MANAGER / ".system_generated/logs/transcript.jsonl"
+        log.parent.mkdir(parents=True)
+        log.write_text('{"type":"USER_INPUT","source":"USER_EXPLICIT","content":"review"}\n'
+                       '{"type":"PLANNER_RESPONSE","source":"MODEL","content":"ready"}\n', encoding="utf8")
+        native = {NATIVE: dict(id=NATIVE, scope="codex", codexThread=NATIVE,
+                               project=config["name"], title="Review", archived=False)}
+        with (patch.object(ag, "HOME", root),
+              patch.multiple(live, STATE=root / "state.sqlite", HISTORY=root / "history.sqlite"),
+              patch.object(board, "native_cards", return_value=native),
+              patch.object(board, "snapshot", side_effect=lambda db: dict(
+                  native=native, work={}, scenes={NATIVE: {"result": "PASS"}}, warnings=[])),
+              patch.object(contacts, "snapshot", return_value=[]),
+              patch.object(archive, "desktop", return_value=({}, {}))):
+            archive.sync(automatic=True)
+            with closing(archive.connect()) as db:
+                board.migrate(db)
+                yield archive, board, ag, db
 
 def reject(fn, *args, **kwargs):
     try:
@@ -18,10 +69,7 @@ def reject(fn, *args, **kwargs):
         return
     raise AssertionError("invalid operation allowed")
 
-with closing(sqlite3.connect(':memory:')) as db:
-    db.row_factory=sqlite3.Row
-    with closing(archive.connect()) as src:
-        src.backup(db)
+with sandbox() as (archive, board, ag, db):
     db.execute('DROP TABLE IF EXISTS subtasks')
     tasks=board.task_links(db)
     assert tasks and len(tasks)==sum(c['scope']=='agent' for c in board.cards(db))
@@ -102,16 +150,60 @@ with closing(sqlite3.connect(':memory:')) as db:
         archive.rebuild(db)
     saved=board.task_links(db)
     assert child not in saved and saved[todo]['done'] and saved[root]['parent']==mgr
+
+    # The legacy schema gains its first preference on demand, never during a poll.
+    project = dict(project=board.PROJECT_NAME)
+    dispatch = board.api('/dispatch', dict(project, op='create', title='Test', assignee='QA',
+                                           D='Lead', E='Tester', status='待验收'))['id']
+    incoming = dict(project, source='lab', sessions=[dict(id='case-1', title='Verify')])
+    assert board.api('/import', dict(project, content=json.dumps(incoming)))['added'] == 1
+    link('task', root, NATIVE)
+    change('check', NATIVE, root, done=True)
+    link('group', 'Review', NATIVE, mgr)
+    before = board.api('/live', project)
+    assert before['hidden'] == [] and before['tasks'][NATIVE]['done']
+    assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='hidden_sessions'").fetchone()
+    original = board.cards(db)
+    thread = board.transcript(db, child)
+    snapshot = Path(board.api('/export', project)['path'])
+    exported = snapshot.read_bytes()
+
+    def visibility(sid, hidden):
+        return board.api('/visibility', dict(id=sid, hidden=hidden))
+
+    ids = [child, root, mgr, NATIVE, dispatch, 'ext:lab:case-1']
+    for n, sid in enumerate(ids, 1):
+        assert visibility(sid, True) == visibility(sid, True) == sorted(ids[:n])
+    for sid in [todo, 'unknown', 'ag-missing', 'dispatch:missing', 'ext:other:missing',
+                None, 1, [], '', '  ', ' bad', 'x\x00', 'a'*201]:
+        reject(visibility, sid, True)
+    for value in [None, 'false', 0, 1, [], {}]:
+        reject(visibility, mgr, value)
+    for invalid in [None, [], {}, {'id': mgr}, {'hidden': True}, {'id': mgr, 'hidden': False, 'state': 'done'}]:
+        reject(board.api, '/visibility', invalid)
+    # Rebuilding cards and opening fresh connections must preserve both sets of data.
+    with db:
+        archive.rebuild(db)
+    after = board.api('/live', project)
+    assert after['hidden'] == sorted(ids)
+    for key in ('tasks', 'relations', 'scenes', 'native', 'ag', 'external'):
+        assert after[key] == before[key]
+    assert board.cards(db) == original and board.transcript(db, child) == thread
+    assert Path(board.api('/export', project)['path']).read_bytes() == exported
+    with patch.object(board, 'native_cards', return_value={}):
+        assert visibility(NATIVE, False) == sorted(set(ids) - {NATIVE})
+        assert visibility('gone', False) == sorted(set(ids) - {NATIVE})
+    for sid in ids:
+        assert sid not in visibility(sid, False)
+    assert board.api('/live', project)['hidden'] == []
+    print('OK: local visibility, old schema, idempotence, validation, reindex, review and export isolation')
+
     assert todo not in change('remove',todo,root)
     print('OK: Claude relationships, edit, cycle prevention, reparent, detach, reindex, checklist,',len(catalog),'AG cards')
-with TemporaryDirectory(dir=Path(__file__).parent) as folder, patch.object(ag,'HOME',Path(folder)):
+with (TemporaryDirectory() as folder, patch.object(ag,'HOME',Path(folder)),
+      patch.object(ag.live, 'STATE', Path(folder)/'state.sqlite')):
     home=Path(folder)/'antigravity'
-    home.mkdir()
-    with closing(sqlite3.connect(home/'conversation_summaries.db')) as temp:
-        temp.execute('CREATE TABLE conversation_summaries(conversation_id,title,preview,workspace_uris,project_id,app_data_dir,status,not_fully_idle,killed,step_count,last_modified_time,nesting_depth,parent_conversation_id)')
-        for n,project,depth in [(1,ag.PROJECT_ID,0),(2,'another',0),(3,ag.PROJECT_ID,1),(4,'',0)]:
-            temp.execute("INSERT INTO conversation_summaries VALUES(?, 'test', 'test', '[]', ?, 'antigravity','CASCADE_RUN_STATUS_RUNNING',1,0,3,'2026-12-25 08:00:00+00:00',?,'')",(str(ag.UUID(int=n)),project,depth))
-        temp.commit()
+    seed_ag(home, [(1,ag.PROJECT_ID,0),(2,'another',0),(3,ag.PROJECT_ID,1),(4,'',0)])
     entries=list(ag.catalog())
     assert len(entries)==1
     with patch.object(ag,'PROJECT_ID',''):

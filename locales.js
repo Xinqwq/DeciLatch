@@ -1,6 +1,19 @@
 'use strict';
 // Chinese UI string → Japanese, English. Session content stays in its source language.
 const TRANSLATIONS = {
+  "已隐藏": ["非表示","Hidden"],
+  "已隐藏的会话": ["非表示のセッション","Hidden sessions"],
+  "仅在此看板隐藏，不会归档或删除原会话。": ["このボードでのみ非表示になります。元のセッションはアーカイブも削除もされません。","Hiding affects only this board. The original session stays where it is."],
+  "搜索已隐藏的会话": ["非表示のセッションを検索","Search hidden sessions"],
+  "隐藏「{0}」": ["「{0}」を非表示にする","Hide “{0}”"],
+  "恢复「{0}」": ["「{0}」を再表示する","Restore “{0}”"],
+  "恢复": ["再表示","Restore"],
+  "还没有隐藏的会话": ["非表示のセッションはありません","No hidden sessions yet"],
+  "浏览器无法保存隐藏设置": ["非表示の設定をブラウザーに保存できませんでした","This browser couldn’t save the visibility setting"],
+  "已隐藏「{0}」": ["「{0}」を非表示にしました","Hidden “{0}”"],
+  "已恢复会话": ["セッションを再表示しました","Session restored"],
+  "撤销": ["元に戻す","Undo"],
+  "松开隐藏": ["ここにドロップ","Drop to hide"],
   "取消收藏": ["お気に入りから削除","Remove from favorites"],
   "收藏对话": ["会話をお気に入りに追加","Add conversation to favorites"],
   "已移到「{0}」": ["「{0}」に移動しました","Moved to “{0}”"],

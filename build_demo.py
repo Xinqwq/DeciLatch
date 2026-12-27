@@ -85,7 +85,8 @@ def board_script(icons):
     js = section(js, "async function api(", "function date(", READ_ONLY)
     js = section(js, "async function refresh(", "async function load(")
     js = section(js, "  archiveReport(result.stats);", "  group();", """  live=sampleLive;
-  data=result.cards.concat(Object.values(live.native),Object.values(live.ag));
+  allCards=result.cards.concat(Object.values(live.native),Object.values(live.ag));
+  applyVisibility(demoHidden());
   if(!Object.hasOwn(projectKeys,currentProject))currentProject='';
   $('last').textContent=tr('只读示例');
 """)
@@ -94,7 +95,8 @@ def board_script(icons):
     js = section(js, "function viewSession(", "let taskId,",
                  "function viewSession(a){if(a){$('taskPanel').close();return openThread(a)}}\n")
     js = section(js, "  if(tid && !demo){", "title.onclick=()=>viewSession(item);", "  ")
-    js = section(js, "  box.draggable=", "  const preview=previewText(item)",
+    js = section(js, "    }else{\n      try{live.hidden=", "    group(true);", "    }\n")
+    js = section(js, "  if(demo){\n    foot.append(", "  const preview=previewText(item)",
                  "  foot.append(el('span','push'),action(tr('查看示例'),()=>viewSession(item),'original open-session'));\n")
     js = section(js, "    section.ondragover=", "    section.append(head,stack);")
     js = section(js, "function openMove(", "function automatic(", "function favorite(node){node.hidden=true}\n")

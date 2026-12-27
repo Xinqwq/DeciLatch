@@ -8,6 +8,7 @@ const progress = {inProgress:tr('进行中'),new:tr('新会话'),completed:tr('�
 const roles = {user:tr('你'), input:tr('历史输入'), assistant:'Claude', codex:'Codex', antigravity:'Antigravity', memory:tr('claude-mem 摘要 · 非原回复'), summary:tr('上下文压缩摘要'), event:tr('会话事件')};
 let demo=false;
 let projectName='', data=[], scope='all', lane='doing', script='', selected, messages=[], showStars=false;
+let allCards=[], hiddenIds=new Set(), visibilityBusy=false;
 let currentProject, projectKeys={}, archiveStamp;
 const projectKey=()=>Object.hasOwn(projectKeys,currentProject)?projectKeys[currentProject]:currentProject;
 const projectText=name=>name==='未归属'?tr('未归属'):name;
@@ -41,7 +42,7 @@ function icon(name){
   const brand={main:'claude',codex:'codex',exec:'codex',ag:'antigravity'}[name];
   if(brand){
     const img=el('img','brand-icon');
-    img.src='/icons/'+brand+'.svg';img.alt='';img.width=img.height=18;
+    img.src='/icons/'+brand+'.svg';img.alt='';img.draggable=false;img.width=img.height=18;
     return img;
   }
   const img=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -183,7 +184,7 @@ function inScope(item,key=scope){
 }
 function column(item,view=scope){
   if(view==='tasks'){
-    const tasks=childrenOf(item.id);
+    const tasks=childrenOf(item.id,true);
     return tasks.every(t=>t.done)?'done':tasks.some(t=>t.done)?'doing':'inbox';
   }
   if(!automatic(view) || item.scope==='ag' || !item.codexThread)return item.state;
@@ -206,8 +207,8 @@ function lookup(id){
 function eligible(a){
   return !live.external[a.id]?.pending && (a.scope==='main' || a.scope==='agent' || automatic(a.scope));
 }
-function childrenOf(id){
-  return Object.entries(live.tasks).filter(([,t])=>t.parent===id).map(([key,t])=>({...t,id:key}));
+function childrenOf(id,includeHidden=false){
+  return Object.entries(live.tasks).filter(([key,t])=>t.parent===id && (includeHidden || !hiddenIds.has(key))).map(([key,t])=>({...t,id:key}));
 }
 function taskLabel(t){
   return t.title || lookup(t.id)?.title || tr('会话暂不可用');
@@ -267,7 +268,7 @@ async function changeTask(op,id,parent,extra={},picks){
     if(op==='check' && extra.done){
       const groups=new Set(extra.targets?Object.values(extra.targets):[parent]);
       for(const owner of groups){
-        const tasks=childrenOf(owner);
+        const tasks=childrenOf(owner,true);
         if(tasks.length && tasks.every(t=>t.done) && tasks.some(t=>!before[t.id]?.done)){
           toast(tr('子任务全部验收通过 · {0}',lookup(owner)?.title || ''));
           celebrate();
@@ -325,6 +326,7 @@ function subtaskCard(t,root,pick){
     if(title && title!==t.title)changeTask('rename',t.id,t.parent,{title});
   }));
   if(child){
+    if(root!==$('taskList'))bindHide(box,child,top);
     contactRows(box,child);
     const ext=live.external[child.id];
     if(ext)dispatchInfo(box,ext);
@@ -384,7 +386,7 @@ function subtaskGrid(root,tasks,picks){
   }else if(root===$('board'))root.append(el('div','empty',tr('没有符合条件的子任务')));
 }
 function taskButtons(a){
-  const tasks=childrenOf(a.id),parent=lookup(live.tasks[a.id]?.parent);
+  const tasks=childrenOf(a.id,true),parent=lookup(live.tasks[a.id]?.parent);
   const block=el('div','taskblock'),bar=el('div','taskbuttons');
   block.onclick=e=>e.stopPropagation();
   block.append(bar);
@@ -419,8 +421,11 @@ function taskButtons(a){
       toggle.title=(picks?tr('收起{0}',count):tr('展开{0}',count))+' · '+a.title;
       toggle.setAttribute('aria-label',toggle.title);
       list.hidden=!picks;
-      if(picks)subtaskGrid(list,tasks,picks);
-      else list.replaceChildren();
+      if(picks){
+        const visible=tasks.filter(t=>!hiddenIds.has(t.id));
+        subtaskGrid(list,visible,picks);
+        if(visible.length<tasks.length)list.append(el('small','activity',tr('已隐藏')+' '+(tasks.length-visible.length)));
+      }else list.replaceChildren();
     }
     show();
   }
@@ -444,7 +449,7 @@ function openTasks(id){
   $('taskPanel').scrollTop=0;
 }
 function showTasks(){
-  const a=lookup(taskId),tasks=childrenOf(taskId),parent=lookup(live.tasks[taskId]?.parent);
+  const a=lookup(taskId),tasks=childrenOf(taskId,true),parent=lookup(live.tasks[taskId]?.parent);
   if(!a){$('taskPanel').close();return}
   $('taskTitle').textContent=a.title;
   $('taskParent').replaceChildren();
@@ -455,7 +460,9 @@ function showTasks(){
   const done=tasks.filter(t=>t.done).length;
   $('taskCount').textContent=tasks.length?tr('已验收 {0} / {1}',done,tasks.length):tr('还没有子任务');
   $('taskBar').max=tasks.length || 1;$('taskBar').value=done;
-  subtaskGrid($('taskList'),tasks,panelPicks);
+  const visible=tasks.filter(t=>!hiddenIds.has(t.id));
+  if(visible.length<tasks.length)$('taskCount').textContent+=' · '+tr('已隐藏')+' '+(tasks.length-visible.length);
+  subtaskGrid($('taskList'),visible,panelPicks);
   taskResults();
 }
 function taskResults(){
@@ -489,7 +496,10 @@ $('taskName').onkeydown=e=>{if(e.key==='Enter' && !e.isComposing)$('addTask').cl
 function taskCard(a){
   const box=el('article','card taskcard');
   box.dataset.id=a.id;
-  box.append(el('div','activity',projectText(a.project)+' · '+taskSource(a)),action(a.title,()=>openTasks(a.id),'subject'),taskButtons(a));
+  const top=el('div','cardtop');
+  top.append(el('span','project',projectText(a.project)+' · '+taskSource(a)),el('span','push'));
+  bindHide(box,a,top);
+  box.append(top,action(a.title,()=>openTasks(a.id),'subject'),taskButtons(a));
   contactRows(box,a);
   box.onclick=e=>{if(!e.target.closest('button,input'))openTasks(a.id)};
   return box;
@@ -530,18 +540,7 @@ function card(item){
     title.onclick=e=>{e.preventDefault();api('open',{thread:tid}).catch(()=>{})};
   }else title.onclick=()=>viewSession(item);
   box.onclick=e=>{if(!e.target.closest('a,button,input,label') && !getSelection().toString())title.click()};
-  box.draggable=!automatic() && !demo;
-  box.ondragstart=e=>{
-    moving=item;
-    e.dataTransfer.effectAllowed='move';
-    e.dataTransfer.setData('text/plain',item.id);
-    box.classList.add('drag');
-  };
-  box.ondragend=()=>{
-    moving=null;
-    box.classList.remove('drag');
-    document.querySelectorAll('.drop').forEach(n=>n.classList.remove('drop'));
-  };
+  bindHide(box,item,top,!automatic() && !demo);
   if(demo){
     foot.append(el('span','push'),action(tr('查看示例'),()=>viewSession(item),'original open-session'));
   }else if(tid){
@@ -839,6 +838,7 @@ function relationIndex(){
   const families=new Map();
   function add(kind,owner,member){
     const named=kind==='group', pair=kind==='related';
+    if(hiddenIds.has(member) || (!named && hiddenIds.has(owner)))return;
     const key=JSON.stringify(named?[kind,owner]:pair?[kind,owner,member]:['family',owner]);
     let group=families.get(key);
     if(!group){
@@ -1058,7 +1058,7 @@ function taskOutline(a,tasks){
   box.append(head);
   const list=el('div','outline-rows');
   list.id='outline-'+a.id;
-  const rows=tasks.map(t=>{
+  const rows=tasks.filter(t=>!hiddenIds.has(t.id)).map(t=>{
     const child=lookup(t.id);
     const key=child?unifiedLane(child):t.done?'done':'waiting';
     const status=key==='doing'?tr('进行中'):t.done?tr('已验收'):t.title?tr('待验收'):!child?tr('暂不可用'):lanes[key];
@@ -1069,7 +1069,9 @@ function taskOutline(a,tasks){
     row.append(mark,el('span','',title),el('small',key,status));
     return {row,rank:key==='doing'?0:t.done?2:1};
   });
-  list.append(...rows.sort((x,y)=>x.rank-y.rank).map(x=>x.row));box.append(list);
+  list.append(...rows.sort((x,y)=>x.rank-y.rank).map(x=>x.row));
+  if(rows.length<tasks.length)list.append(el('small','activity',tr('已隐藏')+' '+(tasks.length-rows.length)));
+  box.append(list);
   box.open=true;
   try{box.open=localStorage.getItem(storage)!=='1'}catch{}
   box.onclick=e=>e.stopPropagation();
@@ -1122,15 +1124,16 @@ function overviewCard(a,kind){
     const fav=el('button','icon');fav.append(icon('star'));favorite(fav,a);
     top.append(fav);
   }
-  const children=childrenOf(a.id);
+  bindHide(item,a,top);
+  const children=childrenOf(a.id,true),parent=lookup(task?.parent);
   const primaryAction=()=>{
     if(scope==='external')return openDispatch(r);
-    if(task)return jumpToCard(lookup(task.parent));
+    if(parent)return jumpToCard(parent);
     if(children.length)return openTasks(a.id);
     viewSession(a);
   };
   const subject=action(scope==='external'?r.title:a.title,primaryAction,'subject');
-  subject.title=scope==='external'?r.title:task?tr('定位父任务')+' · '+(lookup(task.parent)?.title || ''):
+  subject.title=scope==='external'?r.title:parent?tr('定位父任务')+' · '+parent.title:
     children.length?tr('管理子任务')+' · '+a.title:a.title;
   item.append(top);
   if(!currentProject || !inProject(a) || kind==='group' || kind==='related'){
@@ -1172,7 +1175,7 @@ function overviewCard(a,kind){
   }
   if(scope==='external' && a.scope!=='external')foot.append(action(tr('原会话 ↗'),()=>viewSession(a)));
   if(!kind && relationsOf(a.id).length && !onBoard)foot.append(action(tr('查看分组'),()=>showFamily(relationsOf(a.id)[0].group.key)));
-  if((!kind || kind==='task') && task)foot.append(action(tr('验收'),()=>openTasks(task.parent)));
+  if((!kind || kind==='task') && parent)foot.append(action(tr('验收'),()=>openTasks(task.parent)));
   if(children.length)foot.append(action(onBoard?tr('管理验收'):tr('子任务')+' '+children.length,()=>openTasks(a.id)));
   if(a.codexThread && a.scope==='main' && !kind && !demo)foot.append(action(tr('原文'),()=>openThread(a)));
   if(!pending)foot.append(relationButton(a));
@@ -1207,8 +1210,8 @@ function renderOverview(rows,keep){
     const metrics=[];
     if(lead)metrics.push(sourceName(lead)+(inProject(lead)?'':' · '+lead.project));
     const total=items.length;
-    const tasks=items.filter(x=>x.kind==='task');
-    if(tasks.length)metrics.push(tr('子任务验收')+' '+tasks.filter(x=>live.tasks[x.id]?.done).length+'/'+tasks.length);
+    const tasks=lead?childrenOf(lead.id,true):[];
+    if(tasks.length)metrics.push(tr('子任务验收')+' '+tasks.filter(t=>t.done).length+'/'+tasks.length);
     if(!lead)metrics.push(tr('成员')+' '+total);
     const projects=g.projects || new Set(items.map(x=>lookup(x.id)?.project).filter(Boolean));
     if(lead)projects.add(lead.project);
@@ -1430,6 +1433,112 @@ function countResults(n){
     label.animate([{opacity:.35,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:180});
   label.textContent=value;
 }
+const hideDrop=$('hideDrop'), demoHiddenKey='decilatch.demo.hiddenSessions';
+function demoHidden(){
+  try{
+    const ids=JSON.parse(localStorage.getItem(demoHiddenKey));
+    if(Array.isArray(ids))return ids.filter(id=>typeof id==='string');
+  }catch{}
+  return [];
+}
+function applyVisibility(ids){
+  hiddenIds=new Set(ids);
+  data=allCards.filter(a=>!hiddenIds.has(a.id));
+  for(const id of hiddenIds)picks.delete(id);
+  $('hideCount').textContent=hiddenIds.size;
+  if($('hiddenPanel').open)showHidden();
+}
+function showHidden(){
+  const list=$('hiddenList'),q=$('hiddenQuery').value.trim().toLowerCase();
+  list.replaceChildren();
+  const cards=new Map(allCards.map(a=>[a.id,a]));
+  for(const id of hiddenIds){
+    const a=cards.get(id),title=a?.title || id;
+    const detail=a?taskSource(a)+' · '+projectText(a.project):tr('会话暂不可用');
+    if(![title,detail,id,a?.codexThread].join(' ').toLowerCase().includes(q))continue;
+    const row=el('div','hidden-item'),label=el('div');
+    label.append(el('strong','',title),el('small','',detail));
+    const restore=action(tr('恢复'),()=>setHidden(id,false),'');
+    restore.setAttribute('aria-label',tr('恢复「{0}」',title));
+    row.append(label,restore);
+    list.append(row);
+  }
+  if(!list.childElementCount)list.append(el('div','empty',q?tr('没有符合条件的记录'):tr('还没有隐藏的会话')));
+}
+hideDrop.onclick=()=>{
+  $('hiddenQuery').value='';
+  showHidden();
+  $('hiddenPanel').showModal();
+  $('hiddenQuery').focus();
+};
+$('hiddenQuery').oninput=showHidden;
+async function setHidden(id,hidden){
+  if(visibilityBusy)return;
+  visibilityBusy=true;
+  const title=lookup(id)?.title || id;
+  try{
+    if(demo){
+      const next=new Set(demoHidden());
+      if(hidden)next.add(id);else next.delete(id);
+      try{localStorage.setItem(demoHiddenKey,JSON.stringify([...next]))}
+      catch{toast(tr('浏览器无法保存隐藏设置'));return}
+      applyVisibility(next);
+    }else{
+      try{live.hidden=await api('visibility',{id,hidden})}catch{return}
+      applyVisibility(live.hidden);
+    }
+    group(true);
+    if(hidden){
+      hideDrop.classList.add('chomp');
+      setTimeout(()=>hideDrop.classList.remove('chomp'),650);
+      toast(tr('已隐藏「{0}」',title.length>48?title.slice(0,47)+'…':title));
+      $('toast').append(action(tr('撤销'),()=>setHidden(id,false),'undo'));
+    }else{
+      $('toast').hidden=true;
+      if($('hiddenPanel').open)$('hiddenQuery').focus();
+      else toast(tr('已恢复会话'));
+    }
+  }finally{visibilityBusy=false}
+}
+function stopDrag(){
+  moving=null;
+  hideDrop.classList.remove('hungry','mouth-open');
+  $('hideLabel').textContent=tr('已隐藏');
+  document.querySelectorAll('.drag,.drop').forEach(n=>n.classList.remove('drag','drop'));
+}
+function bindHide(box,a,top,canMove=false){
+  if(a.scope==='external' && live.external[a.id]?.snapshot)return;
+  const button=action('',e=>{e.stopPropagation();setHidden(a.id,true)},'icon hide-action');
+  button.title=tr('隐藏「{0}」',a.title);
+  button.setAttribute('aria-label',button.title);
+  button.append(icon('hide'));
+  top.append(button);
+  box.draggable=true;
+  box.ondragstart=e=>{
+    e.stopPropagation();
+    moving={item:a,canMove};
+    e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.setData('application/x-decilatch-card',a.id);
+    box.classList.add('drag');
+    hideDrop.classList.add('hungry');
+    $('hideLabel').textContent=tr('松开隐藏');
+  };
+  box.ondragend=stopDrag;
+}
+hideDrop.ondragover=e=>{
+  if(!moving)return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect='move';
+  hideDrop.classList.add('mouth-open');
+};
+hideDrop.ondragleave=()=>hideDrop.classList.remove('mouth-open');
+hideDrop.ondrop=e=>{
+  if(!moving)return;
+  e.preventDefault();
+  const {item}=moving;
+  stopDrag();
+  setHidden(item.id,true);
+};
 let order='updated', ascending=false;
 function renderTable(rows,groups,keep){
   const root=$('board'),scroll=keep?root.scrollTop:0,table=el('table');
@@ -1452,15 +1561,16 @@ function renderTable(rows,groups,keep){
   rows.sort((a,b)=>(ascending?1:-1)*collator.compare(read(a),read(b)));
   for(const a of rows){
     const row=body.insertRow(),name=row.insertCell(),key=column(a);
+    row.dataset.id=a.id;
+    bindHide(row,a,name);
     if(scope==='all'){
-      row.dataset.id=a.id;
       name.append(pickBox(a),relationButton(a));
       if(relationsOf(a.id).length)name.append(action(tr('查看分组'),()=>showFamily(relationsOf(a.id)[0].group.key)));
     }
     name.append(action(a.title,()=>viewSession(a),'subject'));
     if(a.agDesktop && !demo)name.append(action(tr('查看原文'),()=>openThread(a)));
     if(eligible(a)){
-      const children=childrenOf(a.id);
+      const children=childrenOf(a.id,true);
       name.append(action(children.length?tr('子任务')+' '+children.filter(t=>t.done).length+'/'+children.length:tr('＋ 子任务'),()=>openTasks(a.id)));
     }
     contactRows(name,a);
@@ -1581,12 +1691,12 @@ function render(keep=false){
       for(const item of list) stack.append(unified?overviewCard(item):scope==='tasks'?taskCard(item):card(item));
     }
     if(!list.length) stack.append(el('div','empty',rows.length?tr('暂无对话'):tr('没有符合条件的记录')));
-    section.ondragover=e=>{if(moving){e.preventDefault();section.classList.add('drop')}};
+    section.ondragover=e=>{if(moving?.canMove){e.preventDefault();section.classList.add('drop')}};
     section.ondragleave=e=>{if(!section.contains(e.relatedTarget))section.classList.remove('drop')};
     section.ondrop=e=>{
       e.preventDefault();
       section.classList.remove('drop');
-      if(moving && moving.state!==key) update(moving,{state:key});
+      if(moving?.canMove && moving.item.state!==key)update(moving.item,{state:key});
     };
     section.append(head,stack);
     $('board').append(section);
@@ -1618,9 +1728,9 @@ $('projectFilter').oninput=()=>{
 function group(keep=false){
   relationIndex();
   const counts=new Map();
-  for(const a of data){
+  for(const a of allCards){
     if(!counts.has(a.project))counts.set(a.project,0);
-    if(eligible(a))counts.set(a.project,counts.get(a.project)+1);
+    if(!hiddenIds.has(a.id) && eligible(a))counts.set(a.project,counts.get(a.project)+1);
   }
   const options=[...counts].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0],UI_LANG));
   if(!$('projectPanel').open){
@@ -1633,7 +1743,7 @@ function group(keep=false){
   tabs.replaceChildren();
   for(const key of ['all','codex','ag','main','external','tasks','exec','agent','observer','empty']){
     if(key==='all' || key==='exec')tabs.append(el('span','caption',key==='all'?tr('工作区'):tr('其他记录')));
-    const count=key==='tasks'?Object.values(live.tasks).filter(t=>inProject(lookup(t.parent))).length:
+    const count=key==='tasks'?Object.entries(live.tasks).filter(([id,t])=>!hiddenIds.has(id) && !hiddenIds.has(t.parent) && inProject(lookup(t.parent))).length:
       activeRows.filter(a=>inScope(a,key)).length;
     const b=tab(scopes[key],count,key===scope,()=>switchScope(key));
     b.dataset.scope=key;
@@ -1654,7 +1764,7 @@ function group(keep=false){
   $('newDispatch').hidden=scope!=='external' && scope!=='all';
   $('dispatchBar').hidden=scope!=='external';
   $('stars').hidden=scope==='external';
-  const pending=Object.values(live.external).filter(r=>inProject(r) && r.pending).length;
+  const pending=Object.values(live.external).filter(r=>!hiddenIds.has(r.id) && inProject(r) && r.pending).length;
   for(const id of ['newDispatch','importList','exportList']){
     $(id).title=canDispatch()?tr('操作项目')+' · '+currentProject:tr('请先选择具体项目');
   }
@@ -1676,10 +1786,10 @@ async function find(){
   search=q;matches=new Set(result);render();
 }
 async function refresh(initial=false){
-  if(polling || moving)return;
+  if(polling || moving || visibilityBusy)return;
   polling=true;
   try{
-    const before=live.tasks;
+    const before=live.tasks,visibility=hiddenIds;
     const next=await api('live',{project:currentProject},true);
     const archive=next.archiveSynced && next.archiveSynced!==archiveStamp?await api('cards',{},true):null;
     if(savingTask || before!==live.tasks){
@@ -1695,18 +1805,22 @@ async function refresh(initial=false){
       next.work={...live.work,...next.work};
       next.scenes={...live.scenes,...next.scenes};
     }
-    if(moving || (!archive && JSON.stringify(next)===JSON.stringify(live)))return;
+    if(moving || visibilityBusy || visibility!==hiddenIds || (!archive && JSON.stringify(next)===JSON.stringify(live)))return;
     const taskChange=JSON.stringify(next.tasks)!==JSON.stringify(live.tasks) || JSON.stringify(next.relations)!==JSON.stringify(live.relations);
-    const changed=!!archive || JSON.stringify(next.external)!==JSON.stringify(live.external) || JSON.stringify(next.native)!==JSON.stringify(live.native) || JSON.stringify(next.ag)!==JSON.stringify(live.ag);
+    const changed=!!archive || JSON.stringify(next.hidden)!==JSON.stringify(live.hidden) || JSON.stringify(next.external)!==JSON.stringify(live.external) || JSON.stringify(next.native)!==JSON.stringify(live.native) || JSON.stringify(next.ag)!==JSON.stringify(live.ag);
     const contactChange=JSON.stringify(next.contacts)!==JSON.stringify(live.contacts);
     live=next;
     if(archive)archiveReport(archive.stats);
-    if(changed)data=(archive?.cards ?? data.filter(a=>!automatic(a.scope))).concat(Object.values(live.native),Object.values(live.ag),externalCards());
+    if(changed){
+      allCards=(archive?.cards ?? allCards.filter(a=>!automatic(a.scope))).concat(Object.values(live.native),Object.values(live.ag),externalCards());
+      applyVisibility(demo?demoHidden():live.hidden);
+    }
     if(!initial){
       const focus=document.activeElement, id=focus.closest('.card')?.dataset.id;
       if(changed || taskChange || contactChange)group(true);else render(true);
-      if((taskChange || contactChange) && $('taskPanel').open)showTasks();
-      if(taskChange && $('organizer').open)drawOrganizer();
+      if((changed || taskChange || contactChange) && $('taskPanel').open)showTasks();
+      if((taskChange || changed) && $('organizer').open)drawOrganizer();
+      if(changed && palette.open)searchAll();
       if(id && focus.classList.length)document.querySelector('.card[data-id="'+CSS.escape(id)+'"] .'+focus.classList[0])?.focus({preventScroll:true});
     }
   }catch{
@@ -1732,9 +1846,10 @@ async function load(){
   if(demo)currentProject=Object.keys(projectKeys).find(k=>projectKeys[k]===currentProject) ?? currentProject;
   archiveReport(result.stats);
   currentProject??=demo?'':projectName;
-  data=result.cards.concat(Object.values(live.native),Object.values(live.ag),externalCards());script=result.script;
+  allCards=result.cards.concat(Object.values(live.native),Object.values(live.ag),externalCards());script=result.script;
+  applyVisibility(demo?demoHidden():live.hidden);
   await refresh(true);
-  if(currentProject && currentProject!==projectName && !data.some(a=>a.project===currentProject) && !live.warnings?.length)
+  if(currentProject && currentProject!==projectName && !allCards.some(a=>a.project===currentProject) && !live.warnings?.length)
     currentProject=projectName;
   group();
   if(search)await find();
@@ -1942,7 +2057,7 @@ function searchAll(){
       add(item.title,scopes[src]+(externalId(item)?' · '+externalId(item).slice(0,8):''),src,()=>viewSession(item));
     }
     for(const [id,t] of Object.entries(live.tasks)){
-      if(t.title && inProject(lookup(t.parent)) && (t.title+' '+id).toLowerCase().includes(q))add(t.title,tr('待办'),'tasks',()=>openTasks(t.parent));
+      if(t.title && !hiddenIds.has(t.parent) && inProject(lookup(t.parent)) && (t.title+' '+id).toLowerCase().includes(q))add(t.title,tr('待办'),'tasks',()=>openTasks(t.parent));
     }
     if(hits.length>40)choices.append(el('small','limit',tr('显示最近 40 条，请输入更完整的标题或 ID')));
   }
