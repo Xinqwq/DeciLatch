@@ -113,6 +113,8 @@ assert build_demo.source("docs/themes.css") == build_demo.source("themes.css")
 assert '<select id="lang"' in site and 'value="auto"' in site and site.count('data-palette="') == 6
 assert 'data-theme="linear"' in site and site.count('class="github"') == 2
 assert (build_demo.ROOT / "docs/github.svg").is_file()
+assert (build_demo.ROOT / "docs/openai.svg").is_file()
+assert f'class="mark knot"><b>{len(ids)}</b>' in site
 assert re.findall(r'data-time="([\d.]+)"', site) == ["10", "13.6", "16.4", "20", "26.4"] and "33 s" in site
 readme = build_demo.source("README.md")
 assert readme.count("<details open>") == 1 and readme.count("<details") == readme.count("</details>")

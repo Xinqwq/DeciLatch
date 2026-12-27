@@ -22,9 +22,13 @@ function collide(a, b) {
   }
 }
 
+function ground(p, bounds) {
+  return bounds.free ? bounds.floor - p.r : p.homeY;
+}
+
 function confine(p, bounds) {
   const left = bounds.left + p.r, right = bounds.right - p.r;
-  const bottom = bounds.height - p.r;
+  const bottom = ground(p, bounds);
   if (p.x < left || p.x > right) {
     p.vx = (p.x < left ? 1 : -1) * Math.abs(p.vx) * .72;
     p.x = Math.max(left, Math.min(right, p.x));
@@ -34,7 +38,7 @@ function confine(p, bounds) {
     p.vy = Math.abs(p.vy) * .72;
   } else if (p.y >= bottom) {
     p.y = bottom;
-    p.vy = p.vy > 64 ? -p.vy * .55 : Math.min(0, p.vy);
+    p.vy = bottom < bounds.height && p.vy > 64 ? -p.vy * .55 : Math.min(0, p.vy);
   }
 }
 
@@ -51,8 +55,10 @@ function advance(items, bounds, dt) {
       p.x += p.vx * step;
       p.y += p.vy * step;
     }
-    for (let a = 0; a < items.length; a++)
-      for (let b = a + 1; b < items.length; b++) collide(items[a], items[b]);
+    if (bounds.free) {
+      for (let a = 0; a < items.length; a++)
+        for (let b = a + 1; b < items.length; b++) collide(items[a], items[b]);
+    }
     for (const p of items) confine(p, bounds);
   }
 }
@@ -62,35 +68,46 @@ function launchIcons(stage) {
   const items = [...stage.querySelectorAll('.mark')].map((el, i) => ({
     el, vx:0, vy:0, delay:reduced.matches ? 0 : i * .165
   }));
-  let bounds, raf, previous, drag, released = false;
+  let bounds, raf, previous, drag, returning = false;
+  let lastScroll = Math.max(0, window.scrollY);
 
   function paint() {
     for (const p of items) {
       p.el.style.visibility = p.delay > 0 ? 'hidden' : '';
-      p.el.style.translate = (p.x - p.homeX) + 'px ' + (p.y - p.homeY) + 'px';
+      p.el.classList.toggle('passing', p.y + p.r > bounds.height);
+      const dx = p.x - p.homeX;
+      p.el.style.translate = dx + 'px ' + (p.y - p.homeY) + 'px';
+      p.el.style.transform = 'rotate(' + 28 * Math.sin(dx / (2 * p.r)) + 'deg)';
     }
+  }
+
+  function floorAt(y) {
+    // Below the preview keep falling just past the fold, out of the reading area.
+    if (y > Math.min(innerHeight * .28, bounds.height * .35))
+      return y + innerHeight - bounds.top + bounds.clearance;
+    return Math.min(bounds.height - bounds.width * .02, bounds.start + y);
   }
 
   function measure() {
     const box = stage.getBoundingClientRect();
-    const edge = Math.min(64, Math.max(0, box.left - 5));
     const old = bounds;
-    // The top of the tilted preview holds the icons until the first grab.
     const preview = stage.querySelector('.wide');
     const compact = preview.offsetWidth > box.width;
-    const ledge = preview.offsetTop + box.width * .031;
-    const floor = compact ? box.height : Math.min(box.height, Math.max(box.width * .51, innerHeight - 100));
-    const height = released ? floor : ledge;
-    // On short screens keep the landing area clear of the buttons on the left.
-    const left = floor < box.height ? preview.offsetLeft : -edge;
-    bounds = {left, right:box.width + edge, width:box.width, height, floor,
-      gravity:reduced.matches ? 0 : Math.max(950, box.width * 2.05)};
+    const edge = compact ? 0 : Math.min(64, Math.max(0, box.left - box.width * .025));
+    const start = compact ? box.height : Math.max(box.width * .51, innerHeight - 100);
+    const left = start < box.height ? preview.offsetLeft - box.width * .02 : -edge;
+    bounds = {left, right:box.width + edge, width:box.width, height:box.height, start,
+      top:box.top + window.scrollY, clearance:box.width * (compact ? .2 : .14),
+      free:old?.free, gravity:Math.max(950, box.width * 2.05)};
+    bounds.floor = floorAt(lastScroll);
     for (const p of items) {
       p.r = p.el.offsetWidth * .56;
       p.homeX = p.el.offsetLeft + p.el.offsetWidth / 2;
       p.homeY = p.el.offsetTop + p.el.offsetHeight / 2;
-      p.x = released && old ? p.x * box.width / old.width : p.homeX;
-      p.y = old ? p.y * height / old.height : height - (reduced.matches ? p.r : box.width * (compact ? .19 : .27));
+      p.x = bounds.free ? p.x * box.width / old.width : p.homeX;
+      if (bounds.free) p.y *= bounds.floor / old.floor;
+      else if (!old) p.y = p.homeY - (reduced.matches ? 0 : box.width * (compact ? .11 : .18));
+      else if (!raf || returning) p.y = p.homeY;
       confine(p, bounds);
     }
     stage.classList.add('playing');
@@ -100,12 +117,25 @@ function launchIcons(stage) {
   function tick(now) {
     const dt = Math.min(.05, Math.max(.001, (now - previous) / 1000));
     previous = now;
+    if (returning) {
+      const ease = 1 - Math.exp(-13 * dt);
+      returning = false;
+      for (const p of items) {
+        p.x += (p.homeX - p.x) * ease;
+        p.y += (p.homeY - p.y) * ease;
+        if (!reduced.matches && Math.hypot(p.x - p.homeX, p.y - p.homeY) > .5) returning = true;
+        else { p.x = p.homeX; p.y = p.homeY; }
+      }
+      paint();
+      raf = returning ? requestAnimationFrame(tick) : 0;
+      return;
+    }
     if (!reduced.matches) advance(items, bounds, dt);
     let moving = false;
     for (const p of items) {
       if (p.held) continue;
       if (reduced.matches) p.delay = p.vx = p.vy = 0;
-      else if (p.delay > 0 || Math.hypot(p.vx, p.vy) >= 7 || p.y + p.r < bounds.height - .5) moving = true;
+      else if (p.delay > 0 || Math.hypot(p.vx, p.vy) >= 7 || p.y < ground(p, bounds) - .5) moving = true;
       else p.vx = p.vy = 0;
     }
     paint();
@@ -118,8 +148,41 @@ function launchIcons(stage) {
     raf = requestAnimationFrame(tick);
   }
 
+  function scroll() {
+    const y = Math.max(0, window.scrollY);
+    const delta = y - lastScroll;
+    lastScroll = y;
+    if (drag || reduced.matches || !delta) return;
+    if (y <= 2 && bounds.free) {
+      bounds.free = false;
+      bounds.floor = floorAt(0);
+      returning = true;
+      for (const p of items) p.vx = p.vy = p.delay = 0;
+      wake();
+      return;
+    }
+    if (delta < 0 || y < 8 || (!bounds.free && y >= bounds.height)) return;
+    returning = false;
+    bounds.floor = floorAt(y);
+    for (const [i, p] of items.entries()) {
+      if (!bounds.free) {
+        // Launch the four tiles at different angles, then let gravity take over.
+        p.delay = 0;
+        p.vx = [-.26, .06, .53, -.18][i] * bounds.width;
+        p.vy = [-.36, -.13, .28, .07][i] * bounds.width;
+      }
+      // Keep the first drop visible even on a fast swipe. Later drops trail the scroll.
+      if (p.y < bounds.height - p.r)
+        p.y = Math.min(bounds.height - p.r, p.y + delta * .72);
+      p.y = Math.max(p.y, y - bounds.top + p.r);
+    }
+    bounds.free = true;
+    wake();
+  }
+
   measure();
   if (!reduced.matches) wake();
+  window.addEventListener('scroll', scroll, {passive:true});
   function resize() { measure(); wake(); }
   new ResizeObserver(resize).observe(stage);
   window.addEventListener('resize', resize);
@@ -130,11 +193,9 @@ function launchIcons(stage) {
     el.onpointerdown = e => {
       if (drag || !e.isPrimary || e.button !== 0) return;
       el.setPointerCapture(e.pointerId);
-      if (!released) {
-        released = true;
-        bounds.height = bounds.floor;
-        wake();
-      }
+      returning = false;
+      bounds.free = true;
+      wake();
       p.held = true;
       p.vx = p.vy = 0;
       drag = {p, id:e.pointerId, x:e.clientX, y:e.clientY, time:e.timeStamp};

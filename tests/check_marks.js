@@ -6,10 +6,11 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const code = fs.readFileSync(require.resolve('../docs/marks.js'), 'utf8');
 
-function scene(reduced = false) {
+function scene(reduced = false, positions = [50, 220, 370]) {
   let now = 0, frame;
-  const marks = [50, 220, 370].map(left => ({
-    offsetLeft:left, offsetTop:100, offsetWidth:60, offsetHeight:60, style:{},
+  const window = {scrollY:0, addEventListener(type, fn) { this[type] = fn; }};
+  const marks = positions.map(left => ({
+    offsetLeft:left, offsetTop:100, offsetWidth:60, offsetHeight:60, style:{}, classList:{toggle() {}},
     setPointerCapture() {}
   }));
   const stage = {
@@ -17,7 +18,7 @@ function scene(reduced = false) {
     getBoundingClientRect:() => ({left:0, top:0, width:520, height:420})
   };
   vm.runInNewContext(code, {
-    innerHeight:960, window:{addEventListener(){}}, document:{querySelector:() => stage}, matchMedia:() => ({matches:reduced, addEventListener(){}}),
+    innerHeight:960, window, document:{querySelector:() => stage}, matchMedia:() => ({matches:reduced, addEventListener(){}}),
     ResizeObserver:class { observe() {} }, performance:{now:() => now},
     requestAnimationFrame(fn) { frame = fn; return 1; }
   });
@@ -33,7 +34,8 @@ function scene(reduced = false) {
     return marks.map(m => Number.parseFloat(m.style.translate) + m.offsetLeft + 30);
   }
   const heights = () => marks.map(m => parseFloat(m.style.translate.split(' ')[1]) + m.offsetTop + 30);
-  return {send, step, heights, running:() => Boolean(frame), visible:() => marks.filter(m=>!m.style.visibility).length};
+  function scroll(y) { window.scrollY=y; window.scroll(); }
+  return {send, step, heights, scroll, running:() => Boolean(frame), visible:() => marks.filter(m=>!m.style.visibility).length};
 }
 
 for (const hz of [30, 60, 120]) {
@@ -53,7 +55,7 @@ for (const hz of [30, 60, 120]) {
   let landed = false, bounced = false;
   for (let i=0; i<4*hz; i++) {
     sim.step(1000/hz);
-    if (sim.heights()[0] > 375) landed = true;
+    if (sim.heights()[0] > 365) landed = true;
     if (landed && sim.heights()[0] < 352) bounced = true;
   }
   assert(bounced && !sim.running(), 'gravity, floor bounce and rest');
@@ -73,6 +75,37 @@ for (const hz of [30, 60, 120]) {
   assert(!sim.running() && resting[0]!==80);
 }
 
+// Scrolling alone releases all four tiles, even if the entrance has finished.
+for (const reduced of [false, true]) {
+  const sim = scene(reduced, [40,150,260,390]);
+  const settle = () => { for (let i=0;i<360 && sim.running();i++) sim.step(16); assert(!sim.running()); };
+  settle();
+  const home = sim.heights(), initial = sim.step(0);
+  for (let pass=0;pass<2;pass++) {
+    sim.scroll(100);
+    sim.step(16);
+    if (reduced) assert.deepEqual(sim.heights(),home);
+    else assert(sim.heights().every((v,i)=>v>home[i]));
+    settle();
+    if (!reduced) assert(sim.heights().every(y=>y>370 && y<380));
+    sim.scroll(420);
+    settle();
+    const afterHero = sim.heights();
+    sim.scroll(820);
+    settle();
+    if (reduced) assert.deepEqual(sim.heights(),home);
+    else assert(sim.heights().every((v,i)=>v>afterHero[i]+390 && v>820+960));
+    sim.scroll(0);
+    settle();
+    assert.deepEqual(sim.heights(),home);
+    assert.deepEqual(sim.step(0),initial);
+  }
+  sim.send('down',70,0);
+  sim.send('up',70,0);
+  settle();
+  assert(sim.heights().every(y=>y<420), 'drag after scrolling should use the original floor');
+}
+
 const flick = scene();
 flick.send('down',80,0);
 flick.send('up',130,22);
@@ -90,4 +123,4 @@ for (const [reduced,event,wait] of [[false,'up',110],[true,'up',4],[false,'cance
     assert(!sim.running() && sim.visible()===3);
   } else assert(sim.heights()[0] > previous[0]);
 }
-console.log('Kinetic icons OK: cascade, gravity, throw, transfer, wall bounce, rest, cancel and reduced motion');
+console.log('Kinetic icons OK: scroll, return, replay, cascade, gravity, throw, transfer, wall bounce, rest, cancel and reduced motion');

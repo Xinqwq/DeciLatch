@@ -1,4 +1,4 @@
-claude.svg, codex.svg, antigravity.svg
+claude.svg, codex.svg, openai.svg, antigravity.svg
 
 MIT License
 

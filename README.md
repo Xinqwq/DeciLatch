@@ -29,7 +29,7 @@ Review subtasks individually or in bulk from the parent task. The board saves th
 
 **[Open the live demo](https://xinqwq.github.io/DeciLatch/?lang=en#demo)** No installation or sign-in required. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the public examples or hover over a card to highlight related tasks. The read-only demo never connects to your local board.
 
-The site and live demo start in Carbon Violet, a black and purple theme. Your browser remembers which of the six themes you choose. Use the language dropdown to follow your system settings or pick Simplified Chinese, Japanese or English. The icons on the homepage drop in one at a time. Fling one and watch it bounce off the others and fall back down.
+The site and live demo start in Carbon Violet, a black and purple theme. Your browser remembers which of the six themes you choose. Use the language dropdown to follow your system settings or pick Simplified Chinese, Japanese or English. Scroll down to watch the icons fall past the preview, or fling one into the others. Scroll back to the top to reset them.
 
 <p align="center"><a href="docs/board-en.png?raw=1"><img src="docs/board-en.png" alt="DeciLatch demo with four status columns showing the Codex parent task, an Antigravity damage display check and a Claude Code save for reproducing the bug." width="100%"></a></p>
 <p align="center">Start with “Why did one swing deal damage twice?” on the left. Of the four subtasks, the save file is approved and the retest is still in review. <a href="docs/board-en.png?raw=1">View full-size screenshot</a></p>
@@ -387,7 +387,7 @@ The [Non-Commercial Source-Available License](LICENSE) (draft v1.0) governs this
 
 **[オンラインデモを開く](https://xinqwq.github.io/DeciLatch/?lang=ja#demo)**　インストールもログインも不要です。<kbd>Ctrl</kbd> + <kbd>K</kbd> で公開サンプルを検索できます。カードにポインターを合わせると関連タスクが強調されます。デモは読み取り専用で、手元のボードには接続しません。
 
-公式サイトとオンラインデモの初期テーマは「炭黒と藤色」です。6 種類から選べ、設定はブラウザーに保存されます。言語はプルダウンでシステム設定・簡体字中国語・日本語・英語から選べます。トップページに順に落ちてくるアイコンをつかんで投げると、ほかのアイコンにぶつかりながら落ちていきます。
+公式サイトとオンラインデモの初期テーマは「炭黒と藤色」です。6 種類から選べ、設定はブラウザーに保存されます。言語はプルダウンでシステム設定・簡体字中国語・日本語・英語から選べます。下へスクロールするとアイコンがプレビューを通り過ぎて落ちていきます。つかんで投げるとほかのアイコンにぶつかって跳ね返り、ページの先頭に戻ると元の位置に戻ります。
 
 <p align="center"><a href="docs/board-ja.png?raw=1"><img src="docs/board-ja.png" alt="DeciLatch のデモ画面。Codex の親タスク、Antigravity によるダメージ表示の調査、Claude Code の再現用セーブが 4 列に並ぶ。" width="100%"></a></p>
 <p align="center">左の「一振りでなんで2回もダメージが入るの？」には 4 件のサブタスクがあります。再現用セーブは承認済みで、再テストの結果はレビュー待ちです。 <a href="docs/board-ja.png?raw=1">画面を拡大</a></p>
@@ -773,7 +773,7 @@ python -B tests/check_live.py
 
 **[打开在线演示](https://xinqwq.github.io/DeciLatch/?lang=zh#demo)**　无需安装或登录。按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜索公开示例，悬停卡片可高亮相关任务。演示只读，不连接你的本机看板。
 
-官网和在线演示默认使用黑紫色的「纯炭星紫」。六套主题任选，浏览器会记住选择。语言下拉菜单可选跟随系统、简体中文、日语或英语。首页图标会依次落下，试试抓住一个甩出去，看它撞上其他图标再落下。
+官网和在线演示默认使用黑紫色的「纯炭星紫」。六套主题任选，浏览器会记住选择。语言下拉菜单可选跟随系统、简体中文、日语或英语。往下滑，图标会自动从预览上沿掉下来，继续滑就能看它们落出屏幕。也可以抓起一个甩向其他图标。回到页顶，图标会复位。
 
 <p align="center"><a href="docs/board-zh.png?raw=1"><img src="docs/board-zh.png" alt="DeciLatch 四列看板，Codex 父任务已验收 1 个子任务，Antigravity 在核对伤害飘字，Claude Code 留下了复现存档。" width="100%"></a></p>
 <p align="center">从左边的「一剑怎么扣了两次血」看起。4 个子任务里，复现存档已验收，复测结果还在等确认。 <a href="docs/board-zh.png?raw=1">放大看板截图</a></p>
