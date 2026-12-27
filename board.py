@@ -1,4 +1,4 @@
-"""Local-only Kanban for the read-only Claude Code importer."""
+"""Local-only Kanban for archived and live sessions."""
 import json
 import os
 import sqlite3
@@ -14,8 +14,10 @@ from urllib.request import urlopen
 from uuid import uuid4
 
 import ag_history
+import autogroup
 import board_undo
 import handoff
+import purge
 from migrate import migrate
 from archive import CONFIG, DATA, DB, DEMO, ROOT, PROJECT_NAME, connect, sync, project_name
 from live import imported, native_cards, snapshot, thread_url
@@ -36,6 +38,7 @@ ag_ready = threading.Condition()
 ag_target = None
 stopping = False
 archive_warning = False
+group_warning = False
 LANGUAGE = DATA / "ui-language.txt"
 
 
@@ -47,18 +50,34 @@ def system_language():
     return ""
 
 
+def sync_groups():
+    global group_warning
+    try:
+        with closing(connect()) as db:
+            items = {a["id"]: a for a in cards(db) if a["scope"] in ("main", "agent")}
+            for source in (lambda: native_cards(db, imported(db)), lambda: ag_history.cards(db)):
+                try:
+                    items.update(source())
+                except (OSError, sqlite3.Error):
+                    # /live reports unavailable providers. Keep grouping the others.
+                    continue
+            autogroup.refresh(db, items, set(hidden_sessions(db)))
+        group_warning = False
+    except (OSError, sqlite3.Error, ValueError, TypeError, AttributeError, KeyError):
+        group_warning = True
+
+
 def watch_claude():
-    """Read local transcripts only. Manual sync also refreshes supplemental history."""
+    """Refresh local transcripts and groups without an open browser."""
     global archive_warning
     while not stopping:
-        if sync_lock.acquire(False):
+        with sync_lock:
             try:
                 sync(automatic=True)
                 archive_warning = False
             except (OSError, sqlite3.Error, ValueError, TypeError, AttributeError, KeyError):
                 archive_warning = True
-            finally:
-                sync_lock.release()
+            sync_groups()
         time.sleep(30)
 
 
@@ -142,10 +161,17 @@ def task_links(db, scenes=None):
     return links
 
 
+def group_state(db):
+    links = []
+    if board_undo.exists(db, "relations"):
+        links = [list(row) for row in db.execute("SELECT kind,owner,member FROM relations ORDER BY rowid")]
+    auto = {i: g for i, (g, _) in autogroup.entries(db).items() if g}
+    links.extend(["group", group, sid] for sid, group in auto.items())
+    return {"relations": links, "autoGroups": auto}
+
+
 def relations(db):
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='relations'").fetchone():
-        return []
-    return [list(row) for row in db.execute("SELECT kind,owner,member FROM relations ORDER BY rowid")]
+    return group_state(db)["relations"]
 
 
 def hidden_sessions(db):
@@ -243,8 +269,8 @@ def relate(db, data):
     members = list(dict.fromkeys(ids))
     if kind != "group" and owner in members:
         raise ValueError
-    with board_undo.record(db, ("unlink-" if remove else "link-")+kind,
-                           "subtasks" if kind == "task" else "relations"):
+    tables = {"task": ("subtasks",), "group": ("relations", "auto_groups"), "related": ("relations",)}[kind]
+    with board_undo.record(db, ("unlink-" if remove else "link-")+kind, *tables):
         tasks = task_links(db)
         if not remove:
             validate_sessions(db, set(members) | (set() if kind == "group" else {owner}))
@@ -264,12 +290,14 @@ def relate(db, data):
             db.execute("""CREATE TABLE IF NOT EXISTS relations(
                           kind TEXT NOT NULL, owner TEXT NOT NULL, member TEXT NOT NULL,
                           PRIMARY KEY(kind,owner,member))""")
+            if kind == "group":
+                autogroup.manual(db, members, owner, remove)
             sql = ("DELETE FROM relations WHERE kind=? AND owner=? AND member=?" if remove else
                    "INSERT OR IGNORE INTO relations VALUES(?,?,?)")
             # A reference is symmetric. Store it once regardless of selection order.
             db.executemany(sql, ((kind, *sorted((owner, i))) if kind == "related" else (kind, owner, i)
                                  for i in members))
-        return {"tasks": task_links(db), "relations": relations(db)}
+        return {"tasks": task_links(db), **group_state(db)}
 
 
 def change_task(db, data):
@@ -411,11 +439,19 @@ def api(route, data):
             import tray
             tray.set_language(system_language() if pref == "auto" else pref)
         return {"ok": True}
+    if route in ("/purge-preview", "/purge"):
+        if not sync_lock.acquire(False):
+            return {"error": "正在同步，请稍后刷新。"}
+        try:
+            return purge.handle(data, confirm=route == "/purge")
+        finally:
+            sync_lock.release()
     if route == "/sync":
         if not sync_lock.acquire(False):
             return {"error": "正在同步，请稍后刷新。"}
         try:
             changed, stats = sync()
+            sync_groups()
             return {"changed": changed, "stats": stats}
         finally:
             sync_lock.release()
@@ -450,10 +486,12 @@ def api(route, data):
             result["archiveSynced"] = db.execute("SELECT json_extract(value,'$.synced') FROM info WHERE name='stats'").fetchone()[0]
             if archive_warning:
                 result["warnings"].append("Claude Code 记录同步失败，正在重试")
+            if group_warning:
+                result["warnings"].append("自动分组暂未完成，稍后重试")
             # The archive timestamp does not change when another window edits or undoes a card.
             result["editStamp"] = str(hash(tuple(db.execute("SELECT id,data FROM edits ORDER BY id"))))
             result["tasks"] = task_links(db, result["scenes"])
-            result["relations"] = relations(db)
+            result.update(group_state(db))
             result["hidden"] = hidden_sessions(db)
             try:
                 result["ag"] = ag_history.cards(db)

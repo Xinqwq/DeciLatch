@@ -60,6 +60,8 @@ swatches = re.findall(r'\.swatch\{([^}]+)\}', css)
 assert swatches and 'width:var(--diameter);height:var(--diameter)' in swatches[0]
 assert all('height:' not in rule and 'width:' not in rule for rule in swatches[1:])
 assert {"organizer", "allView", "relationKind", "pickMatches", "saveRelations"} <= set(ids)
+purge_panel = html.split('<dialog id="purgePanel"', 1)[1].split('</dialog>', 1)[0]
+assert 'class="close" type="button" autofocus' in purge_panel and 'id="purgeConfirm"' in purge_panel
 assert set(re.findall(r"([a-z]+):tr\(", re.search(r"const relationLabels=\{([^}]+)", js)[1])) == {
     "task", "group", "related"
 }
@@ -141,5 +143,60 @@ assert.equal(lit("k"),"jkl");
 assert.equal(lit("b"),"abpx");
 indexContacts(sessions,[]);
 assert.equal(lit("j"),"j");
+''')
+    group_ui = (js[js.index("const relationLabels="):js.index("const allStates=")] +
+                js[js.index("function relationIndex("):js.index("const boardRoot=")] +
+                js[js.index("function filterGroups("):js.index("function relResults(")])
+    subprocess.run([node, "-"], check=True, text=True, encoding="utf8", input=r'''
+const assert=require("node:assert/strict"), tr=s=>s;
+''' + group_ui + r'''
+const data=["a","x","b","y","z"].map(id=>({id})), lookup=id=>data.find(a=>a.id===id);
+const hiddenIds=new Set(), eligible=()=>true, childrenOf=()=>[];
+const live={tasks:{},relations:[["group","Books","a"],["group","Books","b"],
+  ["group",pendingGroup,"x"],["group",pendingGroup,"z"]],autoGroups:{a:"Books",x:pendingGroup,z:pendingGroup}};
+relationIndex();
+assert.equal(collections[0].title,pendingGroup);
+assert.deepEqual([...relatedIds("x")],["x"]);
+assert.deepEqual([...relatedIds("a")],["a","b"]);
+assert.equal(orderedSessions(data).map(card=>card.id).join(""),"abxyz");
+const buttons=collections.map(g=>({textContent:g.title})), kind={value:"group"}, savingTask=false;
+const fields={groupName:{value:"ook"},existingGroups:{children:buttons},saveRelations:{}}, $=id=>fields[id];
+filterGroups();
+assert.deepEqual(buttons.map(b=>b.hidden),[true,false]);
+let selection;
+for(const [id,name,disabled] of [
+  ["x","New",false],["a","New",false],["b","New",true],["b","Books",false],["x","  ",true]
+]){
+  selection=[id];fields.groupName.value=name;readyToSave();
+  assert.equal(fields.saveRelations.disabled,disabled);
+}
+''')
+    purge_ui = js[js.index("function canPurge("):js.index("$('switchProject').onclick=")]
+    subprocess.run([node, "-"], check=True, text=True, encoding="utf8", input=r'''
+const assert=require("node:assert/strict"), tr=s=>s, UI_LANG="en", dirty=()=>false;
+const fields={}, $=id=>fields[id]??={}, action=()=>({setAttribute(){}}), calls=[];
+const cancel={focus(){this.focused=true}}, panel=$("purgePanel"), submit=$("purgeConfirm");
+Object.assign(panel,{showModal(){this.open=true},close(){this.open=false;this.onclose()},querySelector:()=>cancel});
+Object.assign($("drawer"),{open:true,close(){this.open=false},querySelector:()=>({append(){}})});
+let demo=false, selected={id:"one",scope:"main",label:"仅输入"}, reloads=0;
+const clearDrawer=()=>{},location={reload(){reloads++}};
+async function api(name,body){
+  calls.push([name,body]);
+  return name==="purge-preview"?{file:"",title:"Sample",count:1,token:"token"}:{ok:true};
+}
+''' + purge_ui + r'''
+(async()=>{
+  assert.ok(canPurge(selected) && canPurge({scope:"empty"}));
+  for(const card of [{scope:"agent"}, {scope:"main",label:"有原回复"}, {...selected,codexThread:"bound"}])
+    assert.ok(!canPurge(card));
+  demo=true;await previewPurge();assert.equal(calls.length,0);demo=false;
+  await previewPurge();
+  assert.ok(cancel.focused && $("purgeFile").hidden);
+  panel.close();assert.deepEqual(calls,[["purge-preview",{id:"one"}]]);
+  await previewPurge();
+  await Promise.all([submit.onclick({}),submit.onclick({})]);
+  assert.deepEqual(calls.slice(2),[["purge",{id:"one",token:"token"}]]);
+  assert.equal(reloads,1);
+})().catch(e=>{console.error(e);process.exitCode=1});
 ''')
 print("OK: live files, static allowlist, six themes, project switching, unified lanes and DOM bindings")

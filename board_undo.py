@@ -6,7 +6,7 @@ from contextlib import contextmanager
 
 # Each key names the first column(s) of the corresponding table.
 KEYS = {"hidden_sessions": "id", "edits": "id", "subtasks": "id",
-        "dispatch": "id", "relations": "kind,owner,member"}
+        "dispatch": "id", "relations": "kind,owner,member", "auto_groups": "id"}
 receipt = threading.local()
 CONFLICT = "这项内容后来有改动，请先撤回相关的新操作。"
 
@@ -45,7 +45,27 @@ def record(db, kind, *tables):
                     changes.append((table, key, old.get(key), new.get(key)))
         if changes:
             sample = next((key[-1] for table, key, old, new in changes if new is not None), changes[0][1][-1])
-            append(db, kind, changes, 1 if kind == "bind" else len(changes), sample)
+            count = len({key[-1] for _, key, _, _ in changes}) if kind in ("link-group", "unlink-group") else len(changes)
+            append(db, kind, changes, 1 if kind == "bind" else count, sample)
+
+
+def forget(db, sid):
+    """Drop only the deleted card's changes, preserving undo for the rest of a batch."""
+    if not exists(db, "board_history"):
+        return
+    db.execute("DELETE FROM board_history WHERE sample=? AND changes IS NULL", (sid,))
+    for row, kind, payload in db.execute(
+            "SELECT id,kind,changes FROM board_history WHERE kind!='export' AND instr(changes,?)", (sid,)).fetchall():
+        changes = json.loads(payload)
+        keep = [c for c in changes if not any(sid in key for _, key in affected([c]))]
+        if not keep:
+            db.execute("DELETE FROM board_history WHERE id=?", (row,))
+        elif len(keep) != len(changes):
+            if kind == "bind":
+                raise ValueError
+            count = len({c[1][-1] for c in keep}) if kind in ("link-group", "unlink-group") else len(keep)
+            db.execute("UPDATE board_history SET count=?,sample=?,changes=? WHERE id=?",
+                       (count, keep[0][1][-1], json.dumps(keep, ensure_ascii=False), row))
 
 
 def recent(db):

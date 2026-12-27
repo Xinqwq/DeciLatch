@@ -55,6 +55,8 @@
 !/tests/check_contacts.py
 !/tests/check_demo.py
 !/archive.py
+!/autogroup.py
+!/purge.py
 !/ag_history.py
 !/board.py
 !/board_undo.py

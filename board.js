@@ -750,6 +750,17 @@ $('runExchange').onclick=async()=>{
 };
 
 const relationLabels={task:tr('子任务'),group:tr('同组'),related:tr('关联')};
+const pendingGroup='待确认 · 内容不足';
+function groupTitle(name){
+  return name===pendingGroup?tr('待确认 · 内容不足'):name;
+}
+function hasSuggestion(id){
+  return live.autoGroups?.[id] || relationsOf(id).some(link=>link.group.waiting);
+}
+function groupLabel(id,name){
+  if(live.autoGroups?.[id]!==name)return relationLabels.group;
+  return name===pendingGroup?tr('待确认'):tr('自动分组');
+}
 const picks=new Set(),fullGroups=new Set();
 const bySession=new Map();
 let collections=[], candidates=[], managing='';
@@ -851,7 +862,8 @@ function relationIndex(){
       const lead=named||pair?null:lookup(owner);
       const title=named?owner:pair?relationLabels[kind]+' · '+[owner,member].map(id=>lookup(id)?.title || tr('暂不可用')).join(' ↔ '):
         lead?.label==='场景总控'?tr('场景总控')+' · '+lead.title:lead?.title || tr('暂不可用的主会话');
-      group={key,kind,title,lead,items:[],priority:named?0:pair?2:1};
+      const waiting=named && owner===pendingGroup;
+      group={key,kind,title,lead,waiting,items:[],priority:waiting?-1:named?0:pair?2:1};
       families.set(key,group);
     }
     const link={kind,owner,member,group};
@@ -919,7 +931,8 @@ function orderedSessions(rows){
     const ids=new Set([first.id]),links=new Set();
     for(const id of ids){
       for(const {group:g} of relationsOf(id)){
-        if(links.has(g))continue;
+        // A shared review queue doesn't make these sessions related.
+        if(g.waiting || links.has(g))continue;
         links.add(g);
         if(g.lead && visible.has(g.lead.id))ids.add(g.lead.id);
         for(const member of g.items)if(visible.has(member.id))ids.add(member.id);
@@ -949,7 +962,7 @@ function relatedIds(id){
     for(const child of childrenOf(member))ids.add(child.id);
   }
   for(const {kind,group} of relationsOf(id)){
-    if(kind!=='task')for(const item of group.items)ids.add(item.id);
+    if(kind!=='task' && !group.waiting)for(const item of group.items)ids.add(item.id);
   }
   for(const {peer} of contactsOf(id))ids.add(peer.id);
   return ids;
@@ -1044,7 +1057,8 @@ function relationNotes(box,a){
   for(const {kind,group:g,owner,member} of links){
     if(kind==='group'){
       const info=tr('{0} 张',g.items.length)+(g.projects.size>1?' · '+tr('跨 {0} 个项目',g.projects.size):'');
-      note(g.key,tr('同组'),g.title,info,()=>showFamily(g.key));
+      const waiting=g.waiting && live.autoGroups?.[a.id]===owner;
+      note(g.key,groupLabel(a.id,owner),waiting?tr('内容不足'):groupTitle(owner),info,()=>showFamily(g.key));
     }else if(kind==='related'){
       const peer=lookup(a.id===owner?member:owner);
       if(peer)note(g.key,tr('↔ 关联'),peer.title,inProject(peer)?lanes[unifiedLane(peer)]:projectText(peer.project),()=>showFamily(g.key));
@@ -1157,7 +1171,7 @@ function overviewCard(a,kind){
     project.title=projectText(a.project);item.append(project);
   }
   const onBoard=scope==='all' && $('allView').value==='flat';
-  if(onBoard || (scope==='all' && task))relationNotes(item,a);
+  if(onBoard || (scope==='all' && (task || live.autoGroups?.[a.id])))relationNotes(item,a);
   item.append(subject);
   if(r)dispatchInfo(item,r);
   contactRows(item,a);
@@ -1208,11 +1222,12 @@ function renderOverview(rows,keep){
   const body=document.createDocumentFragment();
   const offsets=new Map();
   if(keep)for(const grid of root.querySelectorAll('[data-family]'))offsets.set(grid.dataset.family,grid.scrollTop);
-  const visible=new Set(rows.map(a=>a.id)),placed=new Set();
+  const visible=new Map(rows.map((a,i)=>[a.id,i])),placed=new Set();
   if(scope==='all' && $('allView').value==='groups')for(const g of collections){
     const {lead,items}=g;
     const matchesRoot=lead && visible.has(lead.id);
     const entries=items.filter(x=>visible.has(x.id) || (matchesRoot && search && !showStars && lookup(x.id) && inProject(lookup(x.id))));
+    if(g.waiting)entries.sort((a,b)=>visible.get(a.id)-visible.get(b.id));
     if(!entries.length && !matchesRoot)continue;
     const outside=items.filter(x=>lookup(x.id) && !inProject(lookup(x.id)));
     const full=fullGroups.has(g.key);
@@ -1221,8 +1236,8 @@ function renderOverview(rows,keep){
     const section=el('details','family'),summary=el('summary');
     const sign=el('span','family-icon');sign.append(icon(lead?.label==='场景总控'?'shield':lead?'tasks':g.kind==='group'?'folder':'chat'));
     const heading=el('div','family-title');
-    heading.title=g.title;
-    heading.append(el('strong','',g.title));
+    heading.title=g.kind==='group'?groupTitle(g.title):g.title;
+    heading.append(el('strong','',heading.title));
     const metrics=[];
     if(lead)metrics.push(sourceName(lead)+(inProject(lead)?'':' · '+lead.project));
     const total=items.length;
@@ -1319,10 +1334,11 @@ function organize(id='',name=''){
   $('crossOption').hidden=!currentProject;
   $('crossProject').checked=!currentProject || selection.some(i=>!inProject(lookup(i)));
   $('groupName').value=name;
-  selectSegment(kind,id?'task':'group');
+  const suggested=selection.some(hasSuggestion);
+  selectSegment(kind,id && !suggested?'task':'group');
   $('organizer').showModal();
   drawOrganizer();
-  $('relQuery').focus();
+  $(suggested && !name?'groupName':'relQuery').focus();
 }
 $('organize').onclick=()=>organize();
 kind.onchange=drawOrganizer;
@@ -1334,11 +1350,14 @@ function drawOrganizer(){
   $('relationHint').textContent={
     task:tr('第一条是主任务，其他会话作为子任务，由主任务统一验收。'),
     related:tr('第一条与其他会话分别建立双向关联，用于协作或互相参考。'),
-    group:tr('用组名把会话放在一起。一个会话可以加入多个组。')
+    group:selection.some(id=>live.autoGroups?.[id])?
+      tr('保存后，所选组会替换自动分组。以后只由你调整，已有的手动分组会保留。'):
+      tr('用组名把会话放在一起。一个会话可以加入多个组。')
   }[kind.value];
-  $('existingGroups').replaceChildren(...collections.filter(g=>g.kind==='group').map(g=>action(g.title,()=>{
+  $('existingGroups').replaceChildren(...collections.filter(g=>g.kind==='group').map(g=>action(groupTitle(g.title),()=>{
     $('groupName').value=g.title;readyToSave();
   })));
+  filterGroups();
   const picked=$('pickedSessions');
   picked.replaceChildren();
   for(const id of selection){
@@ -1359,10 +1378,10 @@ function drawOrganizer(){
   if(lookup(base) && relationsOf(base).length){
     current.append(el('strong','',lookup(base).title+' · '+tr('已有关联')));
     for(const {kind:k,owner,member,group:family} of relationsOf(base)){
-      const label=k==='group'?tr('同组'):k==='related'?relationLabels[k]:base===member?tr('主任务'):relationLabels[k];
+      const label=k==='group'?groupLabel(base,owner):k==='related'?relationLabels[k]:base===member?tr('主任务'):relationLabels[k];
       const other=base===member?owner:member;
       const row=el('div','row');
-      const target=action(k==='group'?owner:lookup(other)?.title || tr('会话暂不可用'),()=>showFamily(family.key),'chosen-title original');
+      const target=action(k==='group'?groupTitle(owner):lookup(other)?.title || tr('会话暂不可用'),()=>showFamily(family.key),'chosen-title original');
       target.title=tr('定位到分组')+' · '+target.textContent;
       row.append(el('span','project',label),target,
         action(tr('解除'),()=>saveRelations({kind:k,owner,ids:[member],remove:true}),'original remove'));
@@ -1371,11 +1390,17 @@ function drawOrganizer(){
   }
   relResults();
 }
+function filterGroups(){
+  const q=groupTitle($('groupName').value.trim()).toLowerCase();
+  for(const b of $('existingGroups').children)b.hidden=!b.textContent.toLowerCase().includes(q);
+}
 function readyToSave(){
   const name=$('groupName').value.trim(),named=kind.value==='group';
   const existing=named && collections.some(g=>g.kind==='group' && g.title===name);
-  $('saveRelations').textContent=(named?existing?tr('加入分组'):tr('创建分组'):tr('保存关系'))+' · '+selection.length;
-  $('saveRelations').disabled=savingTask || selection.length<(existing?1:2) || (named && !name);
+  const suggested=named && selection.some(hasSuggestion);
+  const label=existing?(suggested?tr('确认分组'):tr('加入分组')):named?tr('创建分组'):tr('保存关系');
+  $('saveRelations').textContent=label+' · '+selection.length;
+  $('saveRelations').disabled=savingTask || selection.length<(existing || suggested?1:2) || (named && !name);
 }
 function relResults(){
   const q=$('relQuery').value.trim().toLowerCase();
@@ -1411,7 +1436,7 @@ function relResults(){
   node.scrollTop=scroll;
   readyToSave();
 }
-$('groupName').oninput=readyToSave;
+$('groupName').oninput=()=>{filterGroups();readyToSave()};
 $('crossProject').onchange=$('relQuery').oninput=()=>{$('relResults').scrollTop=0;relResults()};
 $('pickMatches').onclick=()=>{
   selection=[...new Set([...selection,...candidates.map(c=>c.id)])];drawOrganizer();
@@ -1985,7 +2010,7 @@ async function refresh(initial=false){
     const reload=(next.archiveSynced && next.archiveSynced!==archiveStamp) || (!initial && next.editStamp!==live.editStamp);
     const archive=reload?await api('cards',{},true):null;
     if(savingTask || before!==live.tasks){
-      next.tasks=live.tasks;next.relations=live.relations;
+      next.tasks=live.tasks;next.relations=live.relations;next.autoGroups=live.autoGroups;
     }
     next.relations ??= [];next.external ??= {};next.contacts ??= [];
     if(next.ag===null)next.ag=live.ag;
@@ -1998,7 +2023,8 @@ async function refresh(initial=false){
       next.scenes={...live.scenes,...next.scenes};
     }
     if(moving || visibilityBusy || (!initial && undoing) || visibility!==hiddenIds || (!archive && JSON.stringify(next)===JSON.stringify(live)))return;
-    const taskChange=JSON.stringify(next.tasks)!==JSON.stringify(live.tasks) || JSON.stringify(next.relations)!==JSON.stringify(live.relations);
+    const taskChange=JSON.stringify(next.tasks)!==JSON.stringify(live.tasks) || JSON.stringify(next.relations)!==JSON.stringify(live.relations)
+      || JSON.stringify(next.autoGroups)!==JSON.stringify(live.autoGroups);
     const changed=!!archive || JSON.stringify(next.hidden)!==JSON.stringify(live.hidden) || JSON.stringify(next.external)!==JSON.stringify(live.external) || JSON.stringify(next.native)!==JSON.stringify(live.native) || JSON.stringify(next.ag)!==JSON.stringify(live.ag);
     const contactChange=JSON.stringify(next.contacts)!==JSON.stringify(live.contacts);
     live=next;
@@ -2096,6 +2122,7 @@ async function openThread(item){
   if($('drawer').open && !canLeave())return;
   selected=item;
   const ag=item.scope==='ag';
+  if(!demo)purgeLink.hidden=!canPurge(item);
   $('fav').hidden=$('saveText').hidden=$('links').hidden=demo;
   $('editor').hidden=$('state').hidden=$('handoff').hidden=$('extras').hidden=ag || demo;
   $('copyId').hidden=!ag || demo;
@@ -2148,6 +2175,61 @@ async function copyId(item){
 $('copyId').onclick=()=>copyId(selected);
 $('openAg').onclick=()=>viewSession(selected);
 $('manager').onclick=()=>viewSession(data.find(a=>a.scope==='ag' && a.label==='场景总控'));
+function canPurge(item){
+  return !demo && !!item && !item.codexThread &&
+    (item.scope==='empty' || (item.scope==='main' && item.label==='仅输入'));
+}
+const purgeLink=action(tr('删除本机记录…'),previewPurge,'original danger-link');
+purgeLink.setAttribute('aria-haspopup','dialog');
+purgeLink.setAttribute('aria-controls','purgePanel');
+purgeLink.hidden=true;
+$('drawer').querySelector('.details').append(purgeLink);
+async function previewPurge(){
+  const item=selected,drawer=$('drawer'),panel=$('purgePanel');
+  if(!drawer.open || panel.open || purgeLink.disabled || !canPurge(item))return;
+  if(dirty())return toast(tr('请先保存标题和备注'));
+  purgeLink.disabled=true;
+  let preview;
+  try{preview=await api('purge-preview',{id:item.id})}
+  catch{return}
+  finally{purgeLink.disabled=false}
+  if(!drawer.open || selected!==item || !canPurge(item) || dirty())return;
+  const {token,file,count,title}=preview;
+  if(!token || typeof file!=='string' || !Number.isInteger(count) || count<0)return toast(tr('请求失败'));
+  const cancel=panel.querySelector('.close'),submit=$('purgeConfirm');
+  $('purgeHeading').textContent=file?tr('永久删除这条会话？'):tr('从看板永久移除这条记录？');
+  $('purgeTitle').textContent=title || item.title;
+  $('purgeCount').textContent=tr('消息数 · {0}',count.toLocaleString(UI_LANG));
+  $('purgeFile').hidden=!file;
+  $('purgeFile').textContent=file.split(/[\\/]/).pop();
+  $('purgeImpact').textContent=file?tr('仅删除上面这份本机 Claude Code 日志和对应的看板记录。'):
+    tr('没有可删除的独立日志。仅从看板移除这条记录，并阻止再次导入。');
+  submit.textContent=file?tr('永久删除'):tr('永久移除');
+  cancel.disabled=submit.disabled=false;
+  panel.onclose=()=>{
+    if(panel.open)return;
+    submit.onclick=null;
+    for(const key of ['purgeTitle','purgeFile','purgeCount'])$(key).textContent='';
+  };
+  submit.onclick=async e=>{
+    if(e.detail>1 || submit.disabled || !panel.open || !drawer.open || selected!==item || !canPurge(item))return;
+    cancel.disabled=submit.disabled=true;
+    submit.textContent=tr('正在处理…');
+    try{
+      const result=await api('purge',{id:item.id,token});
+      if(!result.ok)throw new Error(tr('请求失败'));
+    }catch(error){
+      panel.close();
+      toast(error instanceof TypeError?tr('无法连接本机服务，请双击「打开看板.cmd」'):error.message);
+      return;
+    }
+    panel.close();drawer.close();clearDrawer();
+    // Discard the transcript, relation index, undo list and any outstanding reads together.
+    location.reload();
+  };
+  panel.showModal();
+  cancel.focus();
+}
 $('switchProject').onclick=()=>{
   $('projectFilter').value='';$('projectFilter').oninput();
   $('projectPanel').showModal();$('projectFilter').focus();
@@ -2183,15 +2265,23 @@ $('about').onclick=()=>{
   $('explain').showModal();
 };
 for(const dialog of document.querySelectorAll('dialog')){
-  const close=()=>{if(dialog.id!=='drawer'||canLeave())dialog.close()};
-  dialog.querySelector('.close').onclick=close;
+  const button=dialog.querySelector('.close');
+  const close=()=>{if(!button.disabled && (dialog.id!=='drawer'||canLeave()))dialog.close()};
+  button.onclick=close;
   dialog.oncancel=e=>{e.preventDefault();close()};
   dialog.onclick=e=>{
     const b=dialog.getBoundingClientRect();
     if(e.target===dialog && (e.clientX<b.left || e.clientX>b.right || e.clientY<b.top || e.clientY>b.bottom))close();
   };
 }
-$('drawer').onclose=()=>{selected=undefined;messages=[];found=[];$('thread').replaceChildren()};
+function clearDrawer(){
+  if($('drawer').open)return;
+  clearTimeout(innerTimer);
+  selected=undefined;messages=[];found=[];
+  for(const id of ['thread','sources','subject','status','crumb','note'])$(id).replaceChildren();
+  for(const id of ['rename','notes','manual'])$(id).value='';
+}
+$('drawer').onclose=clearDrawer;
 $('state').onchange=()=>update(selected,{state:$('state').value}).catch(()=>selectSegment($('state'),selected.state));
 $('save').onclick=async()=>{
   const title=$('rename').value.trim(), note=$('notes').value;

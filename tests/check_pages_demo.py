@@ -26,7 +26,8 @@ assert not re.search(r'(?:localhost|127\.0\.0\.1|[a-z]:\\|file://|codex://|\.cla
 assert not re.search(r'\b(?:src|href)="(?!#|data:image/svg\+xml;base64,)', html)
 assert set(re.findall(r"\bapi\('(\w+)'", script)) == {"cards", "find", "thread"}
 assert not re.search(r'id="(?:newDispatch|importList|exportList|organize|organizer|exchange|dispatchPanel|dispatchBar)"', html)
-assert not re.search(r'\b(?:openDispatch|commitDispatch|changeTask|saveRelations)\(', script)
+assert not re.search(r'\b(?:openDispatch|commitDispatch|changeTask|saveRelations|canPurge)\(', script)
+assert "purge-preview" not in html and 'id="purgePanel"' not in html
 assert "if(scope==='external')return viewSession(a);" in script and "$('dispatchView')" not in script
 assert "decilatch.demo." in script and "'kanban." not in script
 assert "parent.postMessage({type:'decilatch-language',lang},location.origin)" in script

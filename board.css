@@ -414,6 +414,17 @@ h2{font-size:20px;line-height:1.42;overflow-wrap:anywhere}
 #explain p,#report{font-size:13px;line-height:1.8;margin-top:14px;color:var(--text-secondary)}
 #report{padding:12px 15px;background:var(--accent-soft);border-radius:12px;color:var(--ink);white-space:pre-line}
 #movePanel{width:448px}
+.details .danger-link{margin-top:12px}
+.details .danger-link:hover:not(:disabled),.danger-dialog #purgeWarning strong{color:var(--crimson)}
+.danger-dialog{width:440px;font-size:13px;line-height:1.65}
+.danger-target{display:grid;gap:4px;margin-block:14px;padding:12px 14px;background:var(--wash);border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.danger-target strong{font-size:15px}
+.danger-target code{font-size:12px}
+.danger-target :is(span,code),.danger-dialog p{color:var(--text-secondary)}
+.danger-dialog p+p{margin-top:6px}
+.danger-dialog .row{justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+.danger-dialog .danger{color:#fff;background:#b42332;border-color:transparent}
+.danger-dialog .danger:hover:not(:disabled){background:#951c29}
 #hiddenPanel{width:540px}
 #hiddenPanel[open]{display:flex;flex-direction:column}
 #hiddenHint{font-size:13px;color:var(--text-secondary);margin:6px 0 14px}

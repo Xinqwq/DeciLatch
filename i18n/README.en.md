@@ -138,7 +138,8 @@ At your next sign-in, the board starts in the background without opening a brows
 
 Every 30 seconds, the local service checks `%USERPROFILE%\.claude\projects` for new or modified JSONL files from main sessions and subagents. If you set `CLAUDE_CONFIG_DIR`, it checks the `projects` subfolder there. Sync continues with the browser closed.
 
-- **Read a transcript.** Click **View transcript** to read a conversation saved on this PC, even after a subscription lapses. The board reads Claude Code files without modifying them. It never calls the Claude CLI, opens the Claude client or runs past commands.
+- **Read a transcript.** Click **View transcript** to read a conversation saved on this PC, even after a subscription lapses. Sync and browsing leave Claude Code files intact. The board never calls the Claude CLI, opens the Claude client or runs past commands.
+- **Remove unwanted entries.** Open a standalone prompts-only or empty entry and review the local log named in the deletion dialog. Without an individual log, the board only removes the entry and prevents reimport. Deletion is permanent. Shared history, backups and cloud records stay untouched. Choose **Hide** to keep the original.
 - **Fill in gaps.** Click **Sync local data** to also check desktop session metadata, `history.jsonl` and prompts and summaries retained by `claude-mem`. A summary alone cannot recover a missing reply.
 - **Organize the archive.** Subagents appear under their original session. Sessions interrupted by a subscription error start in **To resume**. Stars, notes, relationships and manual edits stay on the local board.
 
@@ -217,6 +218,8 @@ Select cards and click **Organize selected**. You can also open **Organize**, pa
 | **Subtasks** | The first card is the parent. Use **Set as parent** to choose another. Each child has one parent at most, so detach it before reassigning it. Click the parent’s title to review subtasks individually or in bulk. |
 | **Same group** | Give related sessions a shared group name, even across projects. |
 | **Related** | Creates a two-way link between the first session and each of the others. |
+
+**Auto-grouping.** Every 30 seconds, the board compares new session titles and early and recent prompts with group names and manually grouped examples on this PC. Uncertain matches appear under **Needs input** at the top of **Groups**. New details trigger another check. Choose **Same group** to confirm or change a match. Manual choices stick, even after you remove a session from its last group.
 
 To group work across projects, select cards in the current project, choose **Organize selected → Same group** and check **Select across projects**. Search for the other project or session and add the matches. The group name is shared. Each session keeps its project. Click **Show whole group** to include members from other projects.
 

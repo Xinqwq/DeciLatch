@@ -2,6 +2,7 @@
 import hashlib
 import json
 import board_undo
+import autogroup
 import re
 import time
 from pathlib import Path
@@ -247,6 +248,8 @@ def transfer(db,old,new,tasks):
     else:
         db.execute("DELETE FROM subtasks WHERE id=?",(old,))
     db.execute("UPDATE subtasks SET parent=? WHERE parent=?",(new,old))
+    if db.execute("SELECT 1 FROM relations WHERE kind='group' AND member=?", (old,)).fetchone():
+        autogroup.manual(db, [new])
     for k,a,b in db.execute("SELECT * FROM relations WHERE member=? OR (owner=? AND kind!='group')",(old,old)).fetchall():
         db.execute("DELETE FROM relations WHERE kind=? AND owner=? AND member=?",(k,a,b))
         if b==old:
@@ -267,7 +270,7 @@ def dispatch(db,data,sessions,tasks,workspace=PROJECT_NAME,reserved=()):
     project(data,workspace)
     op = data.get("op")
     sid = text(data.get("id",""),200)
-    tables = ("dispatch", "relations", "subtasks", "edits") if op == "bind" else ("dispatch",)
+    tables = ("dispatch", "relations", "subtasks", "edits", "auto_groups") if op == "bind" else ("dispatch",)
     with board_undo.record(db, "assignment" if op == "edit" else op, *tables):
         known,_ = merged(db,workspace,reserved)
         if op=="create" and not sid:

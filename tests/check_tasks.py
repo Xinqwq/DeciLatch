@@ -70,6 +70,142 @@ def reject(fn, *args, **kwargs):
     raise AssertionError("invalid operation allowed")
 
 
+def check_purge(archive, board):
+    api = board.api
+    root = archive.DATA / "synthetic"
+    folder = root / "projects" / "example"
+    folder.mkdir(parents=True)
+    sid, other, shared, empty, tool = (str(UUID(int=n)) for n in range(201, 206))
+    log = folder / (sid + ".jsonl")
+    other_log = folder / (other + ".jsonl")
+    empty_log = folder / (empty + ".jsonl")
+    empty_log.touch()
+    payload = json.dumps(dict(type="user", timestamp=120, message={"content": "[Request interrupted by user]"})) + "\n"
+    log.write_text(payload, encoding="utf8")
+    other_log.write_text(payload, encoding="utf8")
+    (folder / (tool + ".jsonl")).write_text(payload + json.dumps(dict(type="assistant", timestamp=125,
+                message={"content":[{"type":"tool_use"}]})), encoding="utf8")
+    history = root / "history.jsonl"
+    history.write_text(json.dumps(dict(sessionId=shared, display="test", timestamp=121)), encoding="utf8")
+    original = history.read_bytes()
+
+    def preview(key):
+        return api('/purge-preview', {'id':key})
+
+    def purge(key, ticket):
+        return api('/purge', {'id':key, 'token':ticket['token']})
+
+    with (patch.multiple(archive, DB=root/'purge.sqlite3', PROJECTS=root/'projects', CLAUDE=root, desktop=lambda: ({}, {})),
+          patch.object(Path, 'home', return_value=root)):
+        archive.sync()
+        with closing(archive.connect()) as db:
+            board.migrate(db)
+        api('/relate', dict(kind='group', owner='A', ids=[sid,other]))
+        batch = api('/history', {})[0]['id']
+        ticket = preview(sid)
+        assert ticket['file']==log.name and ticket['count']==1 and log.exists()
+        assert 'error' in preview(tool) and 'error' in preview('../outside')
+        assert 'error' in purge(other, ticket) and other_log.exists()
+        reject(api, '/purge', {'id':sid,'token':ticket['token'],'file':str(other_log)})
+        with patch.object(board.purge.time, 'monotonic', return_value=float('inf')):
+            assert 'error' in purge(sid, ticket)
+        ticket = preview(sid)
+        log.write_text(payload + json.dumps(dict(type='assistant', timestamp=125, message={'content':'reply'})), encoding="utf8")
+        assert 'error' in purge(sid, ticket) and log.exists()
+        archive.sync()
+        assert 'error' in preview(sid)
+        ticket = preview(other)
+        with patch.object(Path, 'unlink', side_effect=PermissionError):
+            assert 'error' in purge(other, ticket)
+        assert other_log.exists() and api('/thread', {'id':other})
+        assert 'error' in purge(other, ticket)
+        assert purge(other, preview(other)) == {'ok':True}
+        assert not other_log.exists() and log.exists()
+        assert api('/history', {})[0]['count']==1
+        assert api('/undo', {'id':batch}) == {'ok': True}
+        assert not api('/thread', {'id':other})
+        assert not preview(shared)['file']
+        assert purge(shared, preview(shared)) == {'ok':True}
+        assert purge(empty, preview(empty)) == {'ok':True} and not empty_log.exists()
+        other_log.write_text(payload, encoding='utf8')
+        archive.sync(automatic=True)
+        archive.sync()
+        assert history.read_bytes()==original and other_log.exists()
+        assert {c['id'] for c in api('/cards', {})['cards']} == {sid, tool}
+        assert not api('/find', {'q':'test'})
+    print('OK: isolated permanent removal, fresh confirmation, file errors, batch undo and reimport guard')
+
+
+def check_auto(board, db, ag, manager, peer):
+    au = board.autogroup
+    api = board.api
+    child = 'main/agent-1'
+    def group(sid, name, remove=False):
+        return api('/relate', dict(kind='group', ids=[sid], owner=name, remove=remove))
+
+    # Old manual groups have no auto_groups records.
+    with db:
+        db.executemany("INSERT INTO relations VALUES('group',?,?)",
+                       [('贺卡', 'main'), ('磁盘空间清理', peer)])
+        db.execute("UPDATE lines SET body='D盘又满了' WHERE mid IN (SELECT mid FROM members WHERE id=?)", (child,))
+    with closing(sqlite3.connect(ag.live.HISTORY)) as history, history:
+        history.execute("CREATE TABLE thread_items(thread_id,rollout_ordinal,item_json,item_type)")
+        def prompt(n, body, kind='userMessage'):
+            history.execute("INSERT INTO thread_items VALUES(?,?,?,?)", (NATIVE, n, json.dumps(
+                dict(content=[dict(type='text', text=body)])), kind))
+            history.commit()
+        prompt(1, '先看看')
+        prompt(2, '贺卡', 'agentMessage')
+        api('/visibility', dict(id=manager, hidden=True))
+        before = api('/history', {})
+        board.sync_groups()
+        assert not board.group_warning
+        auto = api('/live', {})['autoGroups']
+        assert auto == {NATIVE: au.WAIT, child: '磁盘空间清理'}, auto
+        with patch.object(au, 'classifier', side_effect=AssertionError('unchanged input')):
+            board.sync_groups()
+        assert api('/history', {}) == before
+        api('/visibility', dict(id=manager, hidden=False))
+        log = ag.logfile(next(row for row, _, _ in ag.catalog() if row['conversation_id']==ag.MANAGER))
+        with log.open("a", encoding="utf8") as f:
+            f.write(json.dumps(dict(type='USER_INPUT', source='USER_EXPLICIT', content='帮我做生日贺卡'))+'\n')
+        prompt(3, '# My request:\n做一张贺卡')
+        with patch.object(board, 'sync', return_value=(0, None)):
+            assert api('/sync', {})['changed'] == 0
+        auto = api('/live', {})['autoGroups']
+        assert auto == {NATIVE: '贺卡', manager: '贺卡', child: '磁盘空间清理'}, auto
+        assert db.execute("SELECT count(*) FROM relations").fetchone()[0] == 2
+        assert group(manager, '贺卡')['autoGroups'].get(manager) is None
+        assert group(NATIVE, '另一个组')['autoGroups'].get(NATIVE) is None
+        entry = api('/history', {})[0]
+        assert entry['count'] == 1
+        assert api('/undo', {'id':entry['id']}) == {'ok': True}
+        assert api('/live', {})['autoGroups'][NATIVE] == '贺卡'
+        group(NATIVE, '另一个组')
+        group(NATIVE, '第二组')
+        group(child, '磁盘空间清理', remove=True)
+        prompt(4, '继续做贺卡')
+        board.sync_groups()
+        result = api('/live', {})
+        assert not result['autoGroups']
+        assert {g for k,g,i in result['relations'] if i == NATIVE} == {'另一个组', '第二组'}
+        assert not any(i == child for k,g,i in result['relations'])
+        group(NATIVE, '另一个组', remove=True)
+        group(NATIVE, '第二组', remove=True)
+        board.sync_groups()
+        assert not any(i == NATIVE for k,g,i in board.relations(db))
+        assert ['group','贺卡', manager] in board.relations(db)
+    choose = au.classifier({'贺卡':['a'], '磁盘空间清理':['b']},
+                           {'a':('立体烫金邀请函',''), 'b':('缓存','')}, {})
+    assert choose('新会话', '这个界面空间不够', '') == au.WAIT
+    assert choose('帮我制作贺卡', '清理磁盘空间', '') == au.WAIT
+    for text in ('帮我清理一下c盘', '清理空间', '我想清理存储空间'):
+        assert choose('新会话', au.clean(text), '') == '磁盘空间清理'
+    assert choose('新会话', au.clean('给朋友做一张生日卡片'), '') == '贺卡'
+    assert choose('新会话', '立体烫金邀请函', '') == '贺卡'
+    print('OK: local grouping across sources, ambiguous input, retry, manual overrides, undo and ungroup')
+
+
 def check_history(board, db, manager, peer):
     api, project = board.api, board.PROJECT_NAME
     parent, child = 'main', 'main/agent-1'
@@ -413,6 +549,12 @@ with sandbox() as (archive, board, ag, db):
         with closing(archive.connect()) as undo_db:
             board.migrate(undo_db)
             check_history(board, undo_db, mgr, peer)
+    with patch.object(archive, 'DB', archive.DATA / 'auto.sqlite3'):
+        archive.sync(automatic=True)
+        with closing(archive.connect()) as auto_db:
+            board.migrate(auto_db)
+            check_auto(board, auto_db, ag, mgr, peer)
+    check_purge(archive, board)
 with (TemporaryDirectory() as folder, patch.object(ag,'HOME',Path(folder)),
       patch.object(ag.live, 'STATE', Path(folder)/'state.sqlite')):
     home=Path(folder)/'antigravity'

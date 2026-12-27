@@ -156,6 +156,7 @@ def board_script(icons):
     for old, new in [
         ("img.src='/icons/'+brand+'.svg'", "img.src=" + literal(icons) + "[brand]"),
         ("let demo=false", "let demo=true"),
+        ("  if(!demo)purgeLink.hidden=!canPurge(item);", ""),
         ("switchScope(scope);refresh();", "switchScope(scope);"),
         ("  if(!automatic() && !demo)top.append(move);", ""),
         ("  check.hidden=root!==$('taskList');", "  check.hidden=true;"),

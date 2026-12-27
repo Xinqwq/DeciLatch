@@ -54,6 +54,7 @@ def init(db):
         CREATE TABLE IF NOT EXISTS members(id TEXT, mid INTEGER PRIMARY KEY);
         CREATE INDEX IF NOT EXISTS by_card ON members(id);
         CREATE TABLE IF NOT EXISTS edits(id TEXT PRIMARY KEY, data TEXT);
+        CREATE TABLE IF NOT EXISTS purged_sessions(id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS info(name TEXT PRIMARY KEY, value TEXT);
     """)
 
@@ -167,8 +168,11 @@ def scan(db, *, automatic=False):
     files = sorted([*PROJECTS.glob("*/*.jsonl"), *PROJECTS.glob("*/*/subagents/*.jsonl")],
                    key=lambda p: p.stat().st_size)
     old = {r["src"]: r for r in db.execute("SELECT * FROM sources")}
+    purged = {sid for sid, in db.execute("SELECT id FROM purged_sessions")}
     changed = 0
     for f in files:
+        if f.stem in purged:
+            continue
         updated = scan_file(db, f, old.get(str(f)), automatic=automatic)
         changed += updated
         if updated and changed % 50 == 0:
@@ -232,7 +236,10 @@ def supplements(db):
                     body = "\n\n".join(label + " · " + s[k] for k, label in fields if s[k])
                     if body:
                         rows[sid].append((f"m{s['id']}", s["created_at_epoch"], "memory", clean(body)))
+    purged = {sid for sid, in db.execute("SELECT id FROM purged_sessions")}
     for sid, entries in rows.items():
+        if sid in purged:
+            continue
         src = "history/" + sid
         db.execute("INSERT OR IGNORE INTO sources VALUES(?,?,0,0,?,?,'',0,'history')",
                    (src, sid, max(e[1] for e in entries), paths[sid]))
