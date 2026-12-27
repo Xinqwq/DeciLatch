@@ -12,19 +12,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
-def data_directory(drive=Path(ROOT.anchor)):
+def data_directory(drive=Path(ROOT.anchor), root=ROOT):
     override = os.environ.get("DECILATCH_DATA") or os.environ.get("AI_KANBAN_DATA")
     if override:
         return Path(override)
-    current, legacy = drive / "DeciLatch-Data", drive / "AI-Kanban-Data"
+    folders = (root / ".local" / "data", drive / "DeciLatch-Data", drive / "AI-Kanban-Data")
     # A fresh config or an empty database must not hide an existing archive.
-    for folder in (current, legacy):
-        db = folder / "archive.sqlite3"
-        if db.is_file() and db.stat().st_size:
-            return folder
-    if not (current / "config.json").is_file() and (legacy / "config.json").is_file():
-        return legacy
-    return current
+    for name in ("archive.sqlite3", "config.json"):
+        for folder in folders:
+            path = folder / name
+            if path.is_file() and path.stat().st_size:
+                return folder
+    return folders[0]
 
 
 DATA = data_directory()

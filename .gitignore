@@ -91,3 +91,4 @@
 !/decilatch/sidecar.json
 !/decilatch/main.mjs
 /snapshots/
+/.local/

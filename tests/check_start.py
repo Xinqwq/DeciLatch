@@ -21,21 +21,30 @@ with TemporaryDirectory() as temp, patch.dict(os.environ, DECILATCH_DATA=temp, A
         assert archive.data_directory() == Path(temp)
     with patch.dict(os.environ, DECILATCH_DATA="", AI_KANBAN_DATA=""):
         drive = Path(temp) / "drive"
+        project = drive / "repos" / "DeciLatch"
+        local = project / ".local" / "data"
         current, legacy = drive / "DeciLatch-Data", drive / "AI-Kanban-Data"
-        assert archive.data_directory(drive) == current
+        assert archive.data_directory(drive, project) == local
         assert not drive.exists()
         legacy.mkdir(parents=True)
         (legacy / "config.json").write_text("{}", encoding="utf8")
-        assert archive.data_directory(drive) == legacy
+        assert archive.data_directory(drive, project) == legacy
         old_db = legacy / "archive.sqlite3"
         old_db.write_bytes(b"existing archive")
         current.mkdir()
         (current / "config.json").write_text("{}", encoding="utf8")
-        assert archive.data_directory(drive) == legacy
+        assert archive.data_directory(drive, project) == legacy
         (current / "archive.sqlite3").touch()
-        assert archive.data_directory(drive) == legacy
+        assert archive.data_directory(drive, project) == legacy
         (current / "archive.sqlite3").write_bytes(b"migrated archive")
-        assert archive.data_directory(drive) == current
+        local.mkdir(parents=True)
+        (local / "config.json").write_text("{}", encoding="utf8")
+        (local / "archive.sqlite3").touch()
+        assert archive.data_directory(drive, project) == current
+        (local / "archive.sqlite3").write_bytes(b"local archive")
+        assert archive.data_directory(drive, project) == local
+        with patch.dict(os.environ, DECILATCH_DATA=temp):
+            assert archive.data_directory(drive, project) == Path(temp)
         assert old_db.read_bytes() == b"existing archive"
     log = Path(temp) / "startup.log"
     with patch.object(sys, "argv", ["launch.pyw", "--quiet"]), patch("subprocess.call", return_value=0) as run:

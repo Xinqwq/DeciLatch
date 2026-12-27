@@ -91,11 +91,11 @@ python -B board.py --demo
 正式看板仅监听 [127.0.0.1:47631](http://127.0.0.1:47631/)，使用 Python 3.12 标准库、SQLite 和本地静态文件。
 
 > [!IMPORTANT]
-> 本机模式会索引当前 Windows 账户的客户端记录。请把配置、数据库和验收文件放在仓库外，限制数据目录的访问权限，避免放进公共共享目录。
+> 本机模式会索引当前 Windows 账户的客户端记录。Git 会忽略 `.local/`，但直接压缩整个项目仍会带上私人数据。分享源码请使用 `git archive`。删除项目或执行 `git clean -fdx` 前，请先备份 `.local/`。
 
 **从旧版迁移。** DeciLatch 自动识别旧环境变量 `AI_KANBAN_DATA` 和原数据目录 `AI-Kanban-Data`。沿用原配置和数据库即可。已安装在 `ai-kanban` 目录的 Antigravity 扩展仍可识别。移动仓库后，请将自启快捷方式的目标和起始位置改到新目录。
 
-1. **建数据目录。** 在仓库所在盘的根目录创建 `DeciLatch-Data`。也可以用环境变量 `DECILATCH_DATA` 指定其他专用目录。
+1. **建数据目录。** 在项目内创建 `.local/data/`，限制为本机账户可访问。已有的盘根目录 `DeciLatch-Data` 仍可使用。要迁入项目，先从托盘退出看板，再将整个数据目录移动到空的 `.local/data/`。环境变量 `DECILATCH_DATA` 指定的目录优先。
 2. **填项目配置。** 把[示例配置](config.example.json)复制到数据目录，改名为 `config.json`。将 `project` 改为项目根目录，`name` 改为显示名，按需填写下表中的字段。
 3. **打开看板。** 双击 [打开看板.cmd](打开看板.cmd)。若服务已运行，会直接打开现有看板。
 

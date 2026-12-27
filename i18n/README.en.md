@@ -91,11 +91,11 @@ The **RACI** responsibility matrix inspired the **D / E / C / I** roles. We adap
 DeciLatch runs on Windows with Python 3.12, SQLite and the static files in this repository. It uses only the Python standard library and listens on [127.0.0.1:47631](http://127.0.0.1:47631/).
 
 > [!IMPORTANT]
-> Local mode indexes conversation records under your Windows account. Keep the data folder private and outside the repository. Client updates can change the format of these records.
+> Local mode indexes conversations under your Windows account. Git ignores `.local/`, but zipping the entire project includes private data. Use `git archive` to share source code. Back up `.local/` before deleting the project or running `git clean -fdx`.
 
 **Upgrading from an earlier version.** DeciLatch automatically recognizes the old `AI_KANBAN_DATA` environment variable and `AI-Kanban-Data` folder. Keep your existing configuration and database. DeciLatch also recognizes an Antigravity extension already installed under `ai-kanban`. If you move the repository, update the target and working directory of your startup shortcut.
 
-1. Create `DeciLatch-Data` at the root of the drive that holds this repository. To use a different folder, set the `DECILATCH_DATA` environment variable to its full path. Restrict access to your Windows account.
+1. Create `.local/data/` in the project and restrict access to your Windows account. Existing `DeciLatch-Data` folders at the drive root still work. To migrate, exit the board from the tray and move the entire data folder to `.local/data/` while the destination is empty. The `DECILATCH_DATA` environment variable takes precedence.
 2. Copy [config.example.json](../config.example.json) into that folder as `config.json`. Set `project` to your project root and `name` to its display name. Keep the other keys in the file.
 3. Double-click [打开看板.cmd](../打开看板.cmd). If the board is already running, the launcher opens the existing instance.
 
@@ -114,7 +114,7 @@ DeciLatch runs on Windows with Python 3.12, SQLite and the static files in this 
 | `ag_project` | Antigravity project ID |
 | `ag_manager` | Antigravity session ID for the lead reviewer |
 
-Keep your configuration and review files outside the board repository.
+Keep configuration and review files in your private data folder.
 
 </details>
 
