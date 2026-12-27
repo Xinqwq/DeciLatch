@@ -139,6 +139,7 @@ def cards(db, sid=None):
         else:
             state = "terminal" if cli else "audit" if audit else "desktop"
         result[key] = dict(id=key, ids=[tid], title=title[:180], project=project, scope="ag", label=label,
+                           cliRelay=cli and live.cli_relay(r["preview"] or title),
                            agDesktop=not cli, cwd=cwd, state=state, starred=key in stars, updated=millis(r["last_modified_time"]),
                            steps=r["step_count"], preview=preview or clean(r["preview"])[:420],
                            lastRole=role, note="", detail="", action="")

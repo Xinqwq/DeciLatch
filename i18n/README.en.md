@@ -219,7 +219,11 @@ Select cards and click **Organize selected**. You can also open **Organize**, pa
 | **Same group** | Give related sessions a shared group name, even across projects. |
 | **Related** | Creates a two-way link between the first session and each of the others. |
 
-**Auto-grouping.** Every 30 seconds, the board compares new session titles and early and recent prompts with group names and manually grouped examples on this PC. Uncertain matches appear under **Needs input** at the top of **Groups**. New details trigger another check. Choose **Same group** to confirm or change a match. Manual choices stick, even after you remove a session from its last group.
+**Auto-grouping.** Every 30 seconds, the board compares titles, early and recent prompts, projects and working folders with group names and your manual examples on this PC. Uncertain matches appear under **Needs input** at the top of **Groups**. Choose **Links → Same group** for up to three suggestions or create a group. Confirming or correcting a match triggers a new check of other pending cards. Manual choices stick even after removing the last group. Automatic guesses never become training examples.
+
+**Organize and filter.** In **All sessions**, pin groups or cards. In **Manual** mode, hold the six-dot handle and drag, or focus the handle and use the arrow keys. Related cards in one column move together. Inside a group you can move individual cards. Use **Sort and filter** to sort by project or update time and filter by date. Switching back to manual restores the order for this project.
+
+**CLI relays.** The board, groups and table collapse recognized CLI hand-offs and batch reviews. Click **CLI relays** next to the heading to expand them. Starred, pinned and parent or child cards remain visible. Client views and contact history stay intact.
 
 To group work across projects, select cards in the current project, choose **Organize selected → Same group** and check **Select across projects**. Search for the other project or session and add the matches. The group name is shared. Each session keeps its project. Click **Show whole group** to include members from other projects.
 

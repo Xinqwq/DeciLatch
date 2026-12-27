@@ -136,6 +136,39 @@ def check_purge(archive, board):
     print('OK: isolated permanent removal, fresh confirmation, file errors, batch undo and reimport guard')
 
 
+
+def check_learning(au):
+    # A manual example must teach a waiting card with no words in common with the group name.
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.execute("CREATE TABLE relations(kind,owner,member)")
+        def session(title):
+            return dict(scope='codex', title=title, project='Example')
+        cards = {'seed': session('立体烫金邀请函'), 'new': session('立体烫金邀请函')}
+        au.refresh(db, cards, set())
+        assert au.entries(db)['new'][0] == au.WAIT
+        def assign(i, name):
+            with db:
+                au.manual(db, [i], name)
+                db.execute("INSERT INTO relations VALUES('group',?,?)", (name,i))
+        assign('seed', '纸艺')
+        au.refresh(db, cards, set())
+        assert au.entries(db)['new'][0] == '纸艺'
+        assign('new', '活动物料')
+        cards['repeat'] = session('立体烫金邀请函')
+        au.refresh(db, cards, set())
+        assert au.entries(db)['repeat'][0] == '活动物料'
+        cards['mixed'] = session('活动物料与纸艺')
+        au.refresh(db, cards, set())
+        import board
+        result = board.group_state(db)
+        assert result['autoGroups']['mixed'] == au.WAIT
+        assert set(result['groupSuggestions']['mixed']) == {'活动物料', '纸艺'}
+        cards['other'] = session('立体烫金邀请函')
+        au.refresh(db, cards, {'new','seed'})
+        assert au.entries(db)['other'][0] == au.WAIT  # Auto guesses never become training data.
+    print('OK: learn on confirmation, retry, reject a previous guess, suggest alternatives, no self-training')
+
+
 def check_auto(board, db, ag, manager, peer):
     au = board.autogroup
     api = board.api
@@ -179,6 +212,10 @@ def check_auto(board, db, ag, manager, peer):
         assert group(NATIVE, '另一个组')['autoGroups'].get(NATIVE) is None
         entry = api('/history', {})[0]
         assert entry['count'] == 1
+        group(NATIVE, '更多')
+        latest = api('/history', {})[0]['id']
+        assert 'error' in api('/undo', {'id':entry['id']})
+        assert api('/undo', {'id':latest}) == {'ok': True}
         assert api('/undo', {'id':entry['id']}) == {'ok': True}
         assert api('/live', {})['autoGroups'][NATIVE] == '贺卡'
         group(NATIVE, '另一个组')
@@ -554,7 +591,12 @@ with sandbox() as (archive, board, ag, db):
         with closing(archive.connect()) as auto_db:
             board.migrate(auto_db)
             check_auto(board, auto_db, ag, mgr, peer)
+    check_learning(board.autogroup)
     check_purge(archive, board)
+    assert ag.live.cli_relay("【批量审查】请只读检查本次提交")
+    assert ag.live.cli_relay("Message from another agent")
+    assert not ag.live.cli_relay("帮我检查一下命令行工具")
+    assert not ag.live.cli_relay("【算法】实现排序")
 with (TemporaryDirectory() as folder, patch.object(ag,'HOME',Path(folder)),
       patch.object(ag.live, 'STATE', Path(folder)/'state.sqlite')):
     home=Path(folder)/'antigravity'

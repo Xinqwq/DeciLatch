@@ -165,9 +165,14 @@ def group_state(db):
     links = []
     if board_undo.exists(db, "relations"):
         links = [list(row) for row in db.execute("SELECT kind,owner,member FROM relations ORDER BY rowid")]
-    auto = {i: g for i, (g, _) in autogroup.entries(db).items() if g}
-    links.extend(["group", group, sid] for sid, group in auto.items())
-    return {"relations": links, "autoGroups": auto}
+    auto, suggestions = {}, {}
+    for sid, (group, stamp) in autogroup.entries(db).items():
+        if group:
+            auto[sid] = group
+            links.append(["group", group, sid])
+        if group == autogroup.WAIT and ":" in stamp:
+            suggestions[sid] = json.loads(stamp.partition(":")[2])
+    return {"relations": links, "autoGroups": auto, "groupSuggestions": suggestions}
 
 
 def relations(db):

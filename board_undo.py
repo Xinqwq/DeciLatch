@@ -80,6 +80,9 @@ def affected(changes):
     # Check both endpoints of a reparenting so undo cannot create a cycle.
     for table, key, old, new in changes:
         yield table, tuple(key)
+        # Restoring an automatic guess must not override a later manual group.
+        if table == "relations" and key[0] == "group":
+            yield "auto_groups", (key[-1],)
         if table == "subtasks":
             for row in (old, new):
                 if row:

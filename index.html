@@ -16,7 +16,10 @@
 <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></symbol>
  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M5 9a8 8 0 0 1 14-2l1 3M4 14l1 3a8 8 0 0 0 14-2"/></symbol>
+ <symbol id="i-filters" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="m14 3 7 7-4 1-4 5-1 4-8-8 4-1 5-4zM8 16l-5 5"/></symbol>
+ <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3.4"/></symbol>
  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1z"/></symbol>
  <symbol id="i-hide" viewBox="0 0 24 24"><path d="M3 3l18 18M9 5.5Q10.4 5 12 5c6 0 10 7 10 7a20 20 0 0 1-3 3.8M6 6.8C3.6 8.6 2 12 2 12s4 7 10 7a10 10 0 0 0 5.1-1.4M10 10a3 3 0 0 0 4 4"/></symbol>
  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2zM7 9h10m-10 4h6"/></symbol>
@@ -213,7 +216,10 @@
  </aside>
  <div class="content">
   <div class="tools">
-   <div class="heading"><h2 id="sectionTitle">对话看板</h2><span id="resultCount"></span></div>
+   <div class="heading">
+    <h2 id="sectionTitle">对话看板</h2><span id="resultCount"></span>
+    <button id="relayToggle" type="button" aria-controls="board" aria-expanded="false" title="仅收起命令行自动联络。收藏和父子任务始终显示。" hidden></button>
+   </div>
    <div class="filters">
     <div class="row search-tools">
      <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="query" type="search" placeholder="筛选当前会话" maxlength="160" aria-label="搜索当前分类的对话"></label>
@@ -222,6 +228,17 @@
       <div class="column-menu glass">
        <div class="row"><strong>看板列</strong><button id="showColumns" class="original">显示全部</button></div>
        <div id="columnList" role="group" aria-label="显示状态列"></div>
+      </div>
+     </details>
+     <details id="sortPicker" hidden>
+      <summary title="排序与筛选" aria-label="排序与筛选"><svg aria-hidden="true"><use href="#i-filters"/></svg><span id="sortLabel">排序与筛选</span></summary>
+      <div class="column-menu glass">
+       <div class="row"><strong>排序与筛选</strong><span id="sortCount" class="number"></span><button id="resetSort" class="original" title="还原排序和日期">还原</button></div>
+       <button id="filterProject" aria-haspopup="dialog" aria-controls="projectPanel"><svg aria-hidden="true"><use href="#i-project"/></svg><span></span><svg aria-hidden="true"><use href="#i-right"/></svg></button>
+       <strong id="sortHeading">排序方式</strong>
+       <div class="segments" id="sortChoices" role="radiogroup" aria-labelledby="sortHeading"></div>
+       <strong id="rangeHeading">更新日期</strong>
+       <div class="segments" id="dateChoices" role="radiogroup" aria-labelledby="rangeHeading"></div>
       </div>
      </details>
     </div>

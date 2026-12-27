@@ -17,6 +17,15 @@ SCENE_TITLES = CONFIG["scene_titles"]
 WORKTREES = [Path(path) for path in CONFIG["worktrees"]]
 
 
+def cli_relay(prompt):
+    """Require an explicit hand-off or a structured CLI review, not merely a CLI origin."""
+    text = (prompt or "").strip()[:300]
+    if re.match(r"^(?:转发自|转交自|来自.{1,32}的消息|<agent_message\b|message from\b|\[agent[- ]message\])", text, re.I):
+        return True
+    return bool(re.match(r"^(?:【[^】]{1,90}】|\[[^\]]{1,90}\]|你是|你作为|请作为|you are\b|あなたは)", text, re.I)
+                and re.search(r"只读|转达|转告|回传|协作请求|审查|评审|复核|审核|派单|联络|禁止执行|不要执行|read.only|review|レビュー|読み取り専用", text, re.I))
+
+
 def path_key(path):
     return ntpath.normcase(ntpath.normpath(str(path).replace("/", "\\").removeprefix("\\\\?\\")))
 
@@ -87,6 +96,7 @@ def project_threads(state):
         name = clean(name or title or "").splitlines()
         title = name[0][:180] if name else "新对话 · " + tid[:8]
         yield dict(id=tid, codexThread=tid, scope="exec" if source in ("exec","cli") else "codex",
+                   cliRelay=source in ("exec", "cli") and cli_relay(title),
                    title=SCENE_TITLES.get(tid, title), project=project, cwd=cwd.removeprefix("\\\\?\\"),
                    archived=bool(archived), updated=updated or 0, ids=[])
 

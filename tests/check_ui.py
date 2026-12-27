@@ -74,7 +74,7 @@ assert {'dispatchPanel','chooseProject','dispatchBar','bindList','runExchange'} 
 assert {"switchProject","projectPanel","projectFilter","crossProject"} <= set(ids)
 assert "kanban.project" in js and "unified?overviewCard(item)" in js
 assert "['flat',tr('看板')]" in js and "查看全组" in js
-assert "taskOutline(a,children)" in js and "orderedSessions(rows)" in js
+assert "taskOutline(a,children)" in js and "function orderedSessions(rows," in js
 assert ".relation-tag" in css and ".task-outline" in css
 assert {"columnPicker","columnLabel","columnList","showColumns"} <= set(ids)
 assert re.search(r'<input id="query"[^>]*></label>\s*<details id="columnPicker"', html)
@@ -143,7 +143,29 @@ assert.equal(lit("k"),"jkl");
 assert.equal(lit("b"),"abpx");
 indexContacts(sessions,[]);
 assert.equal(lit("j"),"j");
+let project="A", mode="manual";
+const projectKey=()=>project, sortMode=()=>mode;
+const saved=new Map(),localStorage={getItem:k=>saved.get(k)};
+assert.deepEqual(moveInList(["a","hidden","b"],["a","b"],0,1),["b","hidden","a"]);
+saved.set(orderKey("groups"),JSON.stringify(["z","y","x"]));
+const families=[{key:"x"},{key:"y"},{key:"z"},{key:"wait",waiting:true}];
+const familyOrder=()=>placedRows(families,"groups").map(g=>g.key);
+pinned.add("y");
+assert.deepEqual(familyOrder(),["wait","y","z","x"]);
+mode="recent";assert.deepEqual(familyOrder(),["wait","y","x","z"]);
+mode="manual";project="B";pinned.clear();
+assert.deepEqual(readPlacement("groups"),[]);
+const lane=orderedSessions([..."pcd12"].map(id=>({id})),true);
+pinned.add("2");
+const laneOrder=()=>placedRows(lane,"lane:doing").map(a=>a.id).join("");
+assert.equal(laneOrder(),"2pcd1");
+pinned.clear();
+saved.set(orderKey("lane:doing"),JSON.stringify(["1",bundles.get("p"),"2"]));
+assert.equal(laneOrder(),"1pcd2");
+assert.equal(placedRows(lane,"lane:reply").map(a=>a.id).join(""),"pcd12");
 ''')
+    relay_ui = js[js.index("const relayToggle="):js.index("let allMode=")]
+    choices_ui = js[js.index("  const suggestions=named"):js.index("  filterGroups();")]
     group_ui = (js[js.index("const relationLabels="):js.index("const allStates=")] +
                 js[js.index("function relationIndex("):js.index("const boardRoot=")] +
                 js[js.index("function filterGroups("):js.index("function relResults(")])
@@ -159,7 +181,7 @@ assert.equal(collections[0].title,pendingGroup);
 assert.deepEqual([...relatedIds("x")],["x"]);
 assert.deepEqual([...relatedIds("a")],["a","b"]);
 assert.equal(orderedSessions(data).map(card=>card.id).join(""),"abxyz");
-const buttons=collections.map(g=>({textContent:g.title})), kind={value:"group"}, savingTask=false;
+const buttons=collections.map(g=>({value:g.title})), kind={value:"group"}, savingTask=false;
 const fields={groupName:{value:"ook"},existingGroups:{children:buttons},saveRelations:{}}, $=id=>fields[id];
 filterGroups();
 assert.deepEqual(buttons.map(b=>b.hidden),[true,false]);
@@ -170,6 +192,49 @@ for(const [id,name,disabled] of [
   selection=[id];fields.groupName.value=name;readyToSave();
   assert.equal(fields.saveRelations.disabled,disabled);
 }
+const el=()=>({}),action=(text,onclick)=>({onclick,prepend(){this.suggested=true}});
+fields.existingGroups.replaceChildren=(...items)=>fields.existingGroups.children=items;
+live.groupSuggestions={x:["Books","Books","Missing"]};
+function choices(){
+  const named=true,head=selection[0];
+''' + choices_ui + r'''
+  return fields.existingGroups.children;
+}
+fields.groupName.value="";
+const options=choices();
+assert.deepEqual(options.map(b=>b.value),["Books",pendingGroup]);
+assert.ok(options[0].suggested && !fields.groupName.value);
+options[0].onclick();assert.equal(fields.groupName.value,"Books");
+selection.push("a");assert.ok(!choices().some(b=>b.suggested));
+fields.relayToggle={setAttribute(){}};
+let scope="all";
+''' + relay_ui + r'''
+for(const a of data)a.cliRelay=a.id!=="b";
+live.tasks={x:{parent:"a"}};lookup("y").starred=true;
+assert.deepEqual(relayRows(data).map(a=>a.id),["a","x","b","y"]);
+assert.ok(!relayToggle.hidden);
+pinned.add("z");assert.deepEqual(relayRows(data),data);pinned.clear();
+revealedRelay="z";assert.deepEqual(relayRows(data),data);
+revealedRelay="";scope="codex";assert.deepEqual(relayRows(data),data);assert.ok(relayToggle.hidden);
+scope="all";showRelays=true;assert.deepEqual(relayRows(data),data);
+''')
+    sorting = js[js.index("const sorts="):js.index("function readSort(")]
+    subprocess.run([node, "-"], check=True, text=True, encoding="utf8", input=r'''
+const assert=require("node:assert/strict"), tr=s=>s, UI_LANG="en", sortChoices={value:"manual"};
+const updated=a=>a.updated, projectText=s=>s, scope="all";
+''' + sorting + r'''
+const cards=[{id:"a",project:"P10",updated:20},{id:"b",project:"P2",updated:10},{id:"c",project:"P2",updated:30}];
+const order=mode=>{sortChoices.value=mode;return [...cards].sort(compareSessions).map(x=>x.id).join("")};
+assert.equal(order("recent"),"cab");
+assert.equal(order("oldest"),"bac");
+assert.equal(order("project"),"cba");
+const group=[{items:[cards[0]]},{items:[cards[1],cards[2]]},{waiting:true,items:[]}];
+const rank=new Map([["c",0],["b",1],["a",2]]);
+assert.deepEqual(sortedFamilies(group,rank),[group[2],group[1],group[0]]);
+sortChoices.value="manual";assert.equal(sortedFamilies(group,rank),group);
+assert.equal(dateLimit(0),0);
+assert.equal(dateLimit(1,new Date(2026,0,2,15)),+new Date(2026,0,2));
+assert.equal(dateLimit(7,new Date(2026,0,2,15)),+new Date(2025,11,27));
 ''')
     purge_ui = js[js.index("function canPurge("):js.index("$('switchProject').onclick=")]
     subprocess.run([node, "-"], check=True, text=True, encoding="utf8", input=r'''
