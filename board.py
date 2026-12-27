@@ -165,14 +165,24 @@ def group_state(db):
     links = []
     if board_undo.exists(db, "relations"):
         links = [list(row) for row in db.execute("SELECT kind,owner,member FROM relations ORDER BY rowid")]
-    auto, suggestions = {}, {}
+    manual = {sid for kind, _, sid in links if kind == "group"}
+    waiting = {sid for kind, name, sid in links if kind == "group" and name == autogroup.WAIT}
+    hints = {sid: stamp for sid, stamp in autogroup.manual_hints(db).items() if sid in waiting}
+    auto, suggestions, fallbacks = {}, {}, {}
     for sid, (group, stamp) in autogroup.entries(db).items():
-        if group:
-            auto[sid] = group
-            links.append(["group", group, sid])
-        if group == autogroup.WAIT and ":" in stamp:
-            suggestions[sid] = json.loads(stamp.partition(":")[2])
-    return {"relations": links, "autoGroups": auto, "groupSuggestions": suggestions}
+        if not group or sid in manual:
+            continue
+        auto[sid] = group
+        links.append(["group", group, sid])
+        if group == autogroup.WAIT:
+            hints[sid] = stamp
+    for sid, stamp in hints.items():
+        matches, common = autogroup.recommendations(stamp)
+        if matches:
+            suggestions[sid] = matches
+        elif common:
+            fallbacks[sid] = common
+    return {"relations": links, "autoGroups": auto, "groupSuggestions": suggestions, "groupFallbacks": fallbacks}
 
 
 def relations(db):
@@ -256,6 +266,38 @@ def parent_error(tasks, owner, members):
 def init_tasks(db):
     db.execute("""CREATE TABLE IF NOT EXISTS subtasks(
                   id TEXT PRIMARY KEY, parent TEXT NOT NULL, title TEXT NOT NULL, done INTEGER NOT NULL)""")
+
+
+def confirm_groups(db, data):
+    choices = data.get("choices")
+    first = data.get("first", False)
+    if (not isinstance(choices, dict) or not 1 <= len(choices) <= 1000 or type(first) is not bool
+            or not all(isinstance(i, str) and 0 < len(i) <= 200 and isinstance(g, str) and 0 < len(g) <= 60
+                       for i, g in choices.items())):
+        raise ValueError
+    with board_undo.record(db, "link-group", "relations", "auto_groups"):
+        state = group_state(db)
+        hidden = set(hidden_sessions(db))
+        groups = set()
+        pending = set()
+        for kind, owner, sid in state["relations"]:
+            if kind == "group" and sid not in hidden:
+                if owner == autogroup.WAIT:
+                    pending.add(sid)
+                else:
+                    groups.add(owner)
+        batches = {}
+        for sid, name in choices.items():
+            options = state["groupSuggestions"].get(sid) or state["groupFallbacks"].get(sid, [])
+            if sid not in pending or name not in groups or name not in (options[:1] if first else options):
+                return {"error": "推荐或分组已变化，请刷新后重新选择。本次未改动任何会话。"}
+            batches.setdefault(name, []).append(sid)
+        validate_sessions(db, set(choices))
+        for name, ids in batches.items():
+            autogroup.manual(db, ids, name)
+        db.executemany("INSERT OR IGNORE INTO relations VALUES('group',?,?)",
+                       ((name, sid) for sid, name in choices.items()))
+        return {"tasks": task_links(db), **group_state(db)}
 
 
 def relate(db, data):
@@ -513,6 +555,8 @@ def api(route, data):
             return result
         if route == "/visibility":
             return set_visibility(db, data)
+        if route == "/confirm-groups":
+            return confirm_groups(db, data)
         if route == "/relate":
             return relate(db, data)
         if route == "/task":

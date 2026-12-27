@@ -27,6 +27,23 @@ def entries(db):
     return {sid: (group, stamp) for sid, group, stamp in db.execute("SELECT * FROM auto_groups")}
 
 
+def manual_hints(db):
+    # Keep derived advice separate from the hand-edited relations and rejection/undo state.
+    if not board_undo.exists(db, "manual_group_hints"):
+        return {}
+    return dict(db.execute("SELECT id,stamp FROM manual_group_hints"))
+
+
+def recommendations(stamp):
+    payload = stamp.partition(":")[2]
+    if not payload:
+        return [], []
+    result = json.loads(payload)
+    if isinstance(result, list):  # Earlier stamps stored just the content matches.
+        return result, []
+    return result["matches"], result["common"]
+
+
 def manual(db, ids, owner=None, remove=False):
     ensure(db)
     saved = entries(db)
@@ -165,7 +182,7 @@ def classifier(groups, texts, cards, rejected=None):
         for w, value in row.items():
             index[w].append((i, value))
     norms, labels, terms = {}, {}, {}
-    projects, folders, negatives = defaultdict(set), defaultdict(set), defaultdict(list)
+    projects, folders, negatives = defaultdict(Counter), defaultdict(Counter), defaultdict(list)
     for i, g in (rejected or {}).items():
         negatives[g].append(i)
     for g, ids in groups.items():
@@ -173,20 +190,20 @@ def classifier(groups, texts, cards, rejected=None):
         for i in ids:
             total.update(vectors[i])
             card = cards.get(i, {})
-            projects[card.get("project")].add(g)
-            folders[card.get("cwd")].add(g)
+            projects[card.get("project")][g] += 1
+            folders[card.get("cwd")][g] += 1
         norms[g] = sqrt(sum(v * v for v in total.values())) or 1
         labels[g] = vector(features(clean(g), ""))
         terms[g] = tokens(clean(g))
 
-    def choose(title, body, project, cwd="", suggestions=None):
+    def choose(title, body, project, cwd="", suggestions=None, fallbacks=None):
         words = features(title, body)
-        if not words or not groups:
+        if not groups:
             return WAIT
         heading = tokens(title)
         query = vector(words)
-        same = projects.get(project, set()) if project and project != "未归属" else set()
-        nearby = folders.get(cwd, set()) if cwd else set()
+        same = projects[project] if project and project != "未归属" else Counter()
+        nearby = folders[cwd] if cwd else Counter()
         sims = defaultdict(float)
         for w, value in query.items():
             for i, term in index[w]:
@@ -216,6 +233,12 @@ def classifier(groups, texts, cards, rejected=None):
         scores.sort(reverse=True)
         if suggestions is not None:
             suggestions.extend(g for score, g, evidence, _ in scores[:3] if score > 0 and evidence >= .08)
+        if fallbacks is not None and not suggestions:
+            # Frequency alone can offer a shortcut, never a classification.
+            for counts in (nearby, same):
+                for g, n in counts.most_common(3):
+                    if n >= 2 and g not in fallbacks and len(fallbacks) < 3:
+                        fallbacks.append(g)
         if not scores or len(explicit) > 1:
             return WAIT
         score, best, evidence, nearest = scores[0]
@@ -239,9 +262,13 @@ def refresh(db, cards, hidden):
     links = db.execute(query).fetchall()
     excluded = set(hidden) | {i for g, i in links}
     saved = entries(db)
+    manual_wait = {i for g, i in links if g == WAIT and i in cards and i not in hidden}
+    cached = manual_hints(db)
+    obsolete = cached.keys() - manual_wait
     pool = {i: c for i, c in cards.items() if i not in excluded and not c.get("archived")
             and (i not in saved or saved[i][0] == WAIT)}
-    if not pool:
+    pool.update({i: cards[i] for i in manual_wait})
+    if not pool and not obsolete:
         return
     groups = defaultdict(list)
     for g, i in links:
@@ -256,28 +283,47 @@ def refresh(db, cards, hidden):
     def location(c):
         return c.get("project"), c.get("cwd")
 
-    training = ("profile-v1", dict(groups), rejected,
+    training = ("profile-v2", dict(groups), rejected,
                 [(location(c), c.get("updated"), c.get("title")) for c in seeds.values()])
     vocabulary = hashlib.sha256(repr(training).encode()).digest()
     incoming = requests(db, pool)
     stamps = {i: hashlib.sha256(vocabulary + repr((text, location(pool[i]))).encode()).hexdigest()
               for i, text in incoming.items()}
-    changed = [i for i in pool if i not in saved or saved[i][1].partition(":")[0] != stamps[i]]
-    if not changed:
+    changed = []
+    for i in pool:
+        prior = cached.get(i, "") if i in manual_wait else saved.get(i, ("", ""))[1]
+        if prior.partition(":")[0] != stamps[i]:
+            changed.append(i)
+    if not changed and not obsolete:
         return
-    choose = classifier(groups, requests(db, seeds), cards, rejected)
-    decisions = []
+    if changed:
+        choose = classifier(groups, requests(db, seeds), cards, rejected)
+    decisions, hints = [], []
     for i in changed:
-        suggestions = []
-        group = choose(*incoming[i], *location(pool[i]), suggestions)
-        stamp = stamps[i] + ":" + json.dumps(suggestions, ensure_ascii=False) if group == WAIT else ""
-        decisions.append((i, group, stamp))
+        matches, common = [], []
+        group = choose(*incoming[i], *location(pool[i]), matches, common)
+        if i not in manual_wait and group != WAIT:
+            decisions.append((i, group, ""))
+            continue
+        if i in manual_wait:
+            common = [g for g in common if g != rejected.get(i) and i not in groups[g]]
+            matches = [g for g in matches if g != rejected.get(i) and i not in groups[g]]
+        stamp = stamps[i] + ":" + json.dumps(dict(matches=matches, common=common), ensure_ascii=False)
+        if i in manual_wait:
+            hints.append((i, stamp))
+        else:
+            decisions.append((i, WAIT, stamp))
     with db:
         db.execute("BEGIN IMMEDIATE")
-        ensure(db)
         # A manual edit or hide may have landed while the source logs were being read.
         if (links != db.execute(query).fetchall() or saved != entries(db) or
                 (board_undo.exists(db, "hidden_sessions") and
                  hidden != {r[0] for r in db.execute("SELECT id FROM hidden_sessions")})):
             return
-        db.executemany("INSERT OR REPLACE INTO auto_groups VALUES(?,?,?)", decisions)
+        if decisions:
+            ensure(db)
+            db.executemany("INSERT OR REPLACE INTO auto_groups VALUES(?,?,?)", decisions)
+        if hints or obsolete:
+            db.execute("CREATE TABLE IF NOT EXISTS manual_group_hints(id TEXT PRIMARY KEY, stamp TEXT NOT NULL)")
+            db.executemany("DELETE FROM manual_group_hints WHERE id=?", ((i,) for i in obsolete))
+            db.executemany("INSERT OR REPLACE INTO manual_group_hints VALUES(?,?)", hints)

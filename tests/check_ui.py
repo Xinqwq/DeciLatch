@@ -151,8 +151,14 @@ saved.set(orderKey("groups"),JSON.stringify(["z","y","x"]));
 const families=[{key:"x"},{key:"y"},{key:"z"},{key:"wait",waiting:true}];
 const familyOrder=()=>placedRows(families,"groups").map(g=>g.key);
 pinned.add("y");
-assert.deepEqual(familyOrder(),["wait","y","z","x"]);
-mode="recent";assert.deepEqual(familyOrder(),["wait","y","x","z"]);
+assert.deepEqual(familyOrder(),["y","wait","z","x"]);
+pinned.clear();
+const old=readPlacement("groups"), before=familyOrder();
+saved.set(orderKey("groups"),JSON.stringify(moveInList(old,before,0,1)));
+assert.deepEqual(familyOrder(),["z","wait","y","x"]);
+pinned.add("wait");assert.deepEqual(familyOrder(),["wait","z","y","x"]);
+pinned.clear();assert.deepEqual(familyOrder(),["z","wait","y","x"]);
+mode="recent";assert.deepEqual(familyOrder(),["x","y","z","wait"]);
 mode="manual";project="B";pinned.clear();
 assert.deepEqual(readPlacement("groups"),[]);
 const lane=orderedSessions([..."pcd12"].map(id=>({id})),true);
@@ -165,6 +171,8 @@ assert.equal(laneOrder(),"1pcd2");
 assert.equal(placedRows(lane,"lane:reply").map(a=>a.id).join(""),"pcd12");
 ''')
     relay_ui = js[js.index("const relayToggle="):js.index("let allMode=")]
+    bulk_ui = (js[js.index("function pendingBatches("):js.index("function pendingRows(")] +
+               js[js.index("function updateConfirmation("):js.index("async function confirmGroups(")])
     choices_ui = js[js.index("  const suggestions=named"):js.index("  filterGroups();")]
     group_ui = (js[js.index("const relationLabels="):js.index("const allStates=")] +
                 js[js.index("function relationIndex("):js.index("const boardRoot=")] +
@@ -206,6 +214,26 @@ assert.deepEqual(options.map(b=>b.value),["Books",pendingGroup]);
 assert.ok(options[0].suggested && !fields.groupName.value);
 options[0].onclick();assert.equal(fields.groupName.value,"Books");
 selection.push("a");assert.ok(!choices().some(b=>b.suggested));
+delete live.autoGroups.z;
+live.groupFallbacks={z:["Books","Missing"]};
+selection=["z"];assert.ok(choices()[0].suggested);
+assert.deepEqual(groupOptions("z"),["Books"]);
+''' + bulk_ui + r'''
+collections.push({kind:"group",title:"Drafts"});
+live.groupSuggestions.y=["Drafts"];
+const batches=pendingBatches(["x","y","z","b"].map(lookup));
+assert.deepEqual(batches.get("Books").map(a=>a.id),["x","z"]);
+assert.deepEqual(batches.get(null).map(a=>a.id),["y","b"]);
+const candidate=(id,first,closed=false)=>({parentElement:{dataset:{id}},dataset:{first},closest:()=>closed});
+const boardRoot={querySelectorAll:()=>[candidate("x","Books"),candidate("z","Drafts"),candidate("a","Other",true)]};
+fields.confirmPicked={};fields.feedPicked={classList:{toggle(){}}};
+let payload;
+const confirmGroups=(choices,first)=>payload={choices,first};
+for(const id of ["x","z","a","filtered"])picks.add(id);
+updateConfirmation();
+fields.confirmPicked.onclick();
+assert.deepEqual(payload,{choices:{x:"Books",z:"Drafts"},first:true});
+picks.clear();updateConfirmation();assert.ok(fields.confirmPicked.hidden);
 fields.relayToggle={setAttribute(){}};
 let scope="all";
 ''' + relay_ui + r'''
@@ -230,7 +258,7 @@ assert.equal(order("oldest"),"bac");
 assert.equal(order("project"),"cba");
 const group=[{items:[cards[0]]},{items:[cards[1],cards[2]]},{waiting:true,items:[]}];
 const rank=new Map([["c",0],["b",1],["a",2]]);
-assert.deepEqual(sortedFamilies(group,rank),[group[2],group[1],group[0]]);
+assert.deepEqual(sortedFamilies(group,rank),[group[1],group[0],group[2]]);
 sortChoices.value="manual";assert.equal(sortedFamilies(group,rank),group);
 assert.equal(dateLimit(0),0);
 assert.equal(dateLimit(1,new Date(2026,0,2,15)),+new Date(2026,0,2));

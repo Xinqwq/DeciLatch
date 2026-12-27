@@ -582,6 +582,7 @@ function card(item){
   box.append(top);
   if(eligible(item))relationNotes(box,item);
   box.append(title,excerpt);
+  if(!demo && relationsOf(item.id).some(link=>link.group.waiting))box.append(suggestionChips(item));
   contactRows(box,item);
   if(ag)box.append(el('div','activity',item.ids[0].slice(0,8)+' · '+(item.lastRole==='antigravity'?tr('最新回复'):item.lastRole?tr('最后为提问'):tr('暂无原文'))));
   if(tid){
@@ -757,6 +758,11 @@ function groupTitle(name){
 function hasSuggestion(id){
   return live.autoGroups?.[id] || relationsOf(id).some(link=>link.group.waiting);
 }
+function groupOptions(id){
+  const names=live.groupSuggestions?.[id];
+  return (names?.length?names:live.groupFallbacks?.[id] || []).filter(name=>
+    name!==pendingGroup && collections.some(g=>g.kind==='group' && g.title===name)).slice(0,3);
+}
 function groupLabel(id,name){
   if(live.autoGroups?.[id]!==name)return relationLabels.group;
   return name===pendingGroup?tr('待确认'):tr('自动分组');
@@ -831,7 +837,7 @@ function sortedFamilies(groups,visible){
     for(const {id} of g.items)first=Math.min(first,visible.get(id) ?? Infinity);
     return [g,first];
   }));
-  return [...groups].sort((a,b)=>Number(!!b.waiting)-Number(!!a.waiting) || rank.get(a)-rank.get(b));
+  return [...groups].sort((a,b)=>rank.get(a)-rank.get(b));
 }
 function readSort(value){
   const [mode,range]=(value || '').split('.');
@@ -1040,9 +1046,11 @@ function placedRows(rows,area){
   for(const row of rows){
     const id=area==='groups'?row.key:row.id;
     const key=area.startsWith('lane:')?bundles.get(id) || id:id;
-    if(!units.has(key))units.set(key,{items:[],fixed:area==='groups' && row.waiting?2:0,rank:ranks.get(key)??Infinity});
+    // Earlier saved lists excluded the pending group. Keep its default spot until the first move.
+    const rank=ranks.get(key) ?? (ranks.size && area==='groups' && row.waiting?-1:Infinity);
+    if(!units.has(key))units.set(key,{items:[],fixed:0,rank});
     const unit=units.get(key);
-    if(pinned.has(id) && !unit.fixed)unit.fixed=1;
+    if(pinned.has(id))unit.fixed=1;
     unit.items.push(row);
   }
   return [...units.values()].sort((a,b)=>b.fixed-a.fixed || a.rank-b.rank).flatMap(u=>u.items);
@@ -1100,6 +1108,16 @@ function orderControls(node,bar,id,title,drag=true){
     if(to<0 || to>=visible.length || from===to)return;
     savePlacement(area,moveInList(readPlacement(area),visible,from,to),'arrange',grip);
   }
+  if(family){
+    const pair=el('span','group-steps');
+    for(const step of [-1,1]){
+      const button=action('',e=>{e.preventDefault();move(step)},'icon');
+      button.title=(step<0?tr('上移分组'):tr('下移分组'))+' · '+title;
+      button.setAttribute('aria-label',button.title);
+      button.append(icon('arrow'));pair.append(button);
+    }
+    bar.append(pair);
+  }
   grip.onkeydown=e=>{
     if(!e.key.startsWith('Arrow'))return;
     e.preventDefault();move(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1);
@@ -1116,7 +1134,8 @@ function orderControls(node,bar,id,title,drag=true){
     const scroller=list.scrollHeight>list.clientHeight?list:boardRoot;
     const hitAt=(x,y)=>{
       const hit=document.elementFromPoint(x,y)?.closest(family?'.family':'.session');
-      return hit?.parentElement===list && hit!==node && hit.dataset.arrange?hit:null;
+      if(hit?.parentElement!==list || hit===node || !hit.dataset.arrange)return null;
+      return family && pinned.has(hit.dataset.arrange)!==fixed?null:hit;
     };
     const tick=()=>{
       const box=scroller.getBoundingClientRect();
@@ -1348,6 +1367,10 @@ function pickLabel(){
 function syncChecks(){
   for(const input of $('board').querySelectorAll('.relpick'))input.checked=picks.has(input.closest('[data-id]').dataset.id);
   pickLabel();
+  if(!demo){
+    for(const button of boardRoot.querySelectorAll('.suggestion-heading button'))button.sync();
+    updateConfirmation();
+  }
 }
 $('clearPicked').onclick=()=>{picks.clear();syncChecks()};
 $('feedPicked').onclick=()=>setHidden([...picks],true);
@@ -1369,7 +1392,94 @@ function relationButton(a){
   b.title=tr('管理「{0}」的关联',a.title);
   return b;
 }
-function overviewCard(a,kind){
+function suggestionChips(a){
+  const box=el('div','suggestions');
+  const options=groupOptions(a.id);
+  if(!options.length){
+    box.append(el('span','',tr('暂无推荐')),action(tr('选择分组'),()=>organize(a.id)));
+    return box;
+  }
+  box.dataset.first=options[0];
+  box.append(el('span','',live.groupSuggestions?.[a.id]?.length?tr('推荐'):tr('项目常用')));
+  for(const name of options){
+    const b=action('',()=>confirmGroups({[a.id]:name}),'suggestion');
+    b.title=tr('加入「{0}」',name);
+    b.setAttribute('aria-label',b.title);
+    b.append(el('span','',name));
+    box.append(b);
+  }
+  return box;
+}
+function pendingBatches(rows){
+  const batches=new Map();
+  for(const row of rows){
+    const name=groupOptions(row.id)[0] || '';
+    if(!batches.has(name))batches.set(name,[]);
+    batches.get(name).push(row);
+  }
+  // Keep one-off choices in the same row instead of spending a whole row on each.
+  const singles=[];
+  for(const [name,batch] of batches)if(batch.length===1){
+    singles.push(batch[0]);
+    batches.delete(name);
+  }
+  if(singles.length)batches.set(null,singles);
+  return batches;
+}
+function pendingRows(grid,rows){
+  const batches=pendingBatches(rows);
+  for(const [name,batch] of batches){
+    const header=el('div','suggestion-heading');
+    const label=name===null?(batches.size>1?tr('其他待确认'):tr('点组名确认，或勾选后批量确认')):name || tr('暂无推荐');
+    if(name)header.append(el('span','',tr('首选')));
+    header.append(el('strong','',label),el('span','number',batch.length));
+    if(batch.length>1){
+      const selected=()=>batch.every(row=>picks.has(row.id));
+      const all=action('',()=>{
+        const clear=selected();
+        for(const {id} of batch)if(clear)picks.delete(id);else picks.add(id);
+        syncChecks();
+      });
+      all.sync=()=>{
+        all.textContent=selected()?tr('取消选择'):tr('全选');
+        all.setAttribute('aria-label',all.textContent+' · '+label);
+      };
+      all.sync();
+      header.append(all);
+    }
+    if(batches.size>1 || batch.length>1)grid.append(header);
+    for(const {id,kind} of batch)grid.append(overviewCard(lookup(id),kind,true));
+  }
+}
+function updateConfirmation(){
+  const choices=new Map();
+  if(picks.size)for(const box of boardRoot.querySelectorAll('.suggestions[data-first]')){
+    const id=box.parentElement.dataset.id;
+    if(picks.has(id) && !box.closest('details:not([open])'))choices.set(id,box.dataset.first);
+  }
+  const button=$('confirmPicked');
+  button.hidden=!choices.size;
+  $('feedPicked').classList.toggle('primary',!choices.size);
+  if(choices.size){
+    button.textContent=tr('按首选确认 · {0}',choices.size);
+    button.onclick=()=>confirmGroups(Object.fromEntries(choices),true);
+  }
+}
+async function confirmGroups(choices,first=false){
+  if(savingTask)return;
+  savingTask=true;
+  try{
+    const result=await api('confirm-groups',{choices,first});
+    Object.assign(live,result);
+    const ids=Object.keys(choices);
+    for(const id of ids)picks.delete(id);
+    group(true);
+    toast(tr('已确认 {0} 张卡片的分组',ids.length));
+  }catch{ /* Keep the selection on failure. */ }
+  finally{savingTask=false}
+}
+
+function overviewCard(a,kind,waiting=false){
   const item=el('article','card session');
   item.dataset.id=a.id;
   const r=live.external[a.id],pending=r?.pending;
@@ -1407,8 +1517,9 @@ function overviewCard(a,kind){
     project.title=projectText(a.project);item.append(project);
   }
   const onBoard=scope==='all' && $('allView').value==='flat';
-  if(onBoard || (scope==='all' && (task || live.autoGroups?.[a.id])))relationNotes(item,a);
+  if(onBoard || (scope==='all' && (task || !waiting && live.autoGroups?.[a.id])))relationNotes(item,a);
   item.append(subject);
+  if(!demo && (waiting || onBoard && relationsOf(a.id).some(link=>link.group.waiting)))item.append(suggestionChips(a));
   if(r)dispatchInfo(item,r);
   contactRows(item,a);
   if(onBoard){
@@ -1490,7 +1601,7 @@ function renderOverview(rows,keep){
     if(scenes.length)metrics.push(tr('场景通过')+' '+scenes.filter(s=>s.result==='PASS').length+'/'+scenes.length);
     heading.append(el('small','',metrics.join('  ·  ')));
     summary.append(sign,heading);
-    if(!g.waiting)orderControls(section,summary,g.key,heading.title);
+    orderControls(section,summary,g.key,heading.title);
     if(outside.length){
       const toggle=action(full?tr('只看本项目'):tr('查看全组 +')+outside.length,()=>{
         if(full)fullGroups.delete(g.key);else fullGroups.add(g.key);
@@ -1510,9 +1621,9 @@ function renderOverview(rows,keep){
     function fill(){
       if(built)return;
       built=true;
-      for(const {id,kind} of placedRows(entries,g.key)){
-        grid.append(overviewCard(lookup(id),kind));
-      }
+      const ordered=placedRows(entries,g.key);
+      if(!demo && g.waiting)pendingRows(grid,ordered);
+      else for(const {id,kind} of ordered)grid.append(overviewCard(lookup(id),kind));
       if(!entries.length)grid.append(el('div','empty',tr('当前条件下没有匹配的成员')));
     }
     for(const x of entries)placed.add(x.id);
@@ -1526,8 +1637,17 @@ function renderOverview(rows,keep){
       if(e.target.closest('button,input'))return;
       try{remember(storage,section.open?'0':'1','group')}catch{}
     };
-    section.ontoggle=()=>{if(section.open)fill()};
+    section.ontoggle=()=>{
+      if(section.open)fill();
+      if(!demo && g.waiting && picks.size)updateConfirmation();
+    };
     body.append(section);
+  }
+  for(const pair of body.querySelectorAll('.group-steps')){
+    const section=pair.closest('.family'), fixed=pinned.has(section.dataset.arrange);
+    const blocked=other=>!other || pinned.has(other.dataset.arrange)!==fixed;
+    pair.firstChild.disabled=blocked(section.previousElementSibling);
+    pair.lastChild.disabled=blocked(section.nextElementSibling);
   }
   const others=rows.filter(a=>!placed.has(a.id));
   if(others.length){
@@ -1601,14 +1721,13 @@ function drawOrganizer(){
       tr('保存后，所选组会替换自动分组。以后只由你调整，已有的手动分组会保留。'):
       tr('用组名把会话放在一起。一个会话可以加入多个组。')
   }[kind.value];
-  const suggestions=named && selection.length===1 && live.autoGroups?.[head]===pendingGroup?
-    live.groupSuggestions?.[head] || []:[];
+  const suggestions=named && selection.length===1 && hasSuggestion(head)?groupOptions(head):[];
   const names=collections.filter(g=>g.kind==='group').map(g=>g.title);
-  const sorted=new Set([...suggestions.filter(name=>names.includes(name)),...names]);
+  const sorted=new Set([...suggestions,...names]);
   $('existingGroups').replaceChildren(...[...sorted].map(name=>{
     const button=action(groupTitle(name),()=>{$('groupName').value=name;readyToSave()});
     button.value=groupTitle(name);
-    if(suggestions.includes(name))button.prepend(el('b','',tr('推荐')));
+    if(suggestions.includes(name))button.prepend(el('b','',live.groupSuggestions?.[head]?.length?tr('推荐'):tr('项目常用')));
     return button;
   }));
   filterGroups();
@@ -2082,6 +2201,10 @@ function viewingSubtasks(){
   return scope==='tasks' && $('taskView').value==='cards';
 }
 function render(keep=false){
+  drawBoard(keep);
+  if(!demo && (picks.size || !$('confirmPicked').hidden))updateConfirmation();
+}
+function drawBoard(keep){
   arranging?.();
   if(scope==='all')pinned=new Set(readPlacement('pins'));
   const restoreHover=keep && !!litCard;
@@ -2292,7 +2415,7 @@ async function refresh(initial=false){
     const reload=(next.archiveSynced && next.archiveSynced!==archiveStamp) || (!initial && next.editStamp!==live.editStamp);
     const archive=reload?await api('cards',{},true):null;
     if(savingTask || before!==live.tasks){
-      next.tasks=live.tasks;next.relations=live.relations;next.autoGroups=live.autoGroups;next.groupSuggestions=live.groupSuggestions;
+      next.tasks=live.tasks;next.relations=live.relations;next.autoGroups=live.autoGroups;next.groupSuggestions=live.groupSuggestions;next.groupFallbacks=live.groupFallbacks;
     }
     next.relations ??= [];next.external ??= {};next.contacts ??= [];
     if(next.ag===null)next.ag=live.ag;
@@ -2307,7 +2430,8 @@ async function refresh(initial=false){
     if(moving || arranging || visibilityBusy || (!initial && undoing) || visibility!==hiddenIds || (!archive && JSON.stringify(next)===JSON.stringify(live)))return;
     const taskChange=JSON.stringify(next.tasks)!==JSON.stringify(live.tasks) || JSON.stringify(next.relations)!==JSON.stringify(live.relations)
       || JSON.stringify(next.autoGroups)!==JSON.stringify(live.autoGroups)
-      || JSON.stringify(next.groupSuggestions)!==JSON.stringify(live.groupSuggestions);
+      || JSON.stringify(next.groupSuggestions)!==JSON.stringify(live.groupSuggestions)
+      || JSON.stringify(next.groupFallbacks)!==JSON.stringify(live.groupFallbacks);
     const changed=!!archive || JSON.stringify(next.hidden)!==JSON.stringify(live.hidden) || JSON.stringify(next.external)!==JSON.stringify(live.external) || JSON.stringify(next.native)!==JSON.stringify(live.native) || JSON.stringify(next.ag)!==JSON.stringify(live.ag);
     const contactChange=JSON.stringify(next.contacts)!==JSON.stringify(live.contacts);
     live=next;

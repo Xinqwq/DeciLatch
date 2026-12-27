@@ -100,6 +100,9 @@ def check_purge(archive, board):
         archive.sync()
         with closing(archive.connect()) as db:
             board.migrate(db)
+            with db:
+                db.execute("CREATE TABLE manual_group_hints(id TEXT PRIMARY KEY, stamp TEXT NOT NULL)")
+                db.execute("INSERT INTO manual_group_hints VALUES(?, '')", (other,))
         api('/relate', dict(kind='group', owner='A', ids=[sid,other]))
         batch = api('/history', {})[0]['id']
         ticket = preview(sid)
@@ -121,6 +124,8 @@ def check_purge(archive, board):
         assert 'error' in purge(other, ticket)
         assert purge(other, preview(other)) == {'ok':True}
         assert not other_log.exists() and log.exists()
+        with closing(archive.connect()) as db:
+            assert not board.autogroup.manual_hints(db)
         assert api('/history', {})[0]['count']==1
         assert api('/undo', {'id':batch}) == {'ok': True}
         assert not api('/thread', {'id':other})
@@ -135,6 +140,58 @@ def check_purge(archive, board):
         assert not api('/find', {'q':'test'})
     print('OK: isolated permanent removal, fresh confirmation, file errors, batch undo and reimport guard')
 
+
+
+def check_manual_recommendations(board):
+    au = board.autogroup
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE TABLE relations(kind,owner,member);
+            CREATE TABLE members(id,mid);
+            CREATE TABLE lines(mid,role,body);
+            INSERT INTO members VALUES('archived',1);
+            INSERT INTO lines VALUES(1,'user','shader compiler');
+        """)
+        cards = {}
+        def add(sid, group, title='', cwd='graphics', project='Game'):
+            cards[sid] = dict(scope='main', title=title, cwd=cwd, project=project)
+            db.execute("INSERT INTO relations VALUES('group',?,?)", (group, sid))
+        with db:
+            for n in range(2):
+                add('render'+str(n), 'Rendering', 'shader compiler')
+            for n in range(3):
+                add('music'+str(n), 'Audio', 'sound effects', 'audio')
+            add('single', 'Tools', 'toolchain', 'tools', 'Lab')
+            add('archived', au.WAIT, '未命名会话 · deadbeef')
+            cards['archived']['archived'] = True
+            add('folder', au.WAIT)
+            add('project', au.WAIT, '新对话 · 12345678', 'unknown')
+            add('orphan', au.WAIT, '', 'tools', 'Lab')
+            add('rejected', au.WAIT)
+            au.ensure(db)
+            db.execute("INSERT INTO auto_groups VALUES('rejected','','Rendering')")
+        before = board.group_state(db)
+        au.refresh(db, cards, set())  # No new automatic sessions in this pass.
+        result = board.group_state(db)
+        assert result['relations'] == before['relations'] and not result['autoGroups']
+        assert au.entries(db) == {'rejected': ('', 'Rendering')}
+        assert result['groupSuggestions'] == {'archived': ['Rendering']}
+        assert result['groupFallbacks'] == {'folder': ['Rendering', 'Audio'], 'project': ['Audio','Rendering'],
+                                            'rejected': ['Audio']}
+        with patch.object(au, 'classifier', side_effect=AssertionError('unchanged hints')):
+            au.refresh(db, cards, set())
+        cards['new'] = dict(cards['folder'])
+        au.refresh(db, cards, set())
+        assert board.group_state(db)['groupFallbacks']['new'] == ['Rendering', 'Audio']
+        assert au.entries(db)['new'][0] == au.WAIT
+        with db:
+            au.manual(db, ['archived'], 'Rendering')
+            db.execute("INSERT INTO relations VALUES('group','Rendering','archived')")
+        assert 'archived' not in board.group_state(db)['groupSuggestions']
+        au.refresh(db, cards, set())
+        assert 'archived' not in au.manual_hints(db)
+        assert au.recommendations('old:["Audio"]') == (['Audio'], [])
+    print('OK: manual review hints, archived prompts, scoped fallbacks and unchanged manual feedback')
 
 
 def check_learning(au):
@@ -166,6 +223,7 @@ def check_learning(au):
         cards['other'] = session('立体烫金邀请函')
         au.refresh(db, cards, {'new','seed'})
         assert au.entries(db)['other'][0] == au.WAIT  # Auto guesses never become training data.
+    check_manual_recommendations(board)
     print('OK: learn on confirmation, retry, reject a previous guess, suggest alternatives, no self-training')
 
 
@@ -241,6 +299,49 @@ def check_auto(board, db, ag, manager, peer):
     assert choose('新会话', au.clean('给朋友做一张生日卡片'), '') == '贺卡'
     assert choose('新会话', '立体烫金邀请函', '') == '贺卡'
     print('OK: local grouping across sources, ambiguous input, retry, manual overrides, undo and ungroup')
+
+
+def check_confirm_groups(board, db, manager, peer):
+    api, au = board.api, board.autogroup
+    child = 'main/agent-1'
+    with db:
+        db.executemany("INSERT INTO relations VALUES('group',?,?)",
+                       [('Art', manager), ('Docs', peer), (au.WAIT, 'main'), ('Keep', 'main')])
+        au.ensure(db)
+        db.executemany("INSERT INTO auto_groups VALUES(?,?,?)",
+                       [(child, au.WAIT, 'old:["Docs","Art"]'), (NATIVE, au.WAIT, 'old:[]')])
+        db.execute("CREATE TABLE manual_group_hints(id TEXT PRIMARY KEY, stamp TEXT NOT NULL)")
+        db.execute("INSERT INTO manual_group_hints VALUES('main',?)", ('v:{"matches":[],"common":["Art"]}',))
+
+    def confirm(choices, first=True):
+        return api('/confirm-groups', dict(choices=choices, first=first))
+
+    for bad in (None, [], {}, {'': 'Art'}, {'main': 1}, {'main': 'x'*61}):
+        reject(confirm, bad)
+    before = board.group_state(db)
+    for bad in (manager, NATIVE, 'unknown', child):
+        assert 'error' in confirm({'main':'Art', bad:'Art'})  # Child's first choice is Docs.
+    assert 'error' in confirm({'main':'Other'}, False)
+    assert board.group_state(db) == before and not api('/history', {})
+    assert ['group','Art',child] in confirm({child:'Art'}, False)['relations']
+    assert api('/undo', {'id':api('/history', {})[0]['id']}) == {'ok': True}
+    selected = {'main':'Art',child:'Docs'}
+    api('/visibility', dict(id=child, hidden=True))
+    hidden = board.group_state(db)
+    assert 'error' in confirm(selected) and board.group_state(db) == hidden
+    api('/visibility', dict(id=child, hidden=False))
+    after = confirm(selected)
+    assert after['autoGroups'] == {NATIVE:au.WAIT}
+    assert ['group','Keep','main'] in after['relations']
+    for sid, group in selected.items():
+        assert ['group',group,sid] in after['relations'] and ['group',au.WAIT,sid] not in after['relations']
+    assert 'error' in confirm(selected) and board.group_state(db) == {k:after[k] for k in before}
+    entry = api('/history', {})[0]
+    assert entry['kind'] == 'link-group' and entry['count'] == 2
+    assert api('/undo', {'id':entry['id']}) == {'ok': True}
+    restored = board.group_state(db)
+    assert sorted(restored.pop('relations')) == sorted(before.pop('relations')) and restored == before
+    print('OK: one click, mixed pending batch, missing, stale and hidden selections, one undo')
 
 
 def check_history(board, db, manager, peer):
@@ -591,6 +692,11 @@ with sandbox() as (archive, board, ag, db):
         with closing(archive.connect()) as auto_db:
             board.migrate(auto_db)
             check_auto(board, auto_db, ag, mgr, peer)
+    with patch.object(archive, 'DB', archive.DATA / 'confirm.sqlite3'):
+        archive.sync(automatic=True)
+        with closing(archive.connect()) as confirm_db:
+            board.migrate(confirm_db)
+            check_confirm_groups(board, confirm_db, mgr, peer)
     check_learning(board.autogroup)
     check_purge(archive, board)
     assert ag.live.cli_relay("【批量审查】请只读检查本次提交")

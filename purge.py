@@ -65,7 +65,7 @@ def inspect(db, sid):
 
 def remove(db, sid):
     board_undo.forget(db, sid)
-    for table in ("hidden_sessions", "auto_groups", "edits"):
+    for table in ("hidden_sessions", "auto_groups", "manual_group_hints", "edits"):
         if board_undo.exists(db, table):
             db.execute("DELETE FROM " + table + " WHERE id=?", (sid,))
     db.execute("DELETE FROM relations WHERE kind='group' AND member=?", (sid,))
