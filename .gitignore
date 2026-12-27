@@ -55,7 +55,7 @@
 !/icons/codex.svg
 !/icons/kanban.ico
 !/icons/kanban.svg
-!/ai-kanban/
-!/ai-kanban/sidecar.json
-!/ai-kanban/main.mjs
+!/decilatch/
+!/decilatch/sidecar.json
+!/decilatch/main.mjs
 /snapshots/

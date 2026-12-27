@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-theme="apple">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Kanban · 对话看板</title>
+<title>DeciLatch · 德西拉奇 — 面向多Agent 的 DECI 治理与基线锁扣看板</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="/icons/kanban.svg">
 <script src="/locales.js"></script>
 <script src="/system.js"></script>
@@ -50,7 +50,8 @@
 <header class="glass">
   <div class="brand">
    <img class="logo" src="/icons/kanban.svg" width="38" height="38" alt="">
-   <h1>AI Kanban</h1>
+   <h1>DeciLatch<span lang="zh-CN"> · 德西拉奇</span></h1>
+   <span id="demoBadge" hidden>演示</span>
    <button class="product" id="switchProject" aria-haspopup="dialog" aria-controls="projectPanel"><svg aria-hidden="true"><use href="#i-project"/></svg><span id="product">选择项目</span><span aria-hidden="true">▾</span></button>
   </div>
   <button id="quick" aria-label="全局搜索" aria-keyshortcuts="Control+k Meta+k">
@@ -127,6 +128,7 @@
 </dialog>
 <dialog id="explain">
  <div class="row"><h2>本机同步和恢复</h2><button class="icon close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+ <p><strong>DeciLatch · 德西拉奇 — 面向多Agent 的 DECI 治理与基线锁扣看板</strong></p>
  <p>「全部会话」合并 Codex、Antigravity 和本机 Claude Code 会话。接续到 Codex 的会话只计一次，后台记录和空文件保留在各自分类。点击左上角项目名切换项目。默认「看板」按状态分列，点「分组」查看关系，点「表格」按项目、来源或时间排序。</p>
  <p>悬停卡片或用键盘聚焦，父子任务、同组和直接关联的卡片会一起高亮。点「显示列」可隐藏不需要的列，按项目记住选择。点「↳ 父任务 · 定位」或子卡标题跳到父卡，点「打开 Codex」或「打开 Antigravity」进入对应客户端，点「查看原文」可读本机记录。</p>
  <p>卡片上的「→ 已发」「← 收到」「⇄ 往来」显示这条会话与哪些会话联系过，包含同一客户端内和跨客户端的联系。悬停可看收发次数与最近联系时间，点击可定位对方。看板仅显示本机记录里能识别的联系，不能据此判断对方是否已读。联系记录不会改变分组、父子关系或验收结果。</p>

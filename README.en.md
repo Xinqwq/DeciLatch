@@ -1,9 +1,14 @@
 <a name="top"></a>
 <p align="center"><a href="README.md">简体中文</a> &nbsp; · &nbsp; <a href="README.ja.md">日本語</a> &nbsp; · &nbsp; <strong>● English</strong></p>
 
-<h1 align="center"><img src="docs/banner.svg" width="100%" alt="AI Kanban"></h1>
+<p align="center"><img src="docs/banner.svg" width="100%" alt=""></p>
 
-<p align="center"><strong>Follow a conversation across agents and projects without losing the thread.</strong><br>Organize Codex, Antigravity and Claude Code sessions by project on one Windows board.</p>
+<h1 align="center">DeciLatch · 德西拉奇 — A board for multi-agent DECI governance and baseline protection</h1>
+
+<p align="center">Organize Codex, Antigravity and Claude Code sessions by project on one Windows board.</p>
+
+Review subtasks individually or in bulk from the parent task. The board saves those decisions locally. **Baseline protection** keeps local PMP role assignments and review decisions intact when you reimport a list or read a newer Git snapshot. The board shows the source status from the snapshot separately.
+
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
 <p align="center"><a href="#demo">Try the demo</a> &nbsp; / &nbsp; <a href="#setup">Setup</a> &nbsp; / &nbsp; <a href="#relations">Relationships</a> &nbsp; / &nbsp; <a href="#privacy">Privacy</a> &nbsp; / &nbsp; <a href="#license">License</a></p>
 
@@ -19,7 +24,7 @@
 
 ## ⚡ Try the demo
 
-From the repository root, run this with **Python 3.12**. The read-only demo needs no AI account or client and never reads your own sessions.
+From the `DeciLatch` repository root, run this with **Python 3.12**. The read-only demo needs no AI account or client and never reads your own sessions.
 
 ```powershell
 python -B board.py --demo
@@ -58,13 +63,15 @@ Search **All projects** for **INT4**. Why are the logits identical before and af
 
 ## 🛠️ Run the local board
 
-AI Kanban runs on Windows with Python 3.12, SQLite and the static files in this repository. It uses only the Python standard library and listens on [127.0.0.1:47631](http://127.0.0.1:47631/).
+DeciLatch runs on Windows with Python 3.12, SQLite and the static files in this repository. It uses only the Python standard library and listens on [127.0.0.1:47631](http://127.0.0.1:47631/).
 
 > [!IMPORTANT]
 > Local mode indexes conversation records under your Windows account. Keep the data folder private and outside the repository. Client updates can change the format of these records.
 
-1. Create `AI-Kanban-Data` at the root of the drive that holds this repository. To use a different folder, set the `AI_KANBAN_DATA` environment variable to its full path. Restrict access to your Windows account.
-2. Copy [config.example.json](config.example.json) into that folder as `config.json`. Set `project` to your project root and `name` to its display name. Keep the other keys in the file. If you're moving an existing installation, reuse your configuration and database.
+**Upgrading from an earlier version.** DeciLatch automatically recognizes the old `AI_KANBAN_DATA` environment variable and `AI-Kanban-Data` folder. Keep your existing configuration and database. DeciLatch also recognizes an Antigravity extension already installed under `ai-kanban`. If you move the repository, update the target and working directory of your startup shortcut.
+
+1. Create `DeciLatch-Data` at the root of the drive that holds this repository. To use a different folder, set the `DECILATCH_DATA` environment variable to its full path. Restrict access to your Windows account.
+2. Copy [config.example.json](config.example.json) into that folder as `config.json`. Set `project` to your project root and `name` to its display name. Keep the other keys in the file.
 3. Double-click [打开看板.cmd](打开看板.cmd). If the board is already running, the launcher opens the existing instance.
 
 <details>
@@ -96,7 +103,7 @@ Keep your configuration and review files outside the board repository.
    "<Python folder>\pythonw.exe" -B "<repository folder>\launch.pyw" --quiet
    ```
 
-3. Set **Start in** to the repository folder. Remove any duplicate shortcuts for AI Kanban.
+3. Set **Start in** to the repository folder. Remove any duplicate shortcuts for DeciLatch.
 
 At your next sign-in, the board starts in the background without opening a browser. Closing Codex or your browser leaves it running.
 
@@ -112,7 +119,7 @@ Every 30 seconds, the local service checks `%USERPROFILE%\.claude\projects` for 
 
 ## 🖥️ Use the system tray
 
-Hover over the blue and purple stack of cards. The Windows tooltip shows **AI Kanban · All projects** on the first line, **In progress** and **In review** counts on the second, and **Last sync** on the third.
+Hover over the blue and purple stack of cards. The Windows tooltip shows **DeciLatch · All projects** on the first line, **In progress** and **In review** counts on the second, and **Last sync** on the third.
 
 Counts refresh every 30 seconds across all projects, regardless of filters or hidden columns. If a sync fails, the tooltip flags the error and keeps the last successful counts.
 
@@ -204,8 +211,8 @@ To migrate manually, stop the service and run `python -B migrate.py`. The first 
 
 To enable **Open Antigravity ↗**, use the default Windows installation of Antigravity Desktop and its bundled `sidecar_sdk`.
 
-1. Copy the [ai-kanban](ai-kanban) folder to `%USERPROFILE%\.gemini\config\sidecars\ai-kanban`. Update both extension files when upgrading.
-2. Enable **AI Kanban** under **Automations** in Antigravity. No credentials are required.
+1. Copy the [decilatch](decilatch) folder to `%USERPROFILE%\.gemini\config\sidecars\decilatch`. Update both extension files when upgrading.
+2. Enable **DeciLatch** under **Automations** in Antigravity. No credentials are required.
 3. Click **Open Antigravity ↗** on the board, a card in the Antigravity view or a title in the table. **Scene lead** opens the lead review session. For command-line sessions, use **View transcript**.
 
 The extension fetches a short-lived session ID from the local board and calls `sidecar.ui.toggleConversation`. Switching sessions sends no message and starts no work. The board confirms the switch request once the extension responds. If it times out, try again or open **View transcript**.

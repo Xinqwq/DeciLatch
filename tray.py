@@ -10,7 +10,7 @@ OPEN, RELOAD, EXIT = 1, 2, 3
 WM_TRAY, WM_TIMER, WM_CLOSE = 0x8001, 0x113, 0x10
 WM_STATUS = WM_TRAY + 1
 WM_LBUTTONDBLCLK, WM_CONTEXTMENU, NIN_KEYSELECT = 0x203, 0x7B, 0x401
-CLASS_NAME = "AIKanban.Tray"
+CLASS_NAME = "DeciLatch.Tray"
 STRINGS = {
     "zh": ("打开看板(&O)", "重启看板(&R)", "退出(&X)", "全部项目", "进行中 {} · 待验收 {}",
            "上次同步", "同步异常", "正在同步…", "运行中"),
@@ -132,7 +132,7 @@ def run(open_board, api=None):
     created = user.RegisterWindowMessageW("TaskbarCreated")
     notify = shell.Shell_NotifyIconW
     data = NotifyIcon(size=ct.sizeof(NotifyIcon), id=1, flags=0x87, callback=WM_TRAY,
-                      tip="AI Kanban · " + labels[7 if api else 8], version=4)
+                      tip="DeciLatch · " + labels[7 if api else 8], version=4)
     stopped = threading.Event()
     status_text = ""
 
@@ -167,7 +167,7 @@ def run(open_board, api=None):
             elif command in (RELOAD, EXIT):
                 user.PostQuitMessage(RESTART if command == RELOAD else 0)
         elif msg == WM_STATUS:
-            data.tip = "AI Kanban · " + labels[3] + "\n" + status_text
+            data.tip = "DeciLatch · " + labels[3] + "\n" + status_text
             notify(1, ct.byref(data))  # NIM_MODIFY
         elif msg == created or msg == WM_TIMER:
             register()
@@ -181,7 +181,7 @@ def run(open_board, api=None):
     cls = WindowClass(proc=handle, instance=instance, name=CLASS_NAME)
     if not user.RegisterClassW(ct.byref(cls)):
         raise ct.WinError(ct.get_last_error())
-    hwnd = w.HWND(user.CreateWindowExW(0, CLASS_NAME, "AI Kanban", 0, 0, 0, 0, 0, None, None, instance, None))
+    hwnd = w.HWND(user.CreateWindowExW(0, CLASS_NAME, "DeciLatch", 0, 0, 0, 0, 0, None, None, instance, None))
     try:
         if not hwnd:
             raise ct.WinError(ct.get_last_error())

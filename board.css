@@ -88,6 +88,7 @@ header{padding:11px 16px;gap:16px;flex:none;position:relative;z-index:1}
 .brand{gap:11px;white-space:nowrap;margin-right:auto;min-width:0}
 .logo{width:38px;height:38px;flex:none;object-fit:contain}
 h1{font-size:21px;letter-spacing:-.6px;font-weight:720}
+#demoBadge{font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--ink);border-radius:7px;padding:2px 7px}
 .product{margin-left:6px;gap:7px;color:var(--ink);font-weight:600;background:var(--accent-soft)}
 #product{overflow:hidden;text-overflow:ellipsis;max-width:200px}
 .product svg{color:var(--ink)}
@@ -439,6 +440,7 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
   .product{gap:5px;padding-left:10px;margin-left:0}
   .logo{height:34px;width:34px}
   h1{font-size:19px}
+  h1 span{display:none}
   #quick{width:auto}
   #quick kbd{display:none}
   .language-picker{gap:4px;padding-inline:7px}
@@ -452,7 +454,8 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
 @media(max-width:799px){
   :root{--gap:9px}
   .brand{gap:8px}
-  h1,#quick span{display:none}
+  #quick span,#sync span{display:none}
+  #sync{width:36px;padding:0;flex:none}
   #quick{width:36px;padding:0;flex:none}
   .product{padding-inline:8px}
   .tools{gap:7px}
@@ -529,7 +532,7 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
   .option{padding-inline:7px;gap:6px;font-size:13px}
   .option small{max-width:42%;overflow:hidden;text-overflow:ellipsis}
 }
-@media(max-width:425px){
+@media(max-width:560px){
   header{flex-wrap:wrap;justify-content:space-between}
   .brand{width:100%}
   .product{flex:1}

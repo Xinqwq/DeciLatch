@@ -10,8 +10,33 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from tray import RESTART
 
-with TemporaryDirectory() as temp, patch.dict(os.environ, AI_KANBAN_DATA=temp):
-    start = runpy.run_path(str(root / "launch.pyw"))["launch"]
+with TemporaryDirectory() as temp, patch.dict(os.environ, DECILATCH_DATA=temp, AI_KANBAN_DATA=temp + "-old"):
+    (Path(temp) / "config.json").write_bytes((root / "config.example.json").read_bytes())
+    launcher = runpy.run_path(str(root / "launch.pyw"))
+    start = launcher["launch"]
+    import archive
+    assert launcher["DATA"] == archive.DATA == Path(temp)
+    assert archive.DB == Path(temp) / "archive.sqlite3"
+    with patch.dict(os.environ, DECILATCH_DATA="", AI_KANBAN_DATA=temp):
+        assert archive.data_directory() == Path(temp)
+    with patch.dict(os.environ, DECILATCH_DATA="", AI_KANBAN_DATA=""):
+        drive = Path(temp) / "drive"
+        current, legacy = drive / "DeciLatch-Data", drive / "AI-Kanban-Data"
+        assert archive.data_directory(drive) == current
+        assert not drive.exists()
+        legacy.mkdir(parents=True)
+        (legacy / "config.json").write_text("{}", encoding="utf8")
+        assert archive.data_directory(drive) == legacy
+        old_db = legacy / "archive.sqlite3"
+        old_db.write_bytes(b"existing archive")
+        current.mkdir()
+        (current / "config.json").write_text("{}", encoding="utf8")
+        assert archive.data_directory(drive) == legacy
+        (current / "archive.sqlite3").touch()
+        assert archive.data_directory(drive) == legacy
+        (current / "archive.sqlite3").write_bytes(b"migrated archive")
+        assert archive.data_directory(drive) == current
+        assert old_db.read_bytes() == b"existing archive"
     log = Path(temp) / "startup.log"
     with patch.object(sys, "argv", ["launch.pyw", "--quiet"]), patch("subprocess.call", return_value=0) as run:
         start()
@@ -36,4 +61,4 @@ with TemporaryDirectory() as temp, patch.dict(os.environ, AI_KANBAN_DATA=temp):
             assert exit_code.code == 2 and run.call_count == 4
         else:
             raise AssertionError("retry limit ignored")
-print("OK: silent startup, single browser launch, duplicate exit, retry limit and local exit log")
+print("OK: DeciLatch and legacy data paths, silent startup, single browser launch, duplicate exit, retry limit and local exit log")

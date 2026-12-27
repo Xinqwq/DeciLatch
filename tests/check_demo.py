@@ -70,9 +70,10 @@ def check_language(lang):
 
 
 with TemporaryDirectory() as folder:
-    os.environ["AI_KANBAN_DATA"] = folder
+    os.environ["DECILATCH_DATA"] = folder
+    os.environ["AI_KANBAN_DATA"] = str(Path(folder) / "old")
     import board
-    assert board.DEMO and board.PORT == 47632
+    assert board.DEMO and board.PORT == 47632 and board.DATA == Path(folder)
     with ThreadingHTTPServer((board.HOST, 0), board.Handler) as server:
         board.PORT = server.server_port
         board.URL = f"http://{board.HOST}:{board.PORT}"

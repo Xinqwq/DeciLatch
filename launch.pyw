@@ -1,15 +1,11 @@
 """Keep the local board running in the signed-in Windows session."""
-import os
 import subprocess
 import sys
 import time
 from datetime import datetime
-from pathlib import Path
 
+from archive import DATA, ROOT
 from tray import RESTART
-
-ROOT = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("AI_KANBAN_DATA", Path(ROOT.anchor) / "AI-Kanban-Data"))
 
 
 def launch():

@@ -1,9 +1,14 @@
 <a name="top"></a>
 <p align="center"><strong>● 简体中文</strong> &nbsp; · &nbsp; <a href="README.ja.md">日本語</a> &nbsp; · &nbsp; <a href="README.en.md">English</a></p>
 
-<h1 align="center"><img src="docs/banner.svg" width="100%" alt="AI Kanban"></h1>
+<p align="center"><img src="docs/banner.svg" width="100%" alt=""></p>
 
-<p align="center"><strong>一张看板，串起分散在不同项目和 AI 助手里的会话。</strong><br>在 Windows 上按项目整理 Codex、Antigravity 和 Claude Code 的会话。</p>
+<h1 align="center">DeciLatch · 德西拉奇 — 面向多Agent 的 DECI 治理与基线锁扣看板</h1>
+
+<p align="center">在 Windows 上按项目整理 Codex、Antigravity 和 Claude Code 的会话。</p>
+
+在父任务下逐项或批量验收子任务，结果记在本机。**基线锁扣**保护的是已经确认的分工和验收结论。重新导入外部清单或读取新的 Git 快照，都不会覆盖本机的 PMP 角色归属和验收结果。快照中的来源状态单独显示。
+
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
 <p align="center"><a href="#demo">试用演示</a> &nbsp; / &nbsp; <a href="#setup">接入本机</a> &nbsp; / &nbsp; <a href="#relations">会话关系</a> &nbsp; / &nbsp; <a href="#privacy">隐私</a> &nbsp; / &nbsp; <a href="#license">许可</a></p>
 
@@ -19,7 +24,7 @@
 
 ## ⚡ 先试一局
 
-装好 **Python 3.12**，在仓库根目录运行。演示只读，不需要 AI 账号或客户端，也不会读取你的会话。
+装好 **Python 3.12**，在仓库根目录 `DeciLatch` 运行。演示只读，不需要 AI 账号或客户端，也不会读取你的会话。
 
 ```powershell
 python -B board.py --demo
@@ -61,9 +66,11 @@ python -B board.py --demo
 正式看板仅监听 [127.0.0.1:47631](http://127.0.0.1:47631/)，使用 Python 3.12 标准库、SQLite 和本地静态文件。
 
 > [!IMPORTANT]
-> 本机模式会索引当前 Windows 账户的客户端记录。请把配置、数据库和验收文件放在仓库外，限制数据目录的访问权限，避免放进公共共享目录。迁移时沿用原配置和数据库。
+> 本机模式会索引当前 Windows 账户的客户端记录。请把配置、数据库和验收文件放在仓库外，限制数据目录的访问权限，避免放进公共共享目录。
 
-1. **建数据目录。** 在仓库所在盘的根目录创建 `AI-Kanban-Data`。也可以用环境变量 `AI_KANBAN_DATA` 指定其他专用目录。
+**从旧版迁移。** DeciLatch 自动识别旧环境变量 `AI_KANBAN_DATA` 和原数据目录 `AI-Kanban-Data`。沿用原配置和数据库即可。已安装在 `ai-kanban` 目录的 Antigravity 扩展仍可识别。移动仓库后，请将自启快捷方式的目标和起始位置改到新目录。
+
+1. **建数据目录。** 在仓库所在盘的根目录创建 `DeciLatch-Data`。也可以用环境变量 `DECILATCH_DATA` 指定其他专用目录。
 2. **填项目配置。** 把[示例配置](config.example.json)复制到数据目录，改名为 `config.json`。将 `project` 改为项目根目录，`name` 改为显示名，按需填写下表中的字段。
 3. **打开看板。** 双击 [打开看板.cmd](打开看板.cmd)。若服务已运行，会直接打开现有看板。
 
@@ -111,7 +118,7 @@ python -B board.py --demo
 
 | 操作 | 效果 |
 | --- | --- |
-| 悬停 | 第一行是「AI Kanban · 全部项目」，第二行是「进行中」和「待验收」数量，第三行是上次成功同步时间 |
+| 悬停 | 第一行是「DeciLatch · 全部项目」，第二行是「进行中」和「待验收」数量，第三行是上次成功同步时间 |
 | 双击或右键选「打开看板」 | 打开主页 |
 | 右键选「重启看板」 | 等当前请求结束后静默重启 |
 | 右键选「退出」 | 停止本次服务和启动器，保留下次登录自启 |
@@ -216,8 +223,8 @@ python -B board.py --demo
 
 使用安装在 Windows 默认位置的 Antigravity 桌面版及其自带的 `sidecar_sdk`，无需填写凭据。
 
-1. 将仓库里的 [ai-kanban](ai-kanban) 目录复制到 `%USERPROFILE%\.gemini\config\sidecars\ai-kanban`。
-2. 在 Antigravity 的「自动化」里启用 **AI Kanban**。
+1. 将仓库里的 [decilatch](decilatch) 目录复制到 `%USERPROFILE%\.gemini\config\sidecars\decilatch`。
+2. 在 Antigravity 的「自动化」里启用 **DeciLatch**。
 3. 回到看板，单击「打开 Antigravity ↗」。来源页可点卡片，表格可点标题，「场景总控」直达验收会话。
 
 跳转只切换会话，不会发消息或续跑任务。扩展响应后，看板提示已请求切换。超时可重试或点「查看原文」。命令行记录仍用「查看原文」。

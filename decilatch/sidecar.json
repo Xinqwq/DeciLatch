@@ -3,16 +3,16 @@
   "args": [
     "main.mjs"
   ],
-  "display_name": "AI Kanban",
-  "description": "从本机 AI 看板切换到指定的 Antigravity 会话。",
+  "display_name": "DeciLatch · 德西拉奇",
+  "description": "从本机 DeciLatch 看板切换到指定的 Antigravity 会话。",
   "has_web_ui": true,
   "ui_config": {
-    "display_name": "AI Kanban",
+    "display_name": "DeciLatch · 德西拉奇",
     "views": [
       {
         "path": "/",
         "entrypoint": "SIDECAR_UI_ENTRYPOINT_SIDEBAR",
-        "title": "AI Kanban",
+        "title": "DeciLatch · 德西拉奇",
         "lazy": false
       }
     ]

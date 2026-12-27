@@ -79,7 +79,8 @@ def open_antigravity(db, sid):
     card = ag_history.cards(db, sid).get(sid)
     if not card or not card["agDesktop"]:
         raise ValueError
-    if not (ag_history.HOME / "config/sidecars/ai-kanban/sidecar.json").is_file():
+    if not any((ag_history.HOME / "config/sidecars" / folder / "sidecar.json").is_file()
+               for folder in ("decilatch", "ai-kanban")):
         return {"error": "未安装 Antigravity 看板扩展，仍可查看原文。"}
     try:
         os.startfile(str(Path(os.environ["LOCALAPPDATA"]) / "Programs/antigravity/Antigravity.exe"))
@@ -94,7 +95,7 @@ def open_antigravity(db, sid):
         if ag_ready.wait_for(lambda: ag_target is not target, timeout=12):
             return {"opened": True}
         ag_target = None
-        return {"error": "未收到 Antigravity 回应。请确认已启用 AI Kanban 扩展，也可查看原文。"}
+        return {"error": "未收到 Antigravity 回应。请确认已启用 DeciLatch 扩展，也可查看原文。"}
 
 
 def cards(db, sid=None):

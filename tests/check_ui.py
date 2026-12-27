@@ -79,7 +79,7 @@ assert re.search(r'<input id="query"[^>]*></label>\s*<details id="columnPicker"'
 assert "kanban.columns." in js and "visibleRows(rows)" in js and "jump-target" in css
 assert "pointerover" in js and "pointerout" in js and "#board.tracing" in css
 if node := shutil.which("node"):
-    subprocess.run([node, '--check', board.ROOT / 'ai-kanban/main.mjs'], check=True)
+    subprocess.run([node, '--check', board.ROOT / 'decilatch/main.mjs'], check=True)
     order = js[js.index("const contactIndex="):js.index("const boardRoot=")]
     sessions = js[js.index("function sessionLabel("):js.index("let taskId,")]
     subprocess.run([node, "-"], check=True, text=True, encoding="utf8", input=order+sessions+r'''

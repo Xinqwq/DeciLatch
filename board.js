@@ -1721,7 +1721,8 @@ async function load(){
   const result=await api('cards');
   demo=!!result.demo;
   if(demo){
-    document.title=document.querySelector('h1').textContent=tr('AI Kanban · 演示');
+    document.title=tr('DeciLatch · 德西拉奇 · 演示');
+    $('demoBadge').hidden=false;
     document.querySelector('.online').textContent=tr('演示模式');
     $('sync').hidden=true;
     $('manager').title=tr('查看场景总控示例');

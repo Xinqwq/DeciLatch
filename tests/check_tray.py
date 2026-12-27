@@ -63,7 +63,7 @@ def exercise(selection, api=None):
         assert menu.call_count == 3 and opened.call_count == 2
         assert calls == ([0, 4, 1, 2] if api else [0, 4, 2])
         if api:
-            assert tips[0].startswith("AI Kanban · 全部项目\n进行中 3 · 待验收 3\n上次同步 ")
+            assert tips[0].startswith("DeciLatch · 全部项目\n进行中 3 · 待验收 3\n上次同步 ")
             assert "异常" not in tips[0]
         return result
 

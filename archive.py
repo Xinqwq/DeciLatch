@@ -10,7 +10,24 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("AI_KANBAN_DATA", Path(ROOT.anchor) / "AI-Kanban-Data"))
+
+
+def data_directory(drive=Path(ROOT.anchor)):
+    override = os.environ.get("DECILATCH_DATA") or os.environ.get("AI_KANBAN_DATA")
+    if override:
+        return Path(override)
+    current, legacy = drive / "DeciLatch-Data", drive / "AI-Kanban-Data"
+    # A fresh config or an empty database must not hide an existing archive.
+    for folder in (current, legacy):
+        db = folder / "archive.sqlite3"
+        if db.is_file() and db.stat().st_size:
+            return folder
+    if not (current / "config.json").is_file() and (legacy / "config.json").is_file():
+        return legacy
+    return current
+
+
+DATA = data_directory()
 DEMO = sys.argv[1:2] == ["--demo"]
 CONFIG = json.loads(((ROOT / "config.example.json") if DEMO else (DATA / "config.json")).read_text(encoding="utf-8-sig"))
 PROJECT_NAME = CONFIG["name"]
