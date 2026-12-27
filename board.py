@@ -27,7 +27,7 @@ ROLES = {"user": "用户", "assistant": "Claude", "event": "会话事件", "summ
 STATIC = {"/": ("index.html", "text/html"), "/board.css": ("board.css", "text/css"),
           "/board.js": ("board.js", "text/javascript"), "/themes.js": ("themes.js", "text/javascript"),
           "/themes.css": ("themes.css", "text/css")}
-for brand in ("codex", "claude", "antigravity"):
+for brand in ("codex", "claude", "antigravity", "kanban"):
     STATIC[f"/icons/{brand}.svg"] = (f"icons/{brand}.svg", "image/svg+xml")
 sync_lock = threading.Lock()
 ag_ready = threading.Condition()

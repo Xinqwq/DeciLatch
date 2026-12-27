@@ -10,6 +10,7 @@ from urllib.request import urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import board
 
+assert board.STATIC["/icons/kanban.svg"] == ("icons/kanban.svg", "image/svg+xml")
 for url, (filename, mime) in board.STATIC.items():
     with urlopen(board.URL + url, timeout=5) as response:
         assert response.headers.get_content_type() == mime
@@ -30,6 +31,8 @@ html, js, css, themes, colors = [
 ids = re.findall(r' id="([^"]+)"', html)
 assert len(ids) == len(set(ids)) and set(re.findall(r"\$\('([^']+)'\)", js)) <= set(ids)
 assert '<select' not in html and html.index('/themes.js') < html.index('/themes.css')
+assert re.search(r'<link rel="icon"[^>]*href="/icons/kanban\.svg"', html)
+assert '<img class="logo" src="/icons/kanban.svg"' in html and 'i-logo' not in html
 palettes = set(re.findall(r'"(\w+)":', themes))
 assert len(palettes) == 6 and palettes == set(re.findall(r'data-palette="(\w+)"', colors))
 assert palettes == set(re.findall(r'data-theme="(\w+)"', colors))
@@ -42,7 +45,7 @@ assert {"organizer", "allView", "relationKind", "pickMatches", "saveRelations"} 
 assert set(re.findall(r"([a-z]+):'", re.search(r"const relationLabels=\{([^}]+)", js)[1])) == {
     "task", "group", "related"
 }
-for brand in ('codex', 'claude', 'antigravity'):
+for brand in ('codex', 'claude', 'antigravity', 'kanban'):
     svg = (board.ROOT / 'icons' / (brand+'.svg')).read_text(encoding='utf8')
     assert 'currentColor' not in svg and '#' in svg
     if brand=='claude':

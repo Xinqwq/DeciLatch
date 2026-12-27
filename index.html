@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Kanban · 对话看板</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="/icons/kanban.svg">
 <script src="/themes.js"></script>
 <link rel="stylesheet" href="/themes.css">
 <link rel="stylesheet" href="/board.css">
@@ -10,7 +11,6 @@
 </head>
 <body>
 <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
- <symbol id="i-logo" viewBox="0 0 24 24"><rect x="2" y="3" width="5" height="18" rx="1.7"/><rect x="9.5" y="3" width="5" height="12" rx="1.7"/><rect x="17" y="3" width="5" height="15" rx="1.7"/></symbol>
  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M5 9a8 8 0 0 1 14-2l1 3M4 14l1 3a8 8 0 0 0 14-2"/></symbol>
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1z"/></symbol>
@@ -45,7 +45,7 @@
 </svg>
 <header class="glass">
   <div class="brand">
-   <div class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg></div>
+   <img class="logo" src="/icons/kanban.svg" width="38" height="38" alt="">
    <h1>AI Kanban</h1>
    <button class="product" id="switchProject" aria-haspopup="dialog" aria-controls="projectPanel"><svg aria-hidden="true"><use href="#i-project"/></svg><span id="product">选择项目</span><span aria-hidden="true">▾</span></button>
   </div>

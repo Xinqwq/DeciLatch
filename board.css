@@ -86,13 +86,7 @@ header,.brand,.product,.row,.tools,.filters,.heading,.threadbar,.drawerbar,.extr
 }
 header{padding:11px 16px;gap:16px;flex:none;position:relative;z-index:1}
 .brand{gap:11px;white-space:nowrap;margin-right:auto;min-width:0}
-.logo{
-  position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;
-  background:radial-gradient(ellipse at 22% 0,#ffffff8c,transparent 63%),
-             linear-gradient(142deg,var(--sky),var(--accent) 57%,var(--ink));
-  box-shadow:inset 0 1px 2px #fffd,inset 0 -2px 4px #0002,0 4px 10px var(--glow);
-}
-.logo svg{stroke:none;fill:var(--button-text);width:24px;height:24px;filter:drop-shadow(0 1px 2px #0002)}
+.logo{width:38px;height:38px;flex:none;object-fit:contain}
 h1{font-size:21px;letter-spacing:-.6px;font-weight:720}
 .product{margin-left:6px;gap:7px;color:var(--ink);font-weight:600;background:var(--accent-soft)}
 #product{overflow:hidden;text-overflow:ellipsis;max-width:200px}
@@ -459,8 +453,7 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
 }
 @media(max-width:620px){
   header{gap:7px;padding:9px 10px}
-  .logo{width:30px;height:30px;border-radius:10px}
-  .logo svg{width:20px;height:20px}
+  .logo{width:30px;height:30px}
   h1{font-size:17px}
   #quick,#sync{width:34px;height:33px;padding:0;flex:none}
   #quick span,#sync span{display:none}
@@ -501,7 +494,7 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
   #view svg{width:15px}
   .filters:has(#manager[hidden]):has(#scenes[hidden]) #stars{margin-right:auto}
   #refine{gap:4px}
-  .product svg,.brand .logo{display:none}
+  .product svg{display:none}
   .product{font-size:12px;padding-inline:6px}
   .content,.workspace{gap:7px}
   #tabs .number{padding-inline:1px}
@@ -512,7 +505,8 @@ mark{background:#ffe19d;color:#27211a;border-radius:4px}
 }
 @media(max-width:365px){
   h1{font-size:15px}
-  .logo{display:none}
+  .logo{width:24px;height:24px}
+  .product{gap:2px;padding-inline:3px}
   #view .segment{font-size:0;gap:0}
 }
 /* Cross-source sessions */
