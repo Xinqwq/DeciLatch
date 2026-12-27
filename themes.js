@@ -1,12 +1,12 @@
 'use strict';
 // Applied in the head before styles load. The server disallows inline scripts.
 const palettes = {
-  "apple": "苹果极简",
-  "celadon": "汝窑天青",
-  "ming": "宣纸朱砂",
-  "sage": "青林护眼",
-  "linear": "暮紫星夜",
-  "obsidian": "黑金曜石"
+  "apple": tr('苹果极简'),
+  "celadon": tr('汝窑天青'),
+  "ming": tr('宣纸朱砂'),
+  "sage": tr('青林护眼'),
+  "linear": tr('暮紫星夜'),
+  "obsidian": tr('黑金曜石')
 };
 const themeKey='kanban.theme';
 try{

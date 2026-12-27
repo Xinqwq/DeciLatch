@@ -17,6 +17,8 @@
 !/LICENSE
 !/LICENSE_CN.md
 !/demo.json
+!/demo.ja.json
+!/demo.en.json
 !/demo.py
 !/contacts.py
 !/tests/check_contacts.py
@@ -28,6 +30,8 @@
 !/tray.py
 !/live.py
 !/board.js
+!/i18n.js
+!/locales.js
 !/board.css
 !/themes.js
 !/themes.css
@@ -38,6 +42,7 @@
 !/tests/check_tasks.py
 !/tests/check_live.py
 !/tests/check_ui.py
+!/tests/check_i18n.py
 !/tests/check_start.py
 !/tests/check_tray.py
 !/migrate.py

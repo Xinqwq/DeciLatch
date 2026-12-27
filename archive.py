@@ -95,10 +95,10 @@ def extract(obj):
         return role, content
 
 
-def scan_file(db, f, old):
+def scan_file(db, f, old, *, automatic=False):
     stat = f.stat()
     src = str(f)
-    if old and (stat.st_size, stat.st_mtime_ns) == (old["size"], old["mtime"]) and not old["bad"]:
+    if old and (stat.st_size, stat.st_mtime_ns) == (old["size"], old["mtime"]) and (automatic or not old["bad"]):
         return False
     if old and stat.st_size < old["size"]:
         return False  # Preserve the cached transcript if Claude has truncated it.
@@ -146,14 +146,14 @@ def scan_file(db, f, old):
     return True
 
 
-def scan(db):
+def scan(db, *, automatic=False):
     init(db)
     files = sorted([*PROJECTS.glob("*/*.jsonl"), *PROJECTS.glob("*/*/subagents/*.jsonl")],
                    key=lambda p: p.stat().st_size)
     old = {r["src"]: r for r in db.execute("SELECT * FROM sources")}
     changed = 0
     for f in files:
-        updated = scan_file(db, f, old.get(str(f)))
+        updated = scan_file(db, f, old.get(str(f)), automatic=automatic)
         changed += updated
         if updated and changed % 50 == 0:
             print(f"{changed} updated", flush=True)
@@ -337,10 +337,13 @@ def rebuild(db):
     return stats
 
 
-def sync():
+def sync(*, automatic=False):
     with closing(connect()) as db, db:
-        changed = scan(db)
-        supplements(db)
+        changed = scan(db, automatic=automatic)
+        if automatic and not changed:
+            return 0, None
+        if not automatic:
+            supplements(db)
         return changed, dict(rebuild(db))
 
 

@@ -74,3 +74,7 @@ previous = "进行中 1 · 待验收 2\n上次同步 01-01 00:00:00"
 for api in (Mock(side_effect=OSError), Mock(side_effect=[dict(live, warnings=["offline"]), {"cards": cards}])):
     assert tray.sync_tip(api, previous) == (previous + " · 同步异常", False)
 print("OK: tray icon, background counts, last successful sync, double-click, menu, restart, exit and cleanup")
+for lang, expected in [("ja", "進行中 3 · レビュー待ち 3\n最終同期 "), ("en", "In progress 3 · In review 3\nLast sync ")]:
+    tray.set_language(lang)
+    tip, success = tray.sync_tip(Mock(side_effect=[live, {"cards": cards}]), "")
+    assert success and tip.startswith(expected) and len(tip) + len(tray.labels[3]) + 13 < 128

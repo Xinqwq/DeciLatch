@@ -1,0 +1,227 @@
+{
+  "projects": {
+    "星芽突围": "Starbud",
+    "逐帧回放器": "Frame Inspector",
+    "Gemma 量化实验": "Gemma Quantization",
+    "Gemma 4 视觉评测": "Gemma 4 Vision Evaluation",
+    "Claude Code 会话面板": "Claude Code Session Panel",
+    "Codex CLI 会话恢复": "Codex CLI Session Resume",
+    "Gemini CLI 输出归档": "Gemini CLI Output Archive",
+    "Google Gen AI SDK": "Google Gen AI SDK"
+  },
+  "groups": {
+    "单次挥剑": "Single swing",
+    "实验运行清单": "Run manifest",
+    "会话筛选": "Session filters"
+  },
+  "sessions": {
+    "strike": {
+      "title": "Why did one swing deal damage twice?",
+      "ask": "Have the hit detection and damage popup folks check their own sides first. If they both start changing things, how am I supposed to tell which one was broken?",
+      "reply": "Both hits counted. The same swing dealt 18 damage on frame 12 and another 18 on frame 13. After the fix, a single enemy has 82 HP left. The popups are fine. Still waiting on the two-enemy sweep test.",
+      "earlier": ["I tapped basic attack once. Why did I get two 18s?", "I watched it in slow motion. The sword only swung once. I'll check whether the health bar actually dropped twice."]
+    },
+    "hitbox": {
+      "title": "One swing hit the same enemy twice",
+      "ask": "Is the sword still inside the hitbox on the next frame, so it counts as another hit?",
+      "reply": "Yep, the overlap lasted two frames. I now keep track of who got hit until the swing ends. One enemy passed. I'm trying two standing shoulder to shoulder."
+    },
+    "popup": {
+      "title": "Why did two damage numbers pop up?",
+      "ask": "Hold off on hiding the second number. How many damage events did you actually get?",
+      "reply": "Two events for 18 each. HP went from 100 to 82 to 64. The popup only subscribes once. I'll leave the UI alone and watch those two entries on the next run."
+    },
+    "verify": {
+      "title": "82 HP left on the retest",
+      "ask": "Load that same save and take another swing. Keep the weapon.",
+      "reply": "Same wooden sword. The enemy dropped from 100 HP to 82 and a single 18 popped up. I put the before and after replays side by side."
+    },
+    "baseline": {
+      "title": "Keep a save that reproduces the bug",
+      "ask": "Don't kill this one yet. It takes me forever to get back here.",
+      "reply": "Saved just outside the door. Walk in and you can test the first swing right away. Same weapon, same enemy position."
+    },
+    "sweep": {
+      "title": "Can one swing still hit two enemies?",
+      "ask": "Please don't make it so I can only hit one enemy per swing. I just don't want the same one taking damage twice.",
+      "reply": "Side by side, they took 18 damage each. The run cut out halfway through the test with one right behind the other."
+    },
+    "nextswing": {
+      "title": "Does the next swing still count?",
+      "ask": "If I land the second swing right after the first, I should get credit for that one too, right?",
+      "reply": "The hit list resets on the next swing. Two quick swings took HP from 100 to 82 to 64. That matches the hit detection log."
+    },
+    "multihit": {
+      "title": "Leave Triple Slash alone",
+      "ask": "You remember that move where you spin three times? It's supposed to hit three times.",
+      "reply": "Each part of Triple Slash still deals damage separately. Only the basic attack changed. Want me to add this move to the regression suite?"
+    },
+    "timeline": {
+      "title": "Check the hits frame by frame",
+      "ask": "The hit detection folks need frames 12 and 13. Can you park the replay just before the swing so they don't have to watch from the start every time?",
+      "reply": "The replay opens on frame 11. Step forward with the right arrow. Frames 12 and 13 show the same target and the same attack ID.",
+      "earlier": ["By the time I hit pause, I've missed it.", "Pause a little early, then use the left and right arrows to step one frame at a time."]
+    },
+    "frames": {
+      "title": "Frames 12 and 13",
+      "ask": "Overlay those two shots for me. I can't tell if the sword moved.",
+      "reply": "The tip moved forward a little. It's touching the enemy in both frames. The original is on the left and the overlay is on the right. How's the opacity?"
+    },
+    "pause": {
+      "title": "Paused on frame 12, exported frame 13",
+      "ask": "I stopped at 12. Why did I get 13 again when I exported it?",
+      "reply": "The screenshot was grabbing the next frame. I'm switching the export to the image you saw when you hit pause."
+    },
+    "events": {
+      "title": "Tell the two damage events apart",
+      "ask": "Same number, almost the same time. How do I tell which came first?",
+      "reply": "The log sorts by frame number now. Click an entry to jump to that frame. I've exported one shot each for frames 12 and 13."
+    },
+    "cuts": {
+      "title": "Trim the replay to the swing",
+      "ask": "Cut the whole run from spawn. Who's going to sit through that every time?",
+      "reply": "Kept half a second before the swing and half a second after it ends. Open the clip and you're right there."
+    },
+    "quant": {
+      "title": "Gemma on INT4 with identical logits?",
+      "ask": "Reverse the quantization order. Then run each mode in a fresh process and see which result sticks. Keep this out of the report for now.",
+      "reply": "In one process the second call returns exactly the first call's logits, whichever goes first. Separate processes give different results. Scrap the original table. I'll check whether JIT reused the previous trace. INT8 still needs a rerun.",
+      "earlier": ["NONE and INT4 have the same loss to six decimal places. What are the odds?", "On this input to the small model, even the largest absolute difference in logits is 0. I'll set the report aside and compare against a forward pass through the unwrapped model."]
+    },
+    "trace": {
+      "title": "Run INT4 first, then NONE",
+      "ask": "Try the reverse order without reinitializing the weights. Both runs need to be in the same Python process.",
+      "reply": "With INT4 first, NONE returns the INT4 logits too. When I insert jax.clear_caches() between calls, NONE matches the unwrapped model again."
+    },
+    "int8": {
+      "title": "Leave the INT8 cell blank for now",
+      "ask": "The last run stopped halfway through. How did INT8 end up with an error of 0 in the table?",
+      "reply": "The summary script filled in zeros for missing values. It marks them as missing now. The INT8 process hasn't finished yet."
+    },
+    "logits": {
+      "title": "Use one set of unquantized logits as the baseline",
+      "ask": "Both columns say error. Relative to what? And did that 0 just get rounded down?",
+      "reply": "Both columns now compare against the unwrapped model element by element and report max(abs(Δlogits)). With NONE then INT4 in one process, the second column really is zero. Run INT4 on its own and it's nonzero."
+    },
+    "seedrun": {
+      "title": "Freeze the inputs for a small model",
+      "ask": "Do we really need the full weights to debug this? Give me something I can run on a CPU first.",
+      "reply": "The single-layer model runs on CPU. I saved the parameters and input tokens separately so each new process can load the same two files."
+    },
+    "vision": {
+      "title": "Do Gemma 4 image placeholders line up with valid embeddings?",
+      "ask": "Both paths get the image into the model. How do we know a bunch of positions near the end are picking up the same vector? Save the indices too.",
+      "reply": "This path has max_soft_tokens set to 1120 and the encoder's output_length is 280. I've logged the mask and the indices used to fill the placeholders for the square image. Next I'll count how many entries were padded with 0. The two limits alone can't tell us that.",
+      "earlier": ["Why does the same image eat up so much more context through one entry point than the other?", "I fixed the image bytes and prompt and saved the parameters for each entry point."]
+    },
+    "manifest": {
+      "title": "Share a run manifest across both experiments",
+      "ask": "Let the quantization experiment use this script too. Keep the shared fields, but don't make them fill in image dimensions.",
+      "reply": "Both runs log the version, seed, input digest and actual parameters. Vision adds decoded dimensions and the token cap. Quantization adds the method, call order and process ID."
+    },
+    "patches": {
+      "title": "Compare the image placeholder count with the validity mask",
+      "ask": "Run once with max_soft_tokens at 280 and once at 1120. Same image, keep everything else fixed.",
+      "reply": "I saved the placeholder count, number of valid mask entries and fill indices for both runs. Index 0 repeats near the end of the 1120 run. The table lists the first, genuinely valid entry separately."
+    },
+    "portrait": {
+      "title": "Run the portrait image separately",
+      "ask": "We're calling it good after one square image? Try a really tall one too.",
+      "reply": "The square run finished. I paused the portrait test because auto-rotation was on. I'll lock the decoded width and height before the next run."
+    },
+    "fixture": {
+      "title": "Pin down the decoded image",
+      "ask": "Matching filenames don't tell me it's the same image, do they?",
+      "reply": "I compared the pixel data and dimensions after RGB conversion. They match on both paths. The sample manifest now records both values."
+    },
+    "picker": {
+      "title": "How should we group Claude Code sessions?",
+      "ask": "I've got three worktrees for one repo, and the bug fix and the code review have the same title. I need to tell pinned, in progress and done apart.",
+      "reply": "I built a VS Code sidebar prototype with local fixtures. It tracks pins separately from progress and shows the worktree on each card. I'm checking whether switching branches mixes them up.",
+      "earlier": ["I came back two days later to find that review and had to open every session one by one.", "I set up two test sessions with the same title in different worktrees."]
+    },
+    "pin": {
+      "title": "Can I rename a pinned session?",
+      "ask": "If I rename it, it won't drop all the way to the bottom again, will it?",
+      "reply": "Pins follow the session ID. It stayed at the top after the rename. The other session with the same title stayed unpinned."
+    },
+    "restore": {
+      "title": "Does a window reload keep the done markers?",
+      "ask": "Of course they're still there if you only close the sidebar. Reload the whole VS Code window.",
+      "reply": "The markers survived a window reload. Open the same session in another worktree and they're missing. I'm comparing workspaceState in both windows to work out which preferences should be shared."
+    },
+    "hide": {
+      "title": "What if a pinned session is also done?",
+      "ask": "I've got an old design doc I still look up all the time even though the work is done. Where does that go?",
+      "reply": "The prototype keeps it under Pinned with a Done label. Filtering for work in progress hides it. Is that what you had in mind?"
+    },
+    "dupe": {
+      "title": "Test two sessions with identical titles",
+      "ask": "Call them both Code review. Don't sneak in two different titles.",
+      "reply": "Both are called Code review, with different IDs and worktrees. The test pins one and asserts that the other stays put."
+    },
+    "resume": {
+      "title": "Why does /resume show local sessions in Cloud?",
+      "ask": "I'm connected to Cloud from a local terminal. When I type /resume and pick Cwd, why does it search the directory where I launched the CLI? Print the filters it actually used.",
+      "reply": "The list was using the local launch directory. Separating the source and directory filters fixed Cloud + All in the prototype. I'm testing late responses when switching back to Local.",
+      "earlier": ["This cloud session is still running. I want to find an older one in the cloud.", "I'll check which directory the session picker is using."]
+    },
+    "scope": {
+      "title": "Where does Cloud + All actually search?",
+      "ask": "I picked all directories in the cloud. Who asked for the hundreds of sessions on my machine too?",
+      "reply": "Cloud + All returns sessions across cloud directories only. Both + All combines the two sources. The session panel's grouping tests now reuse the same-name directory fixtures.",
+      "earlier": ["Both directories are called workspace. Can we tell them apart?", "I gave the test directories identical names. The results show both the environment and the directory."]
+    },
+    "fallback": {
+      "title": "What if Cloud doesn't return a directory?",
+      "ask": "If the server leaves out the working directory, we can't keep telling people they're looking at the current directory, can we?",
+      "reply": "I saved a response with the directory missing as a fixture. I still need to wire up the notice that we're falling back to all cloud sessions."
+    },
+    "cwd": {
+      "title": "Switched back to Local, still seeing Cloud",
+      "ask": "I was in Cloud a second ago. I've switched to Local, so why am I still looking at the last page?",
+      "reply": "The previous Cloud request finished after the switch to Local and overwrote the refreshed list. Reversing the response order in the test reproduces it every time."
+    },
+    "archived": {
+      "title": "Does the archive filter carry over?",
+      "ask": "I just checked Archived. When I switch to Local, does that stay checked or clear?",
+      "reply": "I made two mockups. One keeps the archive filter and the other goes back to active sessions. Which do you prefer?"
+    },
+    "compress": {
+      "title": "Gemini CLI compression linked to another session's output",
+      "ask": "Open two terminals in the same repo and generate a long output in each. After compression, follow the link to the full output from the first session.",
+      "reply": "Both terminals wrote the same filename after compression, so the old link opened B. My local patch gives each session its own directory. The concurrency test passes. I'm still testing the counter reset when resuming the same session.",
+      "earlier": ["How did the test log I was reading turn into a build log?", "Both sessions kept a path to the full output. I checked each path against the contents of the file."]
+    },
+    "isolate": {
+      "title": "Separate directories help, but what happens on resume?",
+      "ask": "What if I close and reopen the same session and the counter starts at 1 again?",
+      "reply": "I simulated a write before and after resume in a temp directory. I'm trying a fresh filename whenever one already exists. Old links have to keep opening the original output."
+    },
+    "output": {
+      "title": "Old links should open the original text",
+      "ask": "Two files on disk don't prove anything. Read them back and compare.",
+      "reply": "Each terminal wrote a long output. After compression the old links returned A and B respectively, byte for byte. The assertions are ready for review."
+    },
+    "stub": {
+      "title": "Remove model calls from the compression test",
+      "ask": "I'm only testing writes to disk. Why do I need an account to run a unit test?",
+      "reply": "The summary now returns a fixed value. Two synthetic strings stand in for tool output and the entire test runs in a temp directory."
+    },
+    "schema": {
+      "title": "Gen AI SDK gave two fields the same description",
+      "ask": "I wrote separate descriptions for the start and end points. Why does the model just see “coordinates” for both?",
+      "reply": "Resolving $ref replaced the whole field with the Point definition, dropping the sibling description and title. My local patch copies the definition before merging annotations. The descriptions are distinct again. I still need a test for a default of 0."
+    },
+    "ref": {
+      "title": "Keep the start and end point descriptions distinct",
+      "ask": "Both fields use Point. If you edit it directly in $defs, what happens to the next field?",
+      "reply": "Each field now gets a copy before its annotations are merged. The test checks both descriptions and the original Point to make sure the shared definition stays intact."
+    },
+    "default": {
+      "title": "Keep the default even when it's 0",
+      "ask": "Add a field with a default of 0. Don't test this with a nonzero value.",
+      "reply": "I've added it to the sample input. I still need to assert that the field exists after conversion."
+    }
+  }
+}

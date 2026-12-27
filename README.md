@@ -3,15 +3,17 @@
 
 <h1 align="center"><img src="docs/banner.svg" width="100%" alt="AI Kanban"></h1>
 
-<p align="center"><strong>一张看板，串起分散在不同项目和 AI 助手里的会话。</strong><br>在 Windows 上跟进 Codex 和 Antigravity 的进度，检索本机 Claude Code 存档。</p>
+<p align="center"><strong>一张看板，串起分散在不同项目和 AI 助手里的会话。</strong><br>在 Windows 上按项目整理 Codex、Antigravity 和 Claude Code 的会话。</p>
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
 <p align="center"><a href="#demo">试用演示</a> &nbsp; / &nbsp; <a href="#setup">接入本机</a> &nbsp; / &nbsp; <a href="#relations">会话关系</a> &nbsp; / &nbsp; <a href="#privacy">隐私</a> &nbsp; / &nbsp; <a href="#license">许可</a></p>
 
 <h2 align="center">一剑，两次伤害？</h2>
 <p align="center">头上跳了两次 −18，是真扣了两次血，还是多画了一个数字？</p>
 
-<p align="center"><a href="docs/game-zh.mp4?raw=1"><img src="preview.webp" alt="像素战斗中挥剑一次却扣血两次。Codex 和 Antigravity 分查判定与飘字，回放对照找到重复命中。" width="100%"></a></p>
-<p align="center"><a href="docs/game-zh.mp4?raw=1"><strong>▶ 下载带音效的中文版</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 16 s</p>
+<p align="center"><a href="docs/game-zh.mp4?raw=1"><img src="preview.webp" alt="一剑打出两次 −18。看板汇总 Codex、Antigravity 和 Claude Code 会话，展示 PMP 分工和放大的 Windows 托盘提示。" width="100%"></a></p>
+<p align="center"><a href="docs/game-zh.mp4?raw=1"><strong>▶ 下载带音效的中文版</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 26 s</p>
+
+<p align="center">第 10 秒看三家会话怎么合到同一件事上，第 14 秒看 PMP 分工和父任务验收。第 21 秒放大展示 Windows 托盘的三行文字提示。</p>
 
 <a name="demo"></a>
 
@@ -25,15 +27,19 @@ python -B board.py --demo
 
 浏览器会打开[本地演示](http://127.0.0.1:47632/)，用 <kbd>Ctrl</kbd> + <kbd>C</kbd> 停止。
 
+**切换语言。** 看板界面和演示会话支持简体中文、日语和英语。默认跟随 Windows 显示语言，其他语言回退到英语。点右上角的地球图标，选「简体中文」即可对照下文操作，也可选「跟随系统」。
+
+当前浏览器用 `localStorage` 记住选择。切换语言会重新加载页面，保留当前项目和已隐藏的列。本机看板还会同步更新 Windows 托盘菜单和提示的语言。演示单独保存设置，不影响本机看板。
+
 ### 🎮 沿着一剑查下去
 
-搜索 **一剑怎么扣了两次血**。点「往来」看命中判定，点「已发」看飘字。两条伤害都进了日志，血量从 100 降到 82，又降到 64。
+在「全部项目」的「全部会话」中搜索 **一剑怎么扣了两次血**。从 Codex 卡片点「⇄ 往来」看 Antigravity 的命中判定，点「→ 已发」看飘字。两条伤害都进了日志，血量从 100 降到 82，又降到 64。
 
-打开「单次挥剑」全组，跨到 **逐帧回放器** 看第 12、13 帧。修复后同一目标只扣一次，横扫两只怪和三段斩需要分别复测。
+清空搜索，切到「分组」，展开「单次挥剑」，在 **逐帧回放器** 里对照第 12、13 帧。同一剑、同一只怪，修复后只扣一次血。回到「看板」搜 **留一份能复现的存档**，点「查看示例」读 Claude Code 留下的复测起点。
 
 ### 🧪 换成大模型研究
 
-搜索 **INT4**。为什么量化前后的 logits 完全相同？对照同进程正反两种顺序和独立进程的输出，再点「实验运行清单」看视觉评测项目共用的记录格式。
+在「全部项目」中搜 **INT4**。为什么量化前后的 logits 完全相同？对照同进程正反两种顺序和独立进程的输出。清空搜索，在「分组」展开「实验运行清单」，看视觉评测项目如何复用同一套记录格式。
 
 ### 案例原型
 
@@ -91,13 +97,21 @@ python -B board.py --demo
 
 </details>
 
+### Claude Code 如何同步
+
+本机看板在后台每 30 秒检查 `%USERPROFILE%\.claude\projects`，自动读取主会话和子代理新增或修改的 JSONL 文件。设置了 `CLAUDE_CONFIG_DIR` 时，改为读取该目录下的 `projects`。关掉浏览器也会继续同步。
+
+- **读原文。** 只要本机还留着记录，即使订阅已到期，也能点「查看原文」阅读。看板只读 Claude Code 的文件，不调用 Claude CLI，也不会启动客户端或执行旧命令。
+- **补历史。** 点「同步本机」还会检查桌面会话信息、`history.jsonl` 和 `claude-mem` 留存的提问与摘要。只有摘要时，无法还原缺失的原始回复。
+- **整理。** 子代理自动归到原会话下。订阅中断的会话初始归到「待接续」。星标、备注、关系和手动调整只存到本机看板。
+
 ## 🖥️ 系统托盘
 
 在 Windows 任务栏找蓝紫色叠卡图标。如果看不到，点「∧」展开隐藏图标，再把它拖到时钟旁。
 
 | 操作 | 效果 |
 | --- | --- |
-| 悬停 | 查看全部项目的「进行中」「待验收」数量和上次成功同步时间 |
+| 悬停 | 第一行是「AI Kanban · 全部项目」，第二行是「进行中」和「待验收」数量，第三行是上次成功同步时间 |
 | 双击或右键选「打开看板」 | 打开主页 |
 | 右键选「重启看板」 | 等当前请求结束后静默重启 |
 | 右键选「退出」 | 停止本次服务和启动器，保留下次登录自启 |
@@ -133,7 +147,7 @@ python -B board.py --demo
 
 ## 🗂️ 整理会话
 
-左上角切换项目，选「全部项目」看总览。「全部会话」汇总 Codex、Antigravity 和本机 Claude 存档，已接续到 Codex 的会话只计一次。
+左上角切换项目，选「全部项目」看总览。「全部会话」汇总 Codex、Antigravity 和 Claude Code 的本机会话，已接续到 Codex 的会话只计一次。
 
 默认的「看板」按状态分列，即使没有任务也会显示「进行中」列。手机上点列名切换。「已回复」只表示收到回复，完成、验收和归档另行显示。
 
@@ -141,8 +155,8 @@ python -B board.py --demo
 | --- | --- |
 | 找到有关系的卡片 | 悬停或按 <kbd>Tab</kbd> 聚焦，关联卡片会高亮，列头显示数量 |
 | 找父卡或子卡 | 在「全部会话 → 看板」点子卡标题或「↳ 父任务 · 定位」。回到父卡后点清单条目可跳回子卡 |
-| 管理和验收子任务 | 点父卡标题打开子任务管理，点「验收」逐项或批量处理 |
-| 打开客户端或读存档 | 单击「打开 Codex ↗」「打开 Antigravity ↗」或「查看原文」。在 Codex 来源页也可直接点卡片 |
+| 管理和验收子任务 | 点父卡的「管理验收」或子卡的「验收」，逐项或批量处理 |
+| 打开客户端或读存档 | 点「打开 Codex ↗」或「打开 Antigravity ↗」切换客户端。点「查看原文」阅读 Claude Code 等本机记录 |
 | 隐藏、恢复状态列 | 在搜索框右侧点「显示列」，逐列开关或点「显示全部」 |
 | 搜索 | <kbd>Ctrl</kbd> + <kbd>K</kbd> 跨分类查标题、ID、子任务和操作。分类搜索框可查归档正文 |
 | 排序 | 切到「表格」，按项目、来源或更新时间排序 |
@@ -292,7 +306,7 @@ python -B board.py --demo
 
 ## 🔒 使用与隐私
 
-- **刷新。** 页面在前台时每 5 秒读取一次进度，切回时立即刷新。「同步本机」会重新扫描 Claude 日志。客户端本地数据格式可能随版本变化。
+- **刷新。** 页面在前台时每 5 秒读取一次进度，切回时立即刷新。Claude Code 的后台扫描独立运行，每 30 秒检查一次项目日志。客户端本地数据格式可能随版本变化。
 - **存储。** 对话、备注、星标、关系与任务数据保存在独立数据目录中。Git 仅跟踪允许的代码、示例、说明和测试。
 - **备份。** 先停止服务或用 SQLite 备份接口取得一致的数据库快照。完整恢复还需原始日志、索引和验收文件。请妥善保管数据目录和备份。
 
@@ -301,10 +315,11 @@ python -B board.py --demo
 <details>
 <summary>🧪 <strong>验证</strong></summary>
 
-在没有本机配置的干净副本中，执行以下命令检查示例隔离性。
+在没有本机配置的干净副本中，检查三种语言的演示数据和本机数据是否隔离。第二项检查语言选择和翻译，需要 Node.js，运行看板本身无需安装。
 
 ```powershell
 python -B tests/check_demo.py
+python -B tests/check_i18n.py
 ```
 
 <details>

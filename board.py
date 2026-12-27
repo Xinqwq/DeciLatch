@@ -16,7 +16,7 @@ from uuid import uuid4
 import ag_history
 import handoff
 from migrate import migrate
-from archive import CONFIG, DB, DEMO, ROOT, PROJECT_NAME, connect, sync, project_name
+from archive import CONFIG, DATA, DB, DEMO, ROOT, PROJECT_NAME, connect, sync, project_name
 from live import imported, native_cards, snapshot, thread_url
 
 HOST, PORT = "127.0.0.1", 47632 if DEMO else 47631
@@ -26,6 +26,7 @@ ROLES = {"user": "用户", "assistant": "Claude", "event": "会话事件", "summ
          "input": "历史输入", "memory": "claude-mem 摘要（非原回复）"}
 STATIC = {"/": ("index.html", "text/html"), "/board.css": ("board.css", "text/css"),
           "/board.js": ("board.js", "text/javascript"), "/themes.js": ("themes.js", "text/javascript"),
+          "/i18n.js": ("i18n.js", "text/javascript"), "/locales.js": ("locales.js", "text/javascript"),
           "/themes.css": ("themes.css", "text/css")}
 for brand in ("codex", "claude", "antigravity", "kanban"):
     STATIC[f"/icons/{brand}.svg"] = (f"icons/{brand}.svg", "image/svg+xml")
@@ -33,6 +34,31 @@ sync_lock = threading.Lock()
 ag_ready = threading.Condition()
 ag_target = None
 stopping = False
+archive_warning = False
+LANGUAGE = DATA / "ui-language.txt"
+
+
+def system_language():
+    if os.name == "nt":
+        import ctypes
+        primary = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3ff
+        return {4: "zh", 17: "ja"}.get(primary, "en")
+    return ""
+
+
+def watch_claude():
+    """Read local transcripts only. Manual sync also refreshes supplemental history."""
+    global archive_warning
+    while not stopping:
+        if sync_lock.acquire(False):
+            try:
+                sync(automatic=True)
+                archive_warning = False
+            except (OSError, sqlite3.Error, ValueError, TypeError, AttributeError, KeyError):
+                archive_warning = True
+            finally:
+                sync_lock.release()
+        time.sleep(30)
 
 
 def ag_next(ack):
@@ -324,6 +350,15 @@ def api(route, data):
         return demo.api(route, data)
     if route == "/ag-next":
         return ag_next(data.get("ack"))
+    if route == "/language":
+        pref = data.get("preference")
+        if pref not in ("auto", "zh", "ja", "en"):
+            raise ValueError
+        LANGUAGE.write_text(pref, encoding="ascii")
+        if os.name == "nt":
+            import tray
+            tray.set_language(system_language() if pref == "auto" else pref)
+        return {"ok": True}
     if route == "/sync":
         if not sync_lock.acquire(False):
             return {"error": "正在同步，请稍后刷新。"}
@@ -356,6 +391,9 @@ def api(route, data):
         if route == "/live":
             result = snapshot(db)
             db.execute("BEGIN")
+            result["archiveSynced"] = db.execute("SELECT json_extract(value,'$.synced') FROM info WHERE name='stats'").fetchone()[0]
+            if archive_warning:
+                result["warnings"].append("Claude Code 记录同步失败，正在重试")
             result["tasks"] = task_links(db, result["scenes"])
             result["relations"] = relations(db)
             try:
@@ -428,6 +466,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {})
         if self.path == "/ready":
             return self.send(200, "claude-local-board-v1")
+        if self.path == "/system.js":
+            return self.send(200, f"window.KANBAN_SYSTEM={json.dumps(system_language())};".encode(), "text/javascript")
         if self.path not in STATIC:
             return self.send(404, {})
         path, mime = STATIC[self.path]
@@ -454,6 +494,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve_with_tray(server):
     import tray
+    try:
+        pref = LANGUAGE.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError):
+        pref = "auto"
+    tray.set_language(pref if pref in ("zh", "ja", "en") else system_language())
 
     def manage():
         global stopping
@@ -493,6 +538,7 @@ if __name__ == "__main__":
     if server and not DEMO:
         with closing(connect()) as db:
             migrate(db)
+        threading.Thread(target=watch_claude, daemon=True).start()
     if "--quiet" not in sys.argv:
         webbrowser.open(URL + "/")
     if server:

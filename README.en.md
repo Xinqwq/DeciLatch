@@ -3,15 +3,17 @@
 
 <h1 align="center"><img src="docs/banner.svg" width="100%" alt="AI Kanban"></h1>
 
-<p align="center"><strong>Follow a conversation across agents and projects without losing the thread.</strong><br>One Windows board for Codex, Antigravity and local Claude Code archives.</p>
+<p align="center"><strong>Follow a conversation across agents and projects without losing the thread.</strong><br>Organize Codex, Antigravity and Claude Code sessions by project on one Windows board.</p>
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
 <p align="center"><a href="#demo">Try the demo</a> &nbsp; / &nbsp; <a href="#setup">Setup</a> &nbsp; / &nbsp; <a href="#relations">Relationships</a> &nbsp; / &nbsp; <a href="#privacy">Privacy</a> &nbsp; / &nbsp; <a href="#license">License</a></p>
 
 <h2 align="center">One swing. Two hits?</h2>
 <p align="center">Two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
 
-<p align="center"><a href="docs/game-en.mp4?raw=1"><img src="docs/game-en.webp" alt="One swing hits twice. Codex and Antigravity check collision events and damage popups, then compare two replay frames." width="100%"></a></p>
-<p align="center"><a href="docs/game-en.mp4?raw=1"><strong>▶ Download the English clip with sound</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 16 s</p>
+<p align="center"><a href="docs/game-en.mp4?raw=1"><img src="docs/game-en.webp" alt="One swing deals damage twice. The board brings together Codex, Antigravity and Claude Code sessions, shows PMP roles and zooms in on the Windows tray tooltip." width="100%"></a></p>
+<p align="center"><a href="docs/game-en.mp4?raw=1"><strong>▶ Download the English clip with sound</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 26 s</p>
+
+<p align="center">At 10 seconds, sessions from three agents come together on one bug. At 14 seconds, follow the PMP roles through review in the parent task. At 21 seconds, see an enlarged illustration of the three-line Windows tray tooltip.</p>
 
 <a name="demo"></a>
 
@@ -23,21 +25,25 @@ From the repository root, run this with **Python 3.12**. The read-only demo need
 python -B board.py --demo
 ```
 
-The [local demo](http://127.0.0.1:47632/) opens in your browser. Stop it with <kbd>Ctrl</kbd> + <kbd>C</kbd>. The app and sample conversations are in Simplified Chinese.
+The [local demo](http://127.0.0.1:47632/) opens in your browser. Stop it with <kbd>Ctrl</kbd> + <kbd>C</kbd>.
+
+**Choose a language.** The interface and demo conversations are available in Simplified Chinese, Japanese and English. By default, the board follows the Windows display language and falls back to English for other languages. Click the globe at the top right to choose **English** or return to **Use system language**.
+
+Your browser saves the choice in `localStorage`. Changing languages reloads the page and keeps your current project and hidden columns. On the local board, the Windows tray menu and tooltip switch languages too. The demo has its own settings.
 
 ### 🎮 Trace a double hit
 
-Search for **一剑怎么扣了两次血**. Follow **往来** to the hit detection session and **已发** to the damage display session. The log shows two separate hits. HP fell from 100 to 82 to 64.
+Choose **All projects** and search **All sessions** for **Why did one swing deal damage twice?** On the Codex card, follow **⇄ Both ways** to the Antigravity session on hit detection and **→ Sent** to the one on damage popups. The log shows two hits. HP fell from 100 to 82 to 64.
 
-Open the **单次挥剑** group across projects. In **逐帧回放器** (Frame Inspector), compare frames 12 and 13. After the fix, one enemy has 82 HP left. A sweep across two enemies and a three-hit combo need their own tests.
+Clear the search, switch to **Groups** and expand **Single swing**. In **Frame Inspector**, compare frames 12 and 13. Both show the same attack hitting the same enemy. After the fix, the enemy has 82 HP left. Return to **Board**, search for **Keep a save that reproduces the bug** and click **View example** to see where the Claude Code session saved the game for the retest.
 
 ### 🧪 Investigate an LLM experiment
 
-Search for **INT4**. Why are the logits identical before and after quantization? Compare both run orders in one process with results from separate processes. Follow **实验运行清单** to see how the vision team records the same experimental controls.
+Search **All projects** for **INT4**. Why are the logits identical before and after quantization? Compare both run orders in one process with results from separate processes. Clear the search and expand **Run manifest** in **Groups** to see how the vision team records the same experimental controls.
 
 ### Where the examples came from
 
-[All 40 sessions across 8 projects](demo.json) are simulated. The game and replay tool are original examples. Six more cases draw on the public issues below. The conversations, experiments and fixes illustrate possible investigations. They do not describe work performed by the upstream teams. Use **查看示例** to find the original issue on a card.
+[All 40 sessions across 8 projects](demo.json) are simulated. The [English sample data](demo.en.json) includes translated conversations, project names and groups. The game and replay tool are original examples. Six more cases draw on the public issues below. The conversations, experiments and fixes illustrate possible investigations. They do not describe work performed by the upstream teams. Click **View example**, then the issue number to open the original discussion.
 
 | Public issue | What to investigate |
 | --- | --- |
@@ -60,8 +66,6 @@ AI Kanban runs on Windows with Python 3.12, SQLite and the static files in this 
 1. Create `AI-Kanban-Data` at the root of the drive that holds this repository. To use a different folder, set the `AI_KANBAN_DATA` environment variable to its full path. Restrict access to your Windows account.
 2. Copy [config.example.json](config.example.json) into that folder as `config.json`. Set `project` to your project root and `name` to its display name. Keep the other keys in the file. If you're moving an existing installation, reuse your configuration and database.
 3. Double-click [打开看板.cmd](打开看板.cmd). If the board is already running, the launcher opens the existing instance.
-
-The interface is in Chinese. The labels in **bold** below match the controls you'll see.
 
 <details>
 <summary>Configure projects, worktrees and reviews</summary>
@@ -98,17 +102,27 @@ At your next sign-in, the board starts in the background without opening a brows
 
 </details>
 
+### How Claude Code sync works
+
+Every 30 seconds, the local service checks `%USERPROFILE%\.claude\projects` for new or modified JSONL files from main sessions and subagents. If you set `CLAUDE_CONFIG_DIR`, it checks the `projects` subfolder there. Sync continues with the browser closed.
+
+- **Read a transcript.** Click **View transcript** to read a conversation saved on this PC, even after a subscription lapses. The board reads Claude Code files without modifying them. It never calls the Claude CLI, opens the Claude client or runs past commands.
+- **Fill in gaps.** Click **Sync local data** to also check desktop session metadata, `history.jsonl` and prompts and summaries retained by `claude-mem`. A summary alone cannot recover a missing reply.
+- **Organize the archive.** Subagents appear under their original session. Sessions interrupted by a subscription error start in **To resume**. Stars, notes, relationships and manual edits stay on the local board.
+
 ## 🖥️ Use the system tray
 
-Hover over the blue and purple stack of cards to see **进行中** (in progress), **待验收** (awaiting review) and the last successful sync time. Counts cover all projects and refresh every 30 seconds, regardless of filters or hidden columns. If a sync fails, the tooltip flags the error and keeps the last successful counts.
+Hover over the blue and purple stack of cards. The Windows tooltip shows **AI Kanban · All projects** on the first line, **In progress** and **In review** counts on the second, and **Last sync** on the third.
+
+Counts refresh every 30 seconds across all projects, regardless of filters or hidden columns. If a sync fails, the tooltip flags the error and keeps the last successful counts.
 
 Double-click the icon to open the board. If it's hidden, click **∧** on the taskbar and drag the icon next to the clock.
 
 | Right-click menu | What happens |
 | --- | --- |
-| **打开看板** | Opens the board in your browser. |
-| **重启看板** | Waits for active requests to finish, then restarts silently. |
-| **退出** | Stops the service and launcher for this session. Sign-in startup stays enabled. Double-click [打开看板.cmd](打开看板.cmd) to start again now. |
+| **Open board** | Opens the board in your browser. |
+| **Restart board** | Waits for active requests to finish, then restarts silently. |
+| **Exit** | Stops the service and launcher for this session. Sign-in startup stays enabled. Double-click [打开看板.cmd](打开看板.cmd) to start again now. |
 
 <details>
 <summary>Crash recovery and debugging</summary>
@@ -121,7 +135,7 @@ Run `python -B board.py` for foreground debugging. This mode has no tray icon.
 
 ## ↔ See which sessions contacted each other
 
-Each card groups contacts by the other session, even across clients. **→ 已发** means this session sent a message, **← 收到** means it received one, and **⇄ 往来** means messages went both ways.
+Each card groups contacts by the other session, even across clients. **→ Sent** means this session sent a message, **← Received** means it received one, and **⇄ Both ways** indicates an exchange in both directions.
 
 Hover over a contact for sent and received counts and the last contact time. Click it to jump to the other card. If one session contacted several others, each recipient appears separately.
 
@@ -133,17 +147,17 @@ The board indexes local send receipts in the background and matches the session 
 
 ## 🗂️ Organize sessions
 
-Click the project name at the top left. The first visit opens your configured main project. The board remembers your project and view under **全部会话** (all sessions). The sidebar, search, favorites and assignments follow the project selection.
+Click the project name at the top left. The first visit opens your configured main project. The board remembers your project and view under **All sessions**. The sidebar, search, favorites and assignments follow the project selection.
 
-Choose **全部项目** for an overview or **未归属** for sessions with no clear project, such as temporary workspaces. The board uses registered roots, worktrees and session workspaces to identify projects. Switching projects leaves the original sessions untouched.
+Choose **All projects** for an overview or **Unassigned** for sessions with no clear project, such as temporary workspaces. The board uses registered roots, worktrees and session workspaces to identify projects. Switching projects leaves the original sessions untouched.
 
-| View under **全部会话** | Use it to |
+| View under **All sessions** | Use it to |
 | --- | --- |
-| **看板** (board) | Track live status by column, including **进行中**. **已回复** means a reply arrived. Completion, approval and archiving are separate. On mobile, tap a column name to switch. |
-| **分组** (groups) | Browse relationships. Click a group name to collapse or expand it. Use **查看分组** from a client view or append `#group=<lead-session-id>` to the board URL. |
-| **表格** (table) | Sort by project, client or last update. |
+| **Board** | Track live status by column, including **In progress**. **Replied** means a reply arrived. Completion, approval and archiving are separate. On mobile, tap a column name to switch. |
+| **Groups** | Browse relationships. Click a group name to collapse or expand it. Use **View group** from a client view or append `#group=<lead-session-id>` to the board URL. |
+| **Table** | Sort by project, client or last update. |
 
-**全部会话** combines Codex, Antigravity and local Claude Code archives. A Claude conversation continued in Codex counts once. Background records and empty files stay in their own categories.
+**All sessions** brings together local sessions from Codex, Antigravity and Claude Code. A Claude conversation continued in Codex counts once. Background records and empty files stay in their own categories.
 
 ### Find related work on the board
 
@@ -151,33 +165,33 @@ Cards in the same column sit together by relationship. Manually organized relati
 
 - Hover over a card or focus it with <kbd>Tab</kbd> to highlight its parent, subtasks, group members and direct links. Column headers show matching counts. Move the pointer or focus away to clear the highlight.
 - Read the latest summary, parent, group and links on the card. Parent cards list active and unreviewed subtasks first. The list starts expanded and adds nothing to the totals. Click the progress indicator to toggle it.
-- Use **显示列** to the right of search to hide columns, or **显示全部** to restore them. The browser remembers your choices per project. Jumping to a hidden card temporarily reveals its column and clears any blocking filters. Switching views restores your column choices.
+- Use **Columns** to the right of search to hide columns, or **Show all** to restore them. The browser remembers your choices per project. Jumping to a hidden card temporarily reveals its column and clears any blocking filters. Switching views restores your column choices.
 
-| Single click in **全部会话 → 看板** | Destination |
+| Single click in **All sessions → Board** | Destination |
 | --- | --- |
-| **↳ 父任务 · 定位** or a child card's title | Parent card |
+| The **↳ Parent task** link or a child card's title | Parent card |
 | A subtask in the parent's list | Child card in its status column |
 | Parent card's title | Subtask manager |
-| **验收** | Review panel |
-| **打开 Codex ↗** or **打开 Antigravity ↗** | Original session in the desktop client |
-| **查看原文** | Locally saved transcript |
+| **Review** | Review panel |
+| **Open in Codex ↗** or **Open Antigravity ↗** | Original session in the desktop client |
+| **View transcript** | Locally saved transcript |
 
 ### Set up relationships
 
-Select cards and click **整理已选**. You can also open **整理会话**, paste several IDs and click **选中匹配项**. Removing a relationship keeps the conversations.
+Select cards and click **Organize selected**. You can also open **Organize**, paste several IDs and click **Select matches**. Removing a relationship keeps the conversations.
 
 | Relationship | How it works |
 | --- | --- |
-| **子任务** (subtasks) | The first card is the parent. Use **设为主** to choose another. Each child has one parent at most, so detach it before reassigning it. Open **验收** on the parent to review children individually or in bulk. |
-| **同组** (group) | Give related sessions a shared group name, even across projects. |
-| **关联** (links) | Creates a two-way link between the first session and each of the others. |
+| **Subtasks** | The first card is the parent. Use **Set as parent** to choose another. Each child has one parent at most, so detach it before reassigning it. Click the parent’s title to review subtasks individually or in bulk. |
+| **Same group** | Give related sessions a shared group name, even across projects. |
+| **Related** | Creates a two-way link between the first session and each of the others. |
 
-To group work across projects, select cards in the current project, choose **整理已选 → 同组** and check **跨项目选择**. Search for the other project or session and add the matches. The group name is shared. Each session keeps its project. Click **查看全组** to include members from other projects.
+To group work across projects, select cards in the current project, choose **Organize selected → Same group** and check **Select across projects**. Search for the other project or session and add the matches. The group name is shared. Each session keeps its project. Click **Show whole group** to include members from other projects.
 
 <details>
 <summary>Migrate relationships from earlier versions</summary>
 
-Startup converts **下属** to **子任务** and combines **协作** and **相关** into **关联**. Existing scene reviews follow live results until someone records a manual decision on the parent. That local decision then takes precedence.
+At startup, the board migrates the old subordinate relationship to **Subtasks** and merges the collaboration and reference relationships into **Related**. Existing scene reviews follow live results until someone records a manual decision on the parent. That local decision then takes precedence.
 
 To migrate manually, stop the service and run `python -B migrate.py`. The first migration saves a SQLite backup in `Backups` under the data folder. Repeating the migration won't duplicate relationships.
 
@@ -188,37 +202,37 @@ To migrate manually, stop the service and run `python -B migrate.py`. The first 
 <details>
 <summary>🛰️ <strong>Open Antigravity desktop sessions</strong></summary>
 
-To enable **打开 Antigravity ↗**, use the default Windows installation of Antigravity Desktop and its bundled `sidecar_sdk`.
+To enable **Open Antigravity ↗**, use the default Windows installation of Antigravity Desktop and its bundled `sidecar_sdk`.
 
 1. Copy the [ai-kanban](ai-kanban) folder to `%USERPROFILE%\.gemini\config\sidecars\ai-kanban`. Update both extension files when upgrading.
-2. Enable **AI Kanban** under **自动化** in Antigravity. No credentials are required.
-3. Click **打开 Antigravity ↗** on the board, a card in the Antigravity view or a title in the table. **场景总控** opens the lead review session. For command-line sessions, use **查看原文**.
+2. Enable **AI Kanban** under **Automations** in Antigravity. No credentials are required.
+3. Click **Open Antigravity ↗** on the board, a card in the Antigravity view or a title in the table. **Scene lead** opens the lead review session. For command-line sessions, use **View transcript**.
 
-The extension fetches a short-lived session ID from the local board and calls `sidecar.ui.toggleConversation`. Switching sessions sends no message and starts no work. The board confirms the switch request once the extension responds. If it times out, try again or open **查看原文**.
+The extension fetches a short-lived session ID from the local board and calls `sidecar.ui.toggleConversation`. Switching sessions sends no message and starts no work. The board confirms the switch request once the extension responds. If it times out, try again or open **View transcript**.
 
-Disable the extension under **自动化** to turn off switching. Local transcripts remain available. Snapshots from other machines can't trigger a local switch.
+Disable the extension under **Automations** to turn off switching. Local transcripts remain available. Snapshots from other machines can't trigger a local switch.
 
 </details>
 
 <details>
 <summary>📨 <strong>Track external assignments</strong></summary>
 
-Choose a specific project, click **＋ 派发**, then enter the title, assignee, D/E roles, status and **回传说明** (what to report back). Click **保存派发**. You can add a link or bind a session from this project later. No session ID is required to create a card.
+Choose a specific project, click **＋ Assign**, then enter the title, assignee, D/E roles, status and **Report back** instructions. Click **Save assignment**. You can add a link or bind a session from this project later. No session ID is required to create a card.
 
-Assignments are local records. Creating one sends no message and runs no task. The PMP labels are **D（决定/控制）** for decision authority, **E（专家）** for the expert, **C（询问）** for someone to consult and **I（关心）** for an interested party.
+Assignments are local records. Creating one sends no message and runs no task. The PMP roles are **D (Decision/Control)**, **E (Expert)**, **C (Consulted)** and **I (Interested)**.
 
 ### Import and claim sessions
 
-1. Open **外部派发 → 导入清单** and confirm the target project.
-2. Paste JSON or Markdown, supply a stable, unique source ID such as `peer-a` and click **导入待认领**. The list must fit within 4 MB.
-3. Open **待认领** (unclaimed). Choose **认领到本机** to organize a session under **全部会话**. If you already have an assignment card, choose **认领并绑定已有派发卡** or start from that card with **绑定真实会话**.
+1. Open **External assignments → Import list** and confirm the target project.
+2. Paste JSON or Markdown, supply a stable, unique source ID such as `peer-a` and click **Import as unclaimed**. The list must fit within 4 MB.
+3. Open **Unclaimed**. Choose **Claim locally** to organize a session under **All sessions**. If you already have an assignment card, choose **Claim and link to an existing assignment** or start from that card with **Bind to a session**.
 
 Each entry needs a project, session ID and title. A single-project JSON file can specify the project once at the top level. The project must match the selected project. The main project also accepts configured aliases and its folder name unless another registered project uses that name. The importer skips invalid, missing or conflicting project information and never guesses from titles.
 
 <details>
 <summary>Copy a JSON or Markdown example</summary>
 
-Replace `示例项目` with your project name. Keep the status values in Chinese.
+Replace `示例项目` with your project name. Keep the Chinese status values and Markdown headers shown here, even when the interface is in English. For example, `待验收` appears as **In review**.
 
 ```json
 {
@@ -253,7 +267,7 @@ Binding preserves the assignment's owner, PMP roles, status, report and relation
 > Session titles may contain private information. Review the exported JSON before sharing it. Commit only the file you intend to share, in a private collaboration repository.
 
 1. Set `snapshot_dir` in your local `config.json` to a folder in the team's private Git repository. By default, the board writes to its own Git-ignored `snapshots` folder.
-2. Open **外部派发 → 导出快照**, confirm the current project and click **写入本机快照**. Each machine writes its own `<source>.json`. The first export saves the source ID locally. Other projects get a filename suffix to prevent overwrites.
+2. Open **External assignments → Export snapshot**, confirm the current project and click **Save local snapshot**. Each machine writes its own `<source>.json`. The first export saves the source ID locally. Other projects get a filename suffix to prevent overwrites.
 3. Review and exchange the files using Git. The board automatically reads other sources for the same project when the files change. You handle commits, pulls and pushes.
 
 Snapshots include the source, project and each top-level local Codex or Antigravity session's ID, title, client and work status. They exclude transcripts, reports, local path fields, command-line sessions, review records, contacts and external cards.
@@ -267,7 +281,7 @@ Unclaimed snapshot entries are read-only and disappear when you remove the file.
 ## 🔒 Search, sync and privacy
 
 - Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to find titles, IDs, subtasks and actions across categories. Search within a category to find text in archived conversations. In the Codex view, click a card to open the session.
-- The active tab checks project progress every five seconds and refreshes immediately when you return. **同步本机** also rescans local Claude Code logs.
+- The active tab checks project progress every five seconds and refreshes immediately when you return. The background service checks Claude Code logs independently every 30 seconds.
 - Your browser remembers the theme and expanded cards for the current site. Use the same address to keep those preferences.
 
 **Keep your data folder and backups out of Git and public shares.** The folder holds conversation data, notes, stars, relationships and tasks. The repository's ignore rules allow only selected application files, examples, documentation and tests.
@@ -279,7 +293,12 @@ All six themes preserve the original colors of the locally bundled [Lobe Icons](
 <details>
 <summary>🧪 <strong>Run the checks</strong></summary>
 
-From a clean checkout without local configuration, run `python -B tests/check_demo.py` to verify that the demo stays isolated from local data.
+From a clean checkout without local configuration, verify that the demo stays isolated from local data in all three languages. The second check tests language selection and translations. It requires Node.js. The board itself runs without Node.js.
+
+```powershell
+python -B tests/check_demo.py
+python -B tests/check_i18n.py
+```
 
 <details>
 <summary>Full integration checks</summary>

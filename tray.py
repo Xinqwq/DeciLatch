@@ -11,6 +11,24 @@ WM_TRAY, WM_TIMER, WM_CLOSE = 0x8001, 0x113, 0x10
 WM_STATUS = WM_TRAY + 1
 WM_LBUTTONDBLCLK, WM_CONTEXTMENU, NIN_KEYSELECT = 0x203, 0x7B, 0x401
 CLASS_NAME = "AIKanban.Tray"
+STRINGS = {
+    "zh": ("打开看板(&O)", "重启看板(&R)", "退出(&X)", "全部项目", "进行中 {} · 待验收 {}",
+           "上次同步", "同步异常", "正在同步…", "运行中"),
+    "ja": ("ボードを開く(&O)", "再起動(&R)", "終了(&X)", "すべてのプロジェクト", "進行中 {} · レビュー待ち {}",
+           "最終同期", "同期エラー", "同期中…", "実行中"),
+    "en": ("&Open board", "&Restart board", "E&xit", "All projects", "In progress {} · In review {}",
+           "Last sync", "Sync error", "Syncing…", "Running"),
+}
+labels = STRINGS["zh"]
+language_changed = threading.Event()
+
+
+def set_language(lang):
+    global labels
+    labels = STRINGS[lang]
+    language_changed.set()
+
+
 user = ct.WinDLL("user32", use_last_error=True)
 shell = ct.WinDLL("shell32", use_last_error=True)
 kernel = ct.WinDLL("kernel32", use_last_error=True)
@@ -45,11 +63,11 @@ user.DefWindowProcW.argtypes = WndProc._argtypes_
 def popup(hwnd):
     menu = w.HMENU(user.CreatePopupMenu())
     try:
-        user.AppendMenuW(menu, 0, OPEN, "打开看板(&O)")
+        user.AppendMenuW(menu, 0, OPEN, labels[0])
         user.SetMenuDefaultItem(menu, OPEN, False)
         user.AppendMenuW(menu, 0x800, 0, None)  # MF_SEPARATOR
-        user.AppendMenuW(menu, 0, RELOAD, "重启看板(&R)")
-        user.AppendMenuW(menu, 0, EXIT, "退出(&X)")
+        user.AppendMenuW(menu, 0, RELOAD, labels[1])
+        user.AppendMenuW(menu, 0, EXIT, labels[2])
         point = w.POINT()
         user.GetCursorPos(ct.byref(point))
         user.SetForegroundWindow(hwnd)
@@ -97,23 +115,24 @@ def counts(cards, live):
 
 
 def sync_tip(api, previous):
+    template, synced, error = labels[4:7]
     try:
         live = api("/live", {"project": ""})
         doing, waiting = counts(api("/cards", {})["cards"], live)
-        summary = f"进行中 {doing} · 待验收 {waiting}"
+        summary = template.format(doing, waiting)
         if not live["warnings"]:
-            return summary + time.strftime("\n上次同步 %m-%d %H:%M:%S"), True
+            return summary + "\n" + synced + time.strftime(" %m-%d %H:%M:%S"), True
     except Exception:
         # A busy or unavailable index must not disable the tray menu.
-        summary = "进行中 — · 待验收 —"
-    return (previous or summary + "\n上次同步 —") + " · 同步异常", False
+        summary = template.format("—", "—")
+    return (previous or summary + "\n" + synced + " —") + " · " + error, False
 
 
 def run(open_board, api=None):
     created = user.RegisterWindowMessageW("TaskbarCreated")
     notify = shell.Shell_NotifyIconW
     data = NotifyIcon(size=ct.sizeof(NotifyIcon), id=1, flags=0x87, callback=WM_TRAY,
-                      tip="AI Kanban · 正在同步…" if api else "AI Kanban · 运行中", version=4)
+                      tip="AI Kanban · " + labels[7 if api else 8], version=4)
     stopped = threading.Event()
     status_text = ""
 
@@ -121,12 +140,15 @@ def run(open_board, api=None):
         nonlocal status_text
         last = ""
         while not stopped.is_set():
+            if language_changed.is_set():
+                language_changed.clear()
+                last = ""
             status_text, success = sync_tip(api, last)
             if success:
                 last = status_text
             if not stopped.is_set():
                 user.PostMessageW(hwnd, WM_STATUS, 0, 0)
-            stopped.wait(30)
+            language_changed.wait(30)
 
     def register():
         if notify(0, ct.byref(data)):  # NIM_ADD
@@ -145,7 +167,7 @@ def run(open_board, api=None):
             elif command in (RELOAD, EXIT):
                 user.PostQuitMessage(RESTART if command == RELOAD else 0)
         elif msg == WM_STATUS:
-            data.tip = "AI Kanban · 全部项目\n" + status_text
+            data.tip = "AI Kanban · " + labels[3] + "\n" + status_text
             notify(1, ct.byref(data))  # NIM_MODIFY
         elif msg == created or msg == WM_TIMER:
             register()
@@ -180,6 +202,7 @@ def run(open_board, api=None):
         return msg.wParam
     finally:
         stopped.set()
+        language_changed.set()
         notify(2, ct.byref(data))  # NIM_DELETE
         user.DestroyWindow(hwnd)
         user.DestroyIcon(w.HICON(data.icon))

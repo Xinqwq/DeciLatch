@@ -4,11 +4,29 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import board
+import tray
+
+with urlopen(board.URL + "/system.js", timeout=5) as response:
+    assert response.headers.get_content_type() == "text/javascript"
+    assert response.read().decode() == f'window.KANBAN_SYSTEM="{board.system_language()}";'
+with TemporaryDirectory() as temp, patch.object(board, "LANGUAGE", Path(temp) / "pref"), \
+        patch.object(tray, "set_language") as switch:
+    for pref in ("ja", "en", "zh", "auto"):
+        assert board.api("/language", {"preference": pref}) == {"ok": True}
+        assert board.LANGUAGE.read_text() == pref
+        switch.assert_called_with(board.system_language() if pref == "auto" else pref)
+    try:
+        board.api("/language", {"preference": "invalid"})
+        raise AssertionError("Invalid language accepted")
+    except ValueError:
+        assert board.LANGUAGE.read_text() == "auto"
 
 assert board.STATIC["/icons/kanban.svg"] == ("icons/kanban.svg", "image/svg+xml")
 for url, (filename, mime) in board.STATIC.items():
@@ -30,7 +48,7 @@ html, js, css, themes, colors = [
 ]
 ids = re.findall(r' id="([^"]+)"', html)
 assert len(ids) == len(set(ids)) and set(re.findall(r"\$\('([^']+)'\)", js)) <= set(ids)
-assert '<select' not in html and html.index('/themes.js') < html.index('/themes.css')
+assert html.count('<select') == 1 and '<select id="language"' in html and html.index('/themes.js') < html.index('/themes.css')
 assert re.search(r'<link rel="icon"[^>]*href="/icons/kanban\.svg"', html)
 assert '<img class="logo" src="/icons/kanban.svg"' in html and 'i-logo' not in html
 palettes = set(re.findall(r'"(\w+)":', themes))
@@ -42,7 +60,7 @@ swatches = re.findall(r'\.swatch\{([^}]+)\}', css)
 assert swatches and 'width:var(--diameter);height:var(--diameter)' in swatches[0]
 assert all('height:' not in rule and 'width:' not in rule for rule in swatches[1:])
 assert {"organizer", "allView", "relationKind", "pickMatches", "saveRelations"} <= set(ids)
-assert set(re.findall(r"([a-z]+):'", re.search(r"const relationLabels=\{([^}]+)", js)[1])) == {
+assert set(re.findall(r"([a-z]+):tr\(", re.search(r"const relationLabels=\{([^}]+)", js)[1])) == {
     "task", "group", "related"
 }
 for brand in ('codex', 'claude', 'antigravity', 'kanban'):
@@ -53,7 +71,7 @@ for brand in ('codex', 'claude', 'antigravity', 'kanban'):
 assert {'dispatchPanel','chooseProject','dispatchBar','bindList','runExchange'} <= set(ids)
 assert {"switchProject","projectPanel","projectFilter","crossProject"} <= set(ids)
 assert "kanban.project" in js and "unified?overviewCard(item)" in js
-assert "['flat','看板']" in js and "查看全组" in js
+assert "['flat',tr('看板')]" in js and "查看全组" in js
 assert "taskOutline(a,children)" in js and "orderedSessions(rows)" in js
 assert ".relation-tag" in css and ".task-outline" in css
 assert {"columnPicker","columnLabel","columnList","showColumns"} <= set(ids)
@@ -65,6 +83,7 @@ if node := shutil.which("node"):
     order = js[js.index("const contactIndex="):js.index("const boardRoot=")]
     sessions = js[js.index("function sessionLabel("):js.index("let taskId,")]
     subprocess.run([node, "-"], check=True, text=True, encoding="utf8", input=order+sessions+r'''
+const tr=s=>s;
 const assert=require("node:assert/strict");
 let demo=false;
 const calls=[];

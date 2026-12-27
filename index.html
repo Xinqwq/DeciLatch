@@ -4,6 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Kanban · 对话看板</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="/icons/kanban.svg">
+<script src="/locales.js"></script>
+<script src="/system.js"></script>
+<script src="/i18n.js"></script>
 <script src="/themes.js"></script>
 <link rel="stylesheet" href="/themes.css">
 <link rel="stylesheet" href="/board.css">
@@ -11,6 +14,7 @@
 </head>
 <body>
 <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></symbol>
  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M5 9a8 8 0 0 1 14-2l1 3M4 14l1 3a8 8 0 0 0 14-2"/></symbol>
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1z"/></symbol>
@@ -53,6 +57,15 @@
    <svg><use href="#i-search"/></svg><span>全局搜索</span><kbd>Ctrl K</kbd>
   </button>
   <div id="themes" role="radiogroup" aria-label="界面配色"></div>
+  <label class="language-picker">
+   <svg aria-hidden="true"><use href="#i-globe"/></svg><span id="languageCode" aria-hidden="true"></span>
+   <select id="language" aria-label="界面语言">
+    <option value="auto">跟随系统</option>
+    <option value="zh" lang="zh-CN">简体中文</option>
+    <option value="ja" lang="ja">日本語</option>
+    <option value="en" lang="en">English</option>
+   </select>
+  </label>
   <button id="sync" class="primary" title="同步本机" aria-label="同步本机"><svg><use href="#i-sync"/></svg><span>同步本机</span></button>
 </header>
 <div class="workspace">
@@ -114,7 +127,7 @@
 </dialog>
 <dialog id="explain">
  <div class="row"><h2>本机同步和恢复</h2><button class="icon close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
- <p>「全部会话」合并 Codex、Antigravity 和本机 Claude 历史。接续到 Codex 的会话只计一次，后台记录和空文件保留在各自分类。点击左上角项目名切换项目。默认「看板」按状态分列，点「分组」查看关系，点「表格」按项目、来源或时间排序。</p>
+ <p>「全部会话」合并 Codex、Antigravity 和本机 Claude Code 会话。接续到 Codex 的会话只计一次，后台记录和空文件保留在各自分类。点击左上角项目名切换项目。默认「看板」按状态分列，点「分组」查看关系，点「表格」按项目、来源或时间排序。</p>
  <p>悬停卡片或用键盘聚焦，父子任务、同组和直接关联的卡片会一起高亮。点「显示列」可隐藏不需要的列，按项目记住选择。点「↳ 父任务 · 定位」或子卡标题跳到父卡，点「打开 Codex」或「打开 Antigravity」进入对应客户端，点「查看原文」可读本机记录。</p>
  <p>卡片上的「→ 已发」「← 收到」「⇄ 往来」显示这条会话与哪些会话联系过，包含同一客户端内和跨客户端的联系。悬停可看收发次数与最近联系时间，点击可定位对方。看板仅显示本机记录里能识别的联系，不能据此判断对方是否已读。联系记录不会改变分组、父子关系或验收结果。</p>
  <p>同列的父子任务、同组和关联会话相邻显示，卡片上的色条和文字标出关系。父卡默认列出子任务和验收进度，点子任务可定位到对应状态列。收起清单后，下次打开仍会保持收起。</p>
@@ -122,17 +135,17 @@
  <p>按 Ctrl + K 或点「全局搜索」，可跨分类查找会话标题、ID、子任务和操作。当前分类搜索还支持查找已收录的 Claude 正文。</p>
  <p>在主页点「子任务」进度条可展开或收起子卡。点「管理」可添加待办和调整关联。下次用同一浏览器打开看板时，会恢复展开的主卡。如果当前有主卡展开，还会记住所在分类和窄窗口的分栏。收起主卡会取消该组的临时勾选，刷新页面会清空所有勾选。</p>
  <p>「子任务」页默认一项一卡。点击「父任务验收」可在同一父任务下逐项或批量验收。点击「原会话」可查看内容，点击主任务名称可管理关联。切换到「主任务进度」可按主任务汇总。</p>
- <p>Claude 的子代理会自动归入原会话。完成状态只记录在看板，解除关联会保留原对话。</p>
- <p>看板打开时每 5 秒检查当前项目和工作树，切回页面时立即检查。新对话在本机留下记录后会自动出现。Codex 命令行任务单独列出。内部子代理和审批日志不计入。</p>
+ <p>正式看板每 30 秒在后台读取本机 .claude/projects 中新增或变更的 Claude Code 主会话和子代理 JSONL 文件。子代理自动归入原会话。原文只读，无需有效订阅即可查看本机留存记录。</p>
+ <p>看板页面在前台时每 5 秒检查当前项目和工作树，切回页面时立即刷新。Codex 命令行任务单独列出，Codex 内部子代理和审批日志不计入。</p>
  <p>「Antigravity」包含桌面对话、画面审核和命令行任务。桌面对话可单击「打开 Antigravity ↗」切换到客户端里的原会话。「场景总控」直达验收会话。命令行记录保留在看板内。「查看原文」可查找、导出本机留存的提问与回复，也可复制 ID。</p>
  <p>卡片显示最新回合的公开回复。在 Codex 分类中点击卡片打开桌面会话，点「Claude 原文」查看历史或编辑备注。仅完成首次读档的会话标为「已导入」。进行中的回合 15 分钟没有新活动会标为「待核实」。</p>
  <p>场景评分取自 Antigravity 维护的编号总表。只有总表明确通过的场景才显示 PASS。正在执行新回合的场景仍列入「进行中」，卡片保留总表结论。</p>
 
  <p id="explainStatus"></p>
  <div id="report"></div>
- <p>「同步本机」还会重新扫描 Claude Code 的项目日志、桌面会话信息、历史输入和 claude-mem 留存的提问与摘要。图片和附件用占位符表示，工具执行、模型思考和内部请求未收录。</p>
+ <p>点「同步本机」可重新扫描 Claude Code 项目日志，补充桌面会话信息、历史输入和 claude-mem 留存的提问与摘要。图片和附件用占位符表示，工具执行、模型思考和内部请求未收录。</p>
  <p>初始分组依据 Claude 的最后状态。订阅报错放入「待接续」，等待答复或验收放入「待确认」，已完成或归档放入「已完成」，其余放入「待整理」。这些分组不代表已重新核验工作结果。</p>
- <p>Codex 页自动分栏，Claude 归档页可拖动卡片或点卡片右上角的双向箭头移动。收藏、标题、手动分组和备注都只保存在本地，重新同步会保留你的修改。</p>
+ <p>Codex 页自动分栏，Claude Code 页可拖动卡片或点右上角双向箭头移动。完成状态、收藏、标题、分组和备注只保存在本机看板，重新同步会保留修改。解除关联不会删除原会话。</p>
  <p>星标用来挑选对话。先选项目，再点「收藏」核对清单。星标不会自动新建对话。「已导入 Codex」可筛出已经建立过接续对话的记录。</p>
  <p>点击「复制接续指令」，粘贴到 Codex 对话中即可读取本机摘录。打开卡片不会执行历史命令。档案可能含私人内容，请妥善保管所在目录。</p>
 </dialog>

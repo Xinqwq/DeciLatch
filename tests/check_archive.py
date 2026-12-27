@@ -58,3 +58,60 @@ try:
 except HTTPError as e:
     assert e.code==403
 print('OK',len(initial),'cards, search, isolated edits, resync, read context, full text')
+
+
+def check_automatic_sync():
+    from tempfile import TemporaryDirectory
+    from unittest.mock import Mock, patch
+
+    def append(path, stamp, role, text):
+        row = dict(type=role, uuid=f"msg-{stamp}", timestamp=stamp, message={"content":text})
+        with path.open("a", encoding="utf8") as stream:
+            stream.write(json.dumps(row) + "\n")
+
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        projects = root / "projects"
+        main = projects / "sample" / "draft.jsonl"
+        child = main.with_suffix("") / "subagents" / "agent-1.jsonl"
+        child.parent.mkdir(parents=True)
+        edits = dict(starred=True, state="doing", title="Keep this title", note="Review later")
+        with patch.multiple(archive, DB=root / "test.sqlite3", PROJECTS=projects,
+                            desktop=lambda: ({}, {}),
+                            supplements=Mock(side_effect=AssertionError("Unexpected history scan"))):
+            assert archive.sync(automatic=True) == (0, None)
+            append(main, 1000, "user", "Check the preview")
+            changed, stats = archive.sync(automatic=True)
+            assert changed == stats["main"] == 1
+            with closing(archive.connect()) as db:
+                assert board.cards(db, "draft")[0]["title"] == "Check the preview"
+                board.edit(db, "draft", edits)
+
+            append(main, 2000, "assistant", "Preview ready")
+            append(child, 3000, "user", "Compare the frames")
+            changed, stats = archive.sync(automatic=True)
+            assert changed == 2 and stats["main"] == stats["agent"] == 1
+            with closing(archive.connect()) as db:
+                cards = {c["id"]:c for c in board.cards(db)}
+                assert cards["draft/agent-1"]["parent"] == "draft"
+                assert cards["draft"]["preview"] == "Preview ready"
+                assert edits.items() <= cards["draft"].items()
+                saved = board.transcript(db, "draft")
+                assert [m["body"] for m in saved] == ["Check the preview", "Preview ready"]
+
+            with patch.object(archive, "rebuild", side_effect=AssertionError("Unchanged archive rebuilt")):
+                assert archive.sync(automatic=True) == (0, None)
+
+            # A shorter source must not erase the cached transcript, even during a rebuild.
+            main.write_text("", encoding="utf8")
+            append(child, 4000, "assistant", "Frames match")
+            assert archive.sync(automatic=True)[0] == 1
+            with closing(archive.connect()) as db:
+                assert board.transcript(db, "draft") == saved
+                assert edits.items() <= board.cards(db, "draft")[0].items()
+                assert board.cards(db, "draft/agent-1")[0]["preview"] == "Frames match"
+            assert archive.sync(automatic=True) == (0, None)
+
+
+check_automatic_sync()
+print("OK isolated Claude Code automatic sync, subtasks, edits and truncated logs")
