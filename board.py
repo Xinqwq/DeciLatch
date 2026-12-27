@@ -14,6 +14,7 @@ from urllib.request import urlopen
 from uuid import uuid4
 
 import ag_history
+import board_undo
 import handoff
 from migrate import migrate
 from archive import CONFIG, DATA, DB, DEMO, ROOT, PROJECT_NAME, connect, sync, project_name
@@ -186,8 +187,7 @@ def set_visibility(db, data):
            or sid.strip() != sid or sid.startswith("todo-") for sid in ids):
         raise ValueError
     ids = dict.fromkeys(ids)
-    with db:
-        db.execute("BEGIN IMMEDIATE")
+    with board_undo.record(db, "hide" if hidden else "restore", "hidden_sessions"):
         # A hidden source may disappear or be offline. Restoring never needs the source.
         if hidden:
             validate_local_cards(db, ids)
@@ -243,8 +243,8 @@ def relate(db, data):
     members = list(dict.fromkeys(ids))
     if kind != "group" and owner in members:
         raise ValueError
-    with db:
-        db.execute("BEGIN IMMEDIATE")
+    with board_undo.record(db, ("unlink-" if remove else "link-")+kind,
+                           "subtasks" if kind == "task" else "relations"):
         tasks = task_links(db)
         if not remove:
             validate_sessions(db, set(members) | (set() if kind == "group" else {owner}))
@@ -276,8 +276,8 @@ def change_task(db, data):
     sid, parent, op = data.get("id"), data.get("parent"), data.get("op")
     if op != "check" and (not isinstance(sid, str) or not isinstance(parent, str)):
         raise ValueError
-    with db:
-        db.execute("BEGIN IMMEDIATE")
+    kind = ("approve" if data.get("done") else "unapprove") if op == "check" else "task-"+str(op)
+    with board_undo.record(db, kind, "subtasks"):
         init_tasks(db)
         links = task_links(db)
         if op == "check":
@@ -334,8 +334,8 @@ def edit(db, sid, fields):
         if key == "title" and isinstance(val, str) and val.strip() and len(val) <= 300:
             continue
         raise ValueError
-    with db:
-        db.execute("BEGIN IMMEDIATE")
+    kind = ("star" if fields["starred"] else "unstar") if "starred" in fields else "move" if "state" in fields else "edit"
+    with board_undo.record(db, kind, "dispatch" if sid.startswith(("dispatch:", "ext:")) else "edits"):
         native = None
         if not cards(db, sid):
             if sid.startswith(("dispatch:", "ext:")):
@@ -437,6 +437,10 @@ def api(route, data):
                 return handoff.dispatch(db,data,sessions,task_links,target,names)
             except (ValueError, RecursionError) as exc:
                 return {"error": str(exc) if type(exc) is ValueError and str(exc) else "请检查项目、字段和文件格式"}
+        if route == "/history":
+            return board_undo.recent(db)
+        if route == "/undo":
+            return board_undo.undo(db, data, handoff.restore_export)
         if route == "/cards":
             return {"project": PROJECT_NAME, "cards": cards(db), "stats": json.loads(db.execute(
                 "SELECT value FROM info WHERE name='stats'").fetchone()[0]), "script": str(ROOT / "board.py")}
@@ -446,6 +450,8 @@ def api(route, data):
             result["archiveSynced"] = db.execute("SELECT json_extract(value,'$.synced') FROM info WHERE name='stats'").fetchone()[0]
             if archive_warning:
                 result["warnings"].append("Claude Code 记录同步失败，正在重试")
+            # The archive timestamp does not change when another window edits or undoes a card.
+            result["editStamp"] = str(hash(tuple(db.execute("SELECT id,data FROM edits ORDER BY id"))))
             result["tasks"] = task_links(db, result["scenes"])
             result["relations"] = relations(db)
             result["hidden"] = hidden_sessions(db)
@@ -510,6 +516,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-store")
+        if code == 200 and getattr(board_undo.receipt, "id", None):
+            self.send_header("X-Undo-Id", str(board_undo.receipt.id))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
@@ -529,6 +537,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, (ROOT / path).read_bytes(), mime)
 
     def do_POST(self):
+        board_undo.receipt.id = None
         if (self.headers.get("Host") != f"{HOST}:{PORT}" or self.headers.get("Origin") != URL
                 or self.headers.get("X-Board") != "local" or self.headers.get_content_type() != "application/json"):
             return self.send(403, {})

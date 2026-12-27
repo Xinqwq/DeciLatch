@@ -57,6 +57,7 @@
 !/archive.py
 !/ag_history.py
 !/board.py
+!/board_undo.py
 !/launch.pyw
 !/tray.py
 !/live.py

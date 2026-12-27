@@ -105,7 +105,7 @@ assert.deepEqual(counts,{all:40,codex:16,ag:14,main:8,external:1,tasks:28,exec:1
 assert.deepEqual(data.filter(a=>inScope(a,'external')).map(a=>a.id),['verify']);
 console.log('Pages tabs OK: all sessions, bound assignment, subtasks, CLI, subagents, background logs and empty files');
 """
-tab_check += script[script.index("function applyVisibility("):script.index("function showHidden(")]
+tab_check += script[script.index("function applyVisibility("):script.index("const restorePicks=")]
 tab_check += """
 const picks=new Set(['verify','strike']), counter={}, $=()=>counter;
 const parent=live.tasks.verify.parent;

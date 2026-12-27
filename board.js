@@ -54,23 +54,30 @@ function icon(name){
 }
 function toast(text){
   const box=$('toast');
-  (document.querySelector('dialog[open]') || document.body).append(box);
+  ($('historyPanel').open?$('historyPanel'):document.querySelector('dialog[open]') || document.body).append(box);
   box.textContent=text;
   box.hidden=false;
   clearTimeout(hideTimer);
   hideTimer=setTimeout(()=>box.hidden=true,3600);
 }
-async function api(path,body={},quiet=false){
+async function api(path,body={},quiet=false,entry){
   try{
     const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Board':'local'},body:JSON.stringify(demo || path==='cards'?{...body,lang:UI_LANG}:body),signal:quiet?AbortSignal.timeout(4500):undefined});
     const json=await res.json();
     if(!res.ok || json.error) throw new Error(serverText(json.error || '').trim() || tr('请求失败'));
+    const id=Number(res.headers.get('X-Undo-Id'));
+    if(id){
+      if(entry)entry.id=id;
+      $('historyToggle').classList.add('fresh');
+    }
     return json;
   }catch(e){
     if(!quiet)toast(e instanceof TypeError?tr('无法连接本机服务，请双击「打开看板.cmd」'):e.message);
     throw e;
   }
 }
+const serverHistory=()=>api('history');
+const serverUndo=id=>api('undo',{id});
 function date(stamp,full=false){
   const d=new Date(stamp), pad=n=>String(n).padStart(2,'0');
   const time=pad(d.getHours())+':'+pad(d.getMinutes());
@@ -133,7 +140,7 @@ function segments(node,items,value){
 function applyTheme(id){
   document.documentElement.dataset.theme=id;
   selectSegment($('themes'),id);
-  try{localStorage.setItem(themeKey,id)}catch{toast(tr('当前浏览器无法记住配色'))}
+  try{remember(themeKey,id,'theme')}catch{toast(tr('当前浏览器无法记住配色'))}
 }
 segments($('themes'),Object.entries(palettes),document.documentElement.dataset.theme);
 $('themes').onchange=()=>applyTheme($('themes').value);
@@ -402,8 +409,7 @@ function taskButtons(a){
       else expandedTasks.set(a.id,new Set());
       show();
       try{
-        if(list.hidden)localStorage.removeItem(expandedPrefix+a.id);
-        else localStorage.setItem(expandedPrefix+a.id,'1');
+        remember(expandedPrefix+a.id,list.hidden?null:'1','expand');
         rememberTaskView();
       }catch{toast(tr('浏览器无法保存展开状态，本次打开期间仍可使用'))}
       if(!list.hidden)block.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -771,7 +777,7 @@ function hiddenLanes(){
 }
 function saveColumns(){
   revealedLane='';
-  try{localStorage.setItem('kanban.columns.'+projectKey(),[...hiddenLanes()].join(','))}
+  try{remember('kanban.columns.'+projectKey(),[...hiddenLanes()].join(','),'columns')}
   catch{toast(tr('浏览器无法保存，下次打开将恢复默认列'))}
   render(true);
 }
@@ -824,7 +830,7 @@ try{
 }catch{}
 segments($('allView'),[['flat',tr('看板')],['groups',tr('分组')],['table',tr('表格')]],allMode);
 $('allView').onchange=()=>{
-  try{localStorage.setItem('kanban.allView',$('allView').value)}catch{}
+  try{remember('kanban.allView',$('allView').value,'view')}catch{}
   revealedLane='';lane='doing';render();
 };
 function sourceName(a){
@@ -1076,7 +1082,7 @@ function taskOutline(a,tasks){
   try{box.open=localStorage.getItem(storage)!=='1'}catch{}
   box.onclick=e=>e.stopPropagation();
   head.onclick=()=>{
-    try{if(box.open)localStorage.setItem(storage,'1');else localStorage.removeItem(storage)}catch{}
+    try{remember(storage,box.open?'1':null,'expand')}catch{}
   };
   return box;
 }
@@ -1263,7 +1269,7 @@ function renderOverview(rows,keep){
     if(section.open)fill();
     summary.onclick=e=>{
       if(e.target.closest('button,input'))return;
-      try{localStorage.setItem(storage,section.open?'0':'1')}catch{}
+      try{remember(storage,section.open?'0':'1','group')}catch{}
     };
     section.ontoggle=()=>{if(section.open)fill()};
     body.append(section);
@@ -1453,9 +1459,129 @@ function choosePet(pet){
 try{choosePet(localStorage.getItem('kanban.pet'))}catch{}
 for(const button of petChoices)button.onclick=()=>{
   choosePet(button.dataset.pet);
-  try{localStorage.setItem('kanban.pet',button.dataset.pet)}catch{}
+  try{remember('kanban.pet',button.dataset.pet,'pet')}catch{}
 };
 hideDrop.title=tr('拖入卡片即可隐藏，点击可恢复会话或更换小怪兽');
+const actionNames={
+  hide:tr('隐藏会话'),restore:tr('恢复会话'),star:tr('收藏对话'),unstar:tr('取消收藏'),
+  move:tr('移动卡片'),edit:tr('编辑会话'),approve:tr('通过验收'),unapprove:tr('撤销验收'),
+  'task-add':tr('添加子任务'),'task-remove':tr('解除子任务'),'task-link':tr('修改子任务'),
+  'task-rename':tr('编辑待办'),'link-task':tr('添加子任务'),'unlink-task':tr('解除子任务'),
+  'link-group':tr('添加到分组'),'unlink-group':tr('移出分组'),
+  'link-related':tr('建立关联'),'unlink-related':tr('解除关联'),
+  create:tr('新建派发卡'),assignment:tr('编辑派发卡'),claim:tr('认领会话'),bind:tr('绑定会话'),
+  import:tr('导入会话'),export:tr('导出快照'),pet:tr('更换小怪兽'),theme:tr('更换主题'),
+  language:tr('切换语言'),columns:tr('调整显示列'),view:tr('切换看板视图'),project:tr('切换项目'),
+  group:tr('展开或收起分组'),expand:tr('展开或收起子任务')
+};
+const historyKey=()=>demo?'decilatch.demo.activity':'kanban.activity';
+const historyPanel=$('historyPanel');
+let undoing=false;
+function localHistory(){
+  try{
+    const items=JSON.parse(localStorage.getItem(historyKey()));
+    if(Array.isArray(items))return items;
+  }catch{}
+  return [];
+}
+function logLocal(change){
+  const entry={...change,id:crypto.randomUUID(),at:Date.now()};
+  try{localStorage.setItem(historyKey(),JSON.stringify([entry,...localHistory()].slice(0,50)))}
+  catch{toast(tr('无法保存操作记录'))}
+  $('historyToggle').classList.add('fresh');
+  return entry;
+}
+function remember(key,after,kind){
+  const before=localStorage.getItem(key);
+  if(before===after)return;
+  if(after===null)localStorage.removeItem(key);else localStorage.setItem(key,after);
+  logLocal({kind,key,before,after});
+}
+window.addEventListener('kanban-language',e=>{
+  if(!undoing && e.detail!==UI_PREF)logLocal({kind:'language',key:uiPreferenceKey,before:UI_PREF,after:e.detail});
+});
+async function showHistory(){
+  if(!historyPanel.open)historyPanel.showModal();
+  $('historyToggle').classList.remove('fresh');
+  const list=$('historyList'),items=localHistory();
+  list.replaceChildren();
+  if(!demo){
+    try{items.push(...await serverHistory())}catch{return}
+  }
+  const cards=new Map(allCards.map(a=>[a.id,a.title]));
+  const rows=items.sort((a,b)=>b.at-a.at).slice(0,50).map(entry=>{
+    const row=el('div','history-item'),label=el('div');
+    const name=(actionNames[entry.kind] || tr('更改记录'))+(entry.count>1?' · '+entry.count:'');
+    const subject=entry.kind==='pet'?[...petChoices].find(b=>b.dataset.pet===entry.after)?.textContent:
+      entry.kind==='theme'?palettes[entry.after]:
+      entry.kind==='language'?[...$('language').options].find(o=>o.value===entry.after)?.textContent:
+      entry.kind==='project'?entry.after || tr('全部项目'):
+      cards.get(entry.sample) || live.tasks[entry.sample]?.title;
+    const detail=[date(entry.at),subject].filter(Boolean).join(' · ');
+    label.append(el('strong','',name),el('small','',detail));
+    label.title=detail;
+    row.append(label);
+    if(entry.undone)row.append(el('span','undone',tr('已撤销')));
+    else{
+      const undo=action(tr('撤销'),()=>undoEntry(entry),'undo');
+      undo.setAttribute('aria-label',tr('撤销「{0}」',name));
+      row.append(undo);
+    }
+    return row;
+  });
+  list.replaceChildren(...rows);
+  if(!rows.length)list.append(el('div','empty',tr('暂无操作记录')));
+}
+$('historyToggle').onclick=$('hiddenHistory').onclick=showHistory;
+async function undoEntry(entry){
+  if(undoing || visibilityBusy)return;
+  undoing=true;
+  try{
+    if(typeof entry.id==='number'){
+      try{await serverUndo(entry.id)}catch{return}
+      await load();
+    }else{
+      const items=localHistory(),pos=items.findIndex(r=>r.id===entry.id),item=items[pos];
+      if(!item || item.undone)return toast(tr('操作已撤回或记录已过期。'));
+      const {kind,key,before,after,ids}=item;
+      const newer=items.slice(0,pos).filter(r=>!r.undone);
+      const conflict=tr('这项内容后来有改动，请先撤回相关的新操作。');
+      if(demo && ids){
+        const hidden=new Set(demoHidden());
+        if(newer.some(r=>r.ids?.some(id=>ids.includes(id))) ||
+           ids.some(id=>hidden.has(id)!==(kind==='hide')))return toast(conflict);
+        for(const id of ids)if(kind==='hide')hidden.delete(id);else hidden.add(id);
+        localStorage.setItem(demoHiddenKey,JSON.stringify([...hidden]));
+        applyVisibility(hidden);
+        group(true);
+      }else{
+        if(!key?.startsWith('kanban.') || newer.some(r=>r.key===key) ||
+           localStorage.getItem(key)!==after)return toast(conflict);
+        if(before===null)localStorage.removeItem(key);else localStorage.setItem(key,before);
+      }
+      item.undone=true;
+      localStorage.setItem(historyKey(),JSON.stringify(items));
+      if(kind==='pet')choosePet([...petChoices].some(b=>b.dataset.pet===before)?before:'violet');
+      else if(kind==='theme'){
+        const theme=Object.hasOwn(palettes,before)?before:(demo?'linear':'apple');
+        document.documentElement.dataset.theme=theme;
+        selectSegment($('themes'),theme);
+      }else if(kind==='columns'){
+        columnPrefs.clear();revealedLane='';render(true);
+      }else if(kind==='view'){
+        selectSegment($('allView'),before || 'flat');render(true);
+      }
+      else if(kind==='language'){
+        $('language').value=before;
+        $('language').dispatchEvent(new Event('change'));
+        return;
+      }else if(!ids){location.reload();return}
+    }
+    if(historyPanel.open)await showHistory();
+    toast(tr('已撤销这次操作'));
+  }catch{toast(tr('无法保存操作记录'))}
+  finally{undoing=false}
+}
 function demoHidden(){
   try{
     const ids=JSON.parse(localStorage.getItem(demoHiddenKey));
@@ -1470,24 +1596,54 @@ function applyVisibility(ids){
   $('hideCount').textContent=hiddenIds.size;
   if($('hiddenPanel').open)showHidden();
 }
+const restorePicks=new Set();
+function syncRestore(){
+  const total=$('hiddenList').querySelectorAll('input:checked').length;
+  const size=$('hiddenList').querySelectorAll('input').length;
+  $('hiddenAll').disabled=!size;
+  $('hiddenAll').checked=!!size && total===size;
+  $('hiddenAll').indeterminate=!!total && total<size;
+  $('hiddenAll').nextElementSibling.textContent=$('hiddenQuery').value.trim()?tr('全选搜索结果'):tr('全选');
+  $('restorePicked').disabled=!total || visibilityBusy;
+  $('restorePicked').textContent=total?tr('恢复已选 · {0}',total):tr('恢复已选');
+}
+$('hiddenAll').onchange=()=>{
+  for(const box of $('hiddenList').querySelectorAll('input')){
+    box.checked=$('hiddenAll').checked;
+    if(box.checked)restorePicks.add(box.value);else restorePicks.delete(box.value);
+  }
+  syncRestore();
+};
+$('restorePicked').onclick=()=>setHidden([...restorePicks],false);
 function showHidden(){
   const list=$('hiddenList'),q=$('hiddenQuery').value.trim().toLowerCase();
   list.replaceChildren();
   const cards=new Map(allCards.map(a=>[a.id,a]));
+  for(const id of restorePicks)if(!hiddenIds.has(id))restorePicks.delete(id);
   for(const id of hiddenIds){
     const a=cards.get(id),title=a?.title || id;
     const detail=a?taskSource(a)+' · '+projectText(a.project):tr('会话暂不可用');
-    if(![title,detail,id,a?.codexThread].join(' ').toLowerCase().includes(q))continue;
-    const row=el('div','hidden-item'),label=el('div');
-    label.append(el('strong','',title),el('small','',detail));
+    if(![title,detail,id,a?.codexThread].join(' ').toLowerCase().includes(q)){
+      restorePicks.delete(id);continue;
+    }
+    const row=el('div','hidden-item'),label=el('label'),text=el('span'),check=el('input');
+    check.type='checkbox';check.value=id;check.checked=restorePicks.has(id);
+    check.onchange=()=>{
+      if(check.checked)restorePicks.add(id);else restorePicks.delete(id);
+      syncRestore();
+    };
+    text.append(el('strong','',title),el('small','',detail));
+    label.append(check,text);
     const restore=action(tr('恢复'),()=>setHidden([id],false),'');
     restore.setAttribute('aria-label',tr('恢复「{0}」',title));
     row.append(label,restore);
     list.append(row);
   }
   if(!list.childElementCount)list.append(el('div','empty',q?tr('没有符合条件的记录'):tr('还没有隐藏的会话')));
+  syncRestore();
 }
 hideDrop.onclick=()=>{
+  restorePicks.clear();
   $('hiddenQuery').value='';
   showHidden();
   $('hiddenPanel').showModal();
@@ -1495,20 +1651,24 @@ hideDrop.onclick=()=>{
 };
 $('hiddenQuery').oninput=showHidden;
 async function setHidden(ids,hidden){
-  if(visibilityBusy || !ids.length)return;
+  if(visibilityBusy || undoing || !ids.length)return;
   visibilityBusy=true;
   const title=lookup(ids[0])?.title || ids[0];
+  let entry={};
   try{
     if(demo){
       const next=new Set(demoHidden());
+      ids=ids.filter(id=>next.has(id)!==hidden);
+      if(!ids.length)return;
       for(const id of ids){
         if(hidden)next.add(id);else next.delete(id);
       }
       try{localStorage.setItem(demoHiddenKey,JSON.stringify([...next]))}
       catch{toast(tr('浏览器无法保存隐藏设置'));return}
+      entry=logLocal({kind:hidden?'hide':'restore',ids,count:ids.length,sample:ids[0]});
       applyVisibility(next);
     }else{
-      try{live.hidden=await api('visibility',{ids,hidden})}catch{return}
+      try{live.hidden=await api('visibility',{ids,hidden},false,entry)}catch{return}
       applyVisibility(live.hidden);
     }
     group(true);
@@ -1516,13 +1676,12 @@ async function setHidden(ids,hidden){
       hideDrop.classList.add('chomp');
       setTimeout(()=>hideDrop.classList.remove('chomp'),650);
       toast(ids.length>1?tr('已隐藏 {0} 个会话',ids.length):tr('已隐藏「{0}」',title.length>48?title.slice(0,47)+'…':title));
-      $('toast').append(action(tr('撤销'),()=>setHidden(ids,false),'undo'));
-    }else{
-      $('toast').hidden=true;
-      if($('hiddenPanel').open)$('hiddenQuery').focus();
-      else toast(tr('已恢复会话'));
-    }
-  }finally{visibilityBusy=false}
+    }else toast(tr('已恢复 {0} 个会话',ids.length));
+    if(entry.id)$('toast').append(action(tr('撤销'),()=>undoEntry(entry),'undo'));
+  }finally{
+    visibilityBusy=false;
+    if($('hiddenPanel').open)syncRestore();
+  }
 }
 function stopDrag(){
   moving=null;
@@ -1818,12 +1977,13 @@ async function find(){
   search=q;matches=new Set(result);render();
 }
 async function refresh(initial=false){
-  if(polling || moving || visibilityBusy)return;
+  if(!initial && (polling || moving || visibilityBusy || undoing))return;
   polling=true;
   try{
     const before=live.tasks,visibility=hiddenIds;
     const next=await api('live',{project:currentProject},true);
-    const archive=next.archiveSynced && next.archiveSynced!==archiveStamp?await api('cards',{},true):null;
+    const reload=(next.archiveSynced && next.archiveSynced!==archiveStamp) || (!initial && next.editStamp!==live.editStamp);
+    const archive=reload?await api('cards',{},true):null;
     if(savingTask || before!==live.tasks){
       next.tasks=live.tasks;next.relations=live.relations;
     }
@@ -1837,7 +1997,7 @@ async function refresh(initial=false){
       next.work={...live.work,...next.work};
       next.scenes={...live.scenes,...next.scenes};
     }
-    if(moving || visibilityBusy || visibility!==hiddenIds || (!archive && JSON.stringify(next)===JSON.stringify(live)))return;
+    if(moving || visibilityBusy || (!initial && undoing) || visibility!==hiddenIds || (!archive && JSON.stringify(next)===JSON.stringify(live)))return;
     const taskChange=JSON.stringify(next.tasks)!==JSON.stringify(live.tasks) || JSON.stringify(next.relations)!==JSON.stringify(live.relations);
     const changed=!!archive || JSON.stringify(next.hidden)!==JSON.stringify(live.hidden) || JSON.stringify(next.external)!==JSON.stringify(live.external) || JSON.stringify(next.native)!==JSON.stringify(live.native) || JSON.stringify(next.ag)!==JSON.stringify(live.ag);
     const contactChange=JSON.stringify(next.contacts)!==JSON.stringify(live.contacts);
@@ -1995,7 +2155,7 @@ $('switchProject').onclick=()=>{
 };
 function chooseWorkspace(project){
   currentProject=project;
-  try{localStorage.setItem('kanban.project',projectKey())}catch{}
+  try{remember('kanban.project',projectKey(),'project')}catch{}
   $('query').value=search='';
   matches.clear();picks.clear();fullGroups.clear();
   switchScope(scope);refresh();

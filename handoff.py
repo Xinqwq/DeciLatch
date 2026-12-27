@@ -1,5 +1,7 @@
 """Project-scoped exchanges. Only an explicit import or claim writes local records."""
+import hashlib
 import json
+import board_undo
 import re
 import time
 from pathlib import Path
@@ -153,8 +155,7 @@ def save(db,item):
 def ingest(db,data,target=PROJECT_NAME,reserved=()):
     project(data,target)
     items,skipped = records(text(data.get("content"),MAX_SIZE),data.get("source"),target,reserved)
-    with db:
-        db.execute("BEGIN IMMEDIATE")
+    with board_undo.record(db, "import", "dispatch"):
         new = items.keys()-local(db).keys()
         for key in new:
             save(db,items[key])
@@ -190,18 +191,43 @@ def export(db,data,sessions,work=None,target=PROJECT_NAME):
     SNAPSHOTS.mkdir(parents=True,exist_ok=True)
     suffix = "" if target==PROJECT_NAME else "-"+uuid5(NAMESPACE_URL,target).hex[:12]
     path = SNAPSHOTS / (source+suffix+".json")
-    if path.is_symlink():
-        raise ValueError("不能写入符号链接")
-    if path.exists():
-        previous = json.loads(path.read_text(encoding="utf8"))
-        if not isinstance(previous,dict) or previous.get("project")!=target or previous.get("source")!=source:
-            raise ValueError("快照文件已被其他来源或项目使用")
     with db:
+        db.execute("BEGIN IMMEDIATE")
+        if path.is_symlink():
+            raise ValueError("不能写入符号链接")
+        original = None
+        if path.exists():
+            if path.stat().st_size > MAX_SIZE:
+                raise ValueError("快照超过 4 MB")
+            original = path.read_bytes().decode("utf8")
+            previous = json.loads(original)
+            if not isinstance(previous,dict) or previous.get("project")!=target or previous.get("source")!=source:
+                raise ValueError("快照文件已被其他来源或项目使用")
         db.execute("INSERT OR IGNORE INTO info VALUES('snapshot_source',?)",(source,))
+        if original != encoded.decode("utf8"):
+            board_undo.append(db, "export", [str(path.resolve()), original, hashlib.sha256(encoded).hexdigest()], len(rows), "")
+            write_snapshot(path, encoded)
+    return {"count":len(rows),"path":str(path)}
+
+
+def write_snapshot(path, encoded):
     tmp = path.with_suffix("."+uuid4().hex+".tmp")
     tmp.write_bytes(encoded)
     tmp.replace(path)
-    return {"count":len(rows),"path":str(path)}
+
+
+def restore_export(change):
+    filename, original, digest = change
+    path = Path(filename)
+    if (path.parent != SNAPSHOTS.resolve() or path.suffix != ".json" or path.is_symlink()
+            or not path.is_file() or path.stat().st_size > MAX_SIZE
+            or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+        return False
+    if original is None:
+        path.unlink()
+    else:
+        write_snapshot(path, original.encode("utf8"))
+    return True
 
 
 def transfer(db,old,new,tasks):
@@ -241,8 +267,8 @@ def dispatch(db,data,sessions,tasks,workspace=PROJECT_NAME,reserved=()):
     project(data,workspace)
     op = data.get("op")
     sid = text(data.get("id",""),200)
-    with db:
-        db.execute("BEGIN IMMEDIATE")
+    tables = ("dispatch", "relations", "subtasks", "edits") if op == "bind" else ("dispatch",)
+    with board_undo.record(db, "assignment" if op == "edit" else op, *tables):
         known,_ = merged(db,workspace,reserved)
         if op=="create" and not sid:
             sid="dispatch:"+str(uuid4())

@@ -69,6 +69,181 @@ def reject(fn, *args, **kwargs):
         return
     raise AssertionError("invalid operation allowed")
 
+
+def check_history(board, db, manager, peer):
+    api, project = board.api, board.PROJECT_NAME
+    parent, child = 'main', 'main/agent-1'
+
+    def history():
+        rows = api('/history', {})
+        assert isinstance(rows, list) and len(rows) <= 50
+        assert len({r['id'] for r in rows}) == len(rows)
+        assert [r['at'] for r in rows] == sorted((r['at'] for r in rows), reverse=True)
+        for r in rows:
+            assert all(type(r[k]) is int for k in ('id', 'at', 'count'))
+            assert isinstance(r['kind'], str) and r['kind'] and type(r['undone']) is bool
+        return rows
+
+    def write(route, **payload):
+        previous = history()
+        result = api(route, payload)
+        assert not (isinstance(result, dict) and 'error' in result), result
+        current = history()
+        assert not current[0]['undone'] and current[0]['count'] > 0
+        assert [r['id'] for r in current[1:]] == [r['id'] for r in previous[:49]]
+        return current[0]['id'], result
+
+    def stored():
+        # Compare the stored overrides, including absent rows and special review flags.
+        return {table: set(map(tuple, db.execute('SELECT * FROM '+table)))
+                for table in ('edits', 'dispatch', 'subtasks', 'relations')} | {
+                    'hidden': board.hidden_sessions(db)}
+
+    def undo(key):
+        assert api('/undo', {'id': key}) == {'ok': True}
+        assert next(r for r in history() if r['id'] == key)['undone']
+
+    def blocked(key):
+        before, records = stored(), history()
+        try:
+            result = api('/undo', {'id': key})
+        except ValueError:
+            pass
+        else:
+            assert result.get('error'), result
+        assert stored() == before and history() == records
+
+    assert history() == []
+    blocked(123456)
+    original = board.cards(db)
+    first, _ = write('/edit', id=parent, fields=dict(title='Renamed', note='QA', state='doing'))
+    second, _ = write('/edit', id=child, fields=dict(note='v1'))
+    third, _ = write('/edit', id=child, fields=dict(note='v2'))
+    undo(first)
+    assert board.cards(db, child)[0]['note'] == 'v2'
+    blocked(first)
+    blocked(second)
+    undo(third)
+    assert board.cards(db, child)[0]['note'] == 'v1'
+    undo(second)
+    assert board.cards(db) == original
+
+    # An agent inherits its parent without a row. A migrated review follows the scene.
+    with db:
+        db.execute("INSERT INTO subtasks VALUES(?,?,'',-1)", (peer, parent))
+    baseline = stored()
+    add, tasks = write('/task', op='add', id='', parent=parent, title='Check')
+    todo_id = next(k for k in tasks if k.startswith('todo-'))
+    rename, _ = write('/task', op='rename', id=todo_id, parent=parent, title='Review')
+    targets = {key: parent for key in (todo_id, child, peer)}
+    review, tasks = write('/task', op='check', targets=targets, done=True)
+    assert all(tasks[k]['done'] for k in targets)
+    remove, _ = write('/task', op='remove', id=todo_id, parent=parent)
+    blocked(review)
+    undo(remove)
+    assert board.task_links(db)[todo_id]['title'] == 'Review'
+    undo(review)
+    assert board.task_links(db)[peer]['followReview']
+    undo(rename)
+    assert board.task_links(db)[todo_id]['title'] == 'Check'
+    undo(add)
+    detach, _ = write('/relate', kind='task', owner=parent, ids=[child], remove=True)
+    assert child not in board.task_links(db)
+    undo(detach)
+    assert board.task_links(db)[child]['parent'] == parent
+    assert stored() == baseline
+
+    incoming = dict(project=project, source='lab', sessions=[dict(id=k, title=k) for k in ('a','b')])
+    imported, result = write('/import', project=project, content=json.dumps(incoming))
+    assert result['added'] == 2
+    pending = stored()
+    claim, item = write('/dispatch', project=project, op='claim', id='ext:lab:a',
+                        status='已派发', assignee='QA')
+    assert not item['pending']
+    blocked(imported)
+    undo(claim)
+    assert stored() == pending
+    undo(imported)
+    assert stored() == baseline
+
+    create, card = write('/dispatch', project=project, op='create', title='Test', assignee='QA')
+    key = card['id']
+    edit, card = write('/dispatch', project=project, op='edit', id=key,
+                       updated=card['updated'], report='Verified', status='待验收')
+    star, _ = write('/edit', id=key, fields={'starred': True})
+    group, _ = write('/relate', kind='group', owner='Review', ids=[key, NATIVE])
+    pair, _ = write('/relate', kind='related', owner=key, ids=[child])
+    link, _ = write('/relate', kind='task', owner=parent, ids=[key])
+    sub, _ = write('/relate', kind='task', owner=key, ids=[manager])
+    before_bind = stored()
+    bind, result = write('/dispatch', project=project, op='bind', id=key,
+                         updated=card['updated'], target=NATIVE)
+    assert result['id'] == NATIVE and board.task_links(db)[manager]['parent'] == NATIVE
+    assert all(stored()[table] != before_bind[table] for table in ('edits', 'dispatch', 'subtasks', 'relations'))
+    newer, _ = write('/task', op='check', id=manager, parent=NATIVE, done=True)
+    blocked(bind)
+    undo(newer)
+    undo(bind)
+    assert stored() == before_bind
+    for entry in (sub, link, pair, group, star, edit, create):
+        undo(entry)
+    assert stored() == baseline
+
+    single, _ = write('/visibility', id=parent, hidden=True)
+    batch, _ = write('/visibility', ids=[parent, child, manager], hidden=True)
+    restore, result = write('/visibility', ids=[parent, child], hidden=False)
+    assert result == [manager]
+    blocked(batch)
+    undo(restore)
+    assert board.hidden_sessions(db) == sorted([parent, child, manager])
+    undo(batch)
+    assert board.hidden_sessions(db) == [parent]
+    undo(single)
+    assert stored() == baseline
+
+    # Use a fresh folder in the synthetic sandbox, independent of the export above.
+    snapshots = board.handoff.SNAPSHOTS.with_name('undo-snapshots')
+    with patch.object(board.handoff, 'SNAPSHOTS', snapshots):
+        path = snapshots / 'fixture.json'
+        assert not path.exists()
+        created, result = write('/export', project=project)
+        assert Path(result['path']) == path and path.is_file()
+        encoded = path.read_bytes()
+        # The same bytes may belong to a newer export. A -> B -> A must unwind in order.
+        with patch.dict(board.native_cards.return_value[NATIVE], title='Revised'):
+            revised, _ = write('/export', project=project)
+            other = path.read_bytes()
+        repeated, _ = write('/export', project=project)
+        blocked(created)
+        assert path.read_bytes() == encoded != other
+        undo(repeated)
+        assert path.read_bytes() == other
+        undo(revised)
+        assert path.read_bytes() == encoded
+        undo(created)
+        assert not path.exists()
+
+        previous = dict(source='fixture', project=project, sessions=[dict(id='a', title='旧快照')])
+        original = (json.dumps(previous, ensure_ascii=False, indent=4) + '\n').replace('\n', '\r\n').encode()
+        path.write_bytes(original)
+        overwritten, _ = write('/export', project=project)
+        assert path.read_bytes() == encoded != original
+        undo(overwritten)
+        assert path.read_bytes() == original
+
+        newer, _ = write('/export', project=project)
+        external = encoded + b'\r\n'
+        path.write_bytes(external)
+        blocked(newer)
+        assert path.read_bytes() == external
+    print('OK: snapshot creation, byte-exact overwrite reversal, subsequent changes protected')
+
+    keys = [write('/edit', id=parent, fields=dict(note=str(i)))[0] for i in range(51)]
+    assert [r['id'] for r in history()] == keys[:0:-1]
+    blocked(keys[0])
+    print('OK: newest 50 changes, independent undo, conflicts, atomic review, tasks, handoff, bind and visibility')
+
+
 with sandbox() as (archive, board, ag, db):
     db.execute('DROP TABLE IF EXISTS subtasks')
     tasks=board.task_links(db)
@@ -232,6 +407,12 @@ with sandbox() as (archive, board, ag, db):
 
     assert todo not in change('remove',todo,root)
     print('OK: Claude relationships, edit, cycle prevention, reparent, detach, reindex, checklist,',len(catalog),'AG cards')
+    # Keep history checks independent of the legacy-schema and visibility assertions above.
+    with patch.object(archive, 'DB', archive.DATA / 'undo.sqlite3'):
+        archive.sync(automatic=True)
+        with closing(archive.connect()) as undo_db:
+            board.migrate(undo_db)
+            check_history(board, undo_db, mgr, peer)
 with (TemporaryDirectory() as folder, patch.object(ag,'HOME',Path(folder)),
       patch.object(ag.live, 'STATE', Path(folder)/'state.sqlite')):
     home=Path(folder)/'antigravity'
