@@ -154,6 +154,11 @@ aside{width:196px;flex:none;display:flex;flex-direction:column;padding:12px 10px
   box-shadow:inset 0 1px 0 var(--rim);text-align:start;
 }
 #hideDrop>*{pointer-events:none}
+#hideDrop:not([data-pet=bunny]) #pet-bunny,#hideDrop:not([data-pet=cat]) #pet-cat,
+#hideDrop:not([data-pet=dragon]) #pet-dragon,#hideDrop:not([data-pet=violet]) #pet-violet{display:none}
+#hideDrop[data-pet=bunny]{--halo:#ff89aa38}
+#hideDrop[data-pet=cat]{--halo:#ffac4436}
+#hideDrop[data-pet=dragon]{--halo:#26d8bd35}
 #hideDrop+#about{margin-top:0}
 #hideLabel{line-height:1.25;white-space:normal;overflow-wrap:anywhere;font-weight:620}
 #hideCount{
@@ -410,6 +415,28 @@ h2{font-size:20px;line-height:1.42;overflow-wrap:anywhere}
 #hiddenPanel{width:540px}
 #hiddenPanel[open]{display:flex;flex-direction:column}
 #hiddenHint{font-size:13px;color:var(--text-secondary);margin:6px 0 14px}
+#petPicker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;flex:none}
+#petPicker button{
+  height:auto;padding:8px 3px;gap:3px;flex-direction:column;justify-content:flex-start;
+  font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;
+}
+#petPicker svg{width:min(60px,100%);height:56px;stroke:none;filter:drop-shadow(0 2px 2px #32166b24);transition:transform .18s var(--spring)}
+#petPicker button:is(:hover,:focus-visible) svg{transform:translateY(-2px) rotate(-5deg)}
+#petPicker button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#petPicker button[aria-pressed=true]::after{
+  content:"✓";position:absolute;top:4px;right:4px;display:grid;place-items:center;width:16px;height:16px;
+  background:var(--accent);color:var(--button-text);font:bold 11px/1 sans-serif;border-radius:50%;
+}
+@media(max-width:480px),(max-height:540px){
+  #petPicker{gap:4px;margin-bottom:9px}
+  #petPicker button{font-size:11px;padding:5px 2px}
+  #petPicker svg{height:40px}
+  #petPicker button[aria-pressed=true]::after{width:14px;height:14px;top:2px;right:2px}
+}
+@media(max-height:420px){
+  #hiddenPanel[open]{display:block}
+  #hiddenList{max-height:none}
+}
 #hiddenQuery{width:100%;flex:none}
 #hiddenList{margin:12px -4px -4px;padding:4px;min-height:0;max-height:54dvh;overflow:auto;overscroll-behavior:contain}
 .hidden-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 2px}
@@ -672,7 +699,17 @@ main.overview{display:block;overflow-y:auto;scroll-snap-type:none;padding:2px 5p
 .session .cardtop{margin:0 -3px 6px 0;gap:5px}
 .session-grid,.list,.subgrid{scroll-padding-block:8px}
 .relpick{width:16px;height:16px;flex:none;cursor:pointer;margin:0 3px 0 0}
-.session:has(.relpick:checked),tr:has(.relpick:checked){border-color:var(--border-accent);background:color-mix(in srgb,var(--bg-panel) 88%,var(--accent))}
+.card:has(> .cardtop > .relpick:checked),tr:has(.relpick:checked){border-color:var(--border-accent);background:color-mix(in srgb,var(--bg-panel) 88%,var(--accent))}
+#board.tracing .card[data-id]:has(> .cardtop > .relpick:checked){opacity:1}
+#feedBar{
+  position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;
+  z-index:2;display:flex;align-items:center;gap:5px;padding:5px 8px 5px 5px;
+  border-radius:20px;box-shadow:0 4px 24px #120c3029,var(--shadow-card)
+}
+#feedPicked{border-radius:15px}
+#hideDrop.hungry #hideCount{background:var(--accent);color:var(--button-text)}
+body:has(#hideDrop.hungry) #feedBar{visibility:hidden}
+@media(any-pointer:coarse){.relpick{width:20px;height:20px}}
 .session .source{display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--text-secondary);font-weight:620;font-size:12px;min-width:0;overflow:hidden}
 .session .source svg{color:var(--ink);width:15px;height:15px}
 .session .badge{font-size:11px;flex:none;padding:0 6px}

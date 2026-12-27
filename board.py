@@ -154,33 +154,47 @@ def hidden_sessions(db):
     return [sid for sid, in db.execute("SELECT id FROM hidden_sessions ORDER BY id")]
 
 
-def local_card_exists(db, sid):
-    if db.execute("SELECT 1 FROM cards WHERE id=?", (sid,)).fetchone():
-        return True
-    if sid.startswith(("dispatch:", "ext:")):
-        return db.execute("SELECT 1 FROM dispatch WHERE id=?", (sid,)).fetchone() is not None
-    if sid.startswith("ag-"):
-        return sid in ag_history.cards(db, sid)
-    return sid in native_cards(db, imported(db))
+def validate_local_cards(db, ids):
+    # Local tables have indexed IDs. Scan each external index at most once per batch.
+    threads, ag = set(), set()
+    for sid in ids:
+        if db.execute("SELECT 1 FROM cards WHERE id=?", (sid,)).fetchone():
+            continue
+        if sid.startswith(("dispatch:", "ext:")):
+            if not db.execute("SELECT 1 FROM dispatch WHERE id=?", (sid,)).fetchone():
+                raise ValueError
+        elif sid.startswith("ag-"):
+            ag.add(sid)
+        else:
+            threads.add(sid)
+    if threads and not threads.issubset(native_cards(db, imported(db))):
+        raise ValueError
+    if ag:
+        single = next(iter(ag)) if len(ag) == 1 else None
+        if not ag.issubset(ag_history.cards(db, single)):
+            raise ValueError
 
 
 def set_visibility(db, data):
-    if not isinstance(data, dict) or data.keys() != {"id", "hidden"}:
+    if not isinstance(data, dict) or data.keys() not in ({"id", "hidden"}, {"ids", "hidden"}):
         raise ValueError
-    sid, hidden = data["id"], data["hidden"]
-    if (type(hidden) is not bool or not isinstance(sid, str)
-            or not 1 <= len(sid) <= 200 or not sid.isprintable() or sid.strip() != sid or sid.startswith("todo-")):
+    ids = data["ids"] if "ids" in data else [data["id"]]
+    hidden = data["hidden"]
+    if type(hidden) is not bool or not isinstance(ids, list) or not ids:
         raise ValueError
+    if any(not isinstance(sid, str) or not 1 <= len(sid) <= 200 or not sid.isprintable()
+           or sid.strip() != sid or sid.startswith("todo-") for sid in ids):
+        raise ValueError
+    ids = dict.fromkeys(ids)
     with db:
         db.execute("BEGIN IMMEDIATE")
         # A hidden source may disappear or be offline. Restoring never needs the source.
-        if hidden and not local_card_exists(db, sid):
-            raise ValueError
-        db.execute("CREATE TABLE IF NOT EXISTS hidden_sessions(id TEXT PRIMARY KEY NOT NULL)")
         if hidden:
-            db.execute("INSERT OR IGNORE INTO hidden_sessions(id) VALUES(?)", (sid,))
-        else:
-            db.execute("DELETE FROM hidden_sessions WHERE id=?", (sid,))
+            validate_local_cards(db, ids)
+        db.execute("CREATE TABLE IF NOT EXISTS hidden_sessions(id TEXT PRIMARY KEY NOT NULL)")
+        sql = ("INSERT OR IGNORE INTO hidden_sessions(id) VALUES(?)" if hidden else
+               "DELETE FROM hidden_sessions WHERE id=?")
+        db.executemany(sql, ((sid,) for sid in ids))
         return hidden_sessions(db)
 
 

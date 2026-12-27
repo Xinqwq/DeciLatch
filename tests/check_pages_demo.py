@@ -107,15 +107,19 @@ console.log('Pages tabs OK: all sessions, bound assignment, subtasks, CLI, subag
 """
 tab_check += script[script.index("function applyVisibility("):script.index("function showHidden(")]
 tab_check += """
-const picks=new Set(['verify']), counter={}, $=()=>counter;
+const picks=new Set(['verify','strike']), counter={}, $=()=>counter;
 const parent=live.tasks.verify.parent;
 const accepted=childrenOf(parent,true);
 applyVisibility(['verify']);
 assert.equal(lookup('verify'),undefined);
 assert.equal(counter.textContent,1);
-assert.equal(picks.size,0);
+assert.deepEqual([...picks],['strike']);
 assert(!childrenOf(parent).some(t=>t.id==='verify'));
 assert.deepEqual(childrenOf(parent,true),accepted);
+applyVisibility(['strike','verify']);
+assert.equal(counter.textContent,2);
+assert.equal(picks.size,0);
+assert.equal(data.length,allCards.length-2);
 applyVisibility([]);
 assert.deepEqual(data,allCards);
 assert.deepEqual(childrenOf(parent),accepted);

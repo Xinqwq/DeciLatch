@@ -126,7 +126,7 @@ def board_script(icons):
     js = section(js, "function readDispatch()", "const relationLabels=")
     js = section(js, "  if(!rows.length)body.append(el('div','empty',scope==='external'", "  root.replaceChildren(body);",
                  "  if(!rows.length)body.append(el('div','empty',tr('没有匹配的会话')));\n")
-    js = section(js, "function pickLabel(", "function overviewCard(")
+    js = section(js, "function relationButton(", "function overviewCard(")
     js = section(js, "  if(externalId(a)){", "  foot.append(el('span','push'));")
     js = section(js, "let selection=[];", "const laneIcons=")
     js = section(js, "async function copyId(", "$('switchProject').onclick=")
@@ -176,9 +176,8 @@ def board_script(icons):
         ("(scope!=='external' || !!live.external[a.id].pending===($('dispatchView').value==='pending')) && ", ""),
         ("live.external[a.id]?.assignee,live.external[a.id]?.source,live.external[a.id]?.title", "...assignmentFields(a)"),
         ("a.project,a.note,statusText(a.label)].join", "a.project,a.note,statusText(a.label),...assignmentFields(a)].join"),
-        ("if(!pending)top.append(pickBox(a));", ""),
         ("if(!pending)foot.append(relationButton(a));", ""),
-        ("name.append(pickBox(a),relationButton(a));", ""),
+        ("name.append(relationButton(a));", ""),
         ("name.append(action(children.length?", "if(children.length)name.append(action(children.length?"),
         (",action(tr('管理'),()=>organize(lead.id))", ""),
         ("else if(g.kind==='group')summary.append(action(tr('添加成员'),()=>organize('',g.title)));", ""),

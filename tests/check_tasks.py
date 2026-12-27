@@ -171,7 +171,39 @@ with sandbox() as (archive, board, ag, db):
     def visibility(sid, hidden):
         return board.api('/visibility', dict(id=sid, hidden=hidden))
 
+    def many(keys, hidden):
+        return board.api('/visibility', dict(ids=keys, hidden=hidden))
+
     ids = [child, root, mgr, NATIVE, dispatch, 'ext:lab:case-1']
+    for keys in [[], None, mgr, {}, [None], [root, []], [child, ''], [child, todo],
+                 [root, 'missing'], [mgr, 'ag-missing'], [dispatch, 'ext:lab:missing']]:
+        reject(many, keys, True)
+    reject(many, [root], 1)
+    reject(board.api, '/visibility', dict(id=root, ids=[child], hidden=True))
+    reject(board.api, '/visibility', dict(ids=[child], hidden=True, state='done'))
+    assert board.hidden_sessions(db) == []
+
+    # A mixed batch preserves the existing preference and reads each provider once.
+    assert visibility(root, True) == [root]
+    second = str(UUID(int=102))
+    mixed = [child, mgr, peer, NATIVE, second, dispatch, 'ext:lab:case-1', child]
+    expected = sorted(set(mixed) | {root})
+    with (patch.object(board, 'native_cards', return_value={NATIVE: {}, second: {}}) as codex_index,
+          patch.object(ag, 'cards', wraps=ag.cards) as ag_index):
+        assert many(mixed, True) == expected
+        codex_index.assert_called_once()
+        ag_index.assert_called_once()
+        assert many(mixed, True) == expected
+    reject(many, [child, mgr, ' bad'], False)
+    assert board.hidden_sessions(db) == expected
+    with (patch.object(board, 'native_cards', side_effect=AssertionError('unexpected Codex scan')),
+          patch.object(ag, 'cards', side_effect=AssertionError('unexpected AG scan'))):
+        assert many(mixed + ['gone'], False) == [root]
+        assert many(mixed, False) == [root]
+        assert visibility(root, False) == []
+    assert board.api('/live', project) == before
+    print('OK: atomic batch hide and restore, duplicate IDs, single index reads, offline restore')
+
     for n, sid in enumerate(ids, 1):
         assert visibility(sid, True) == visibility(sid, True) == sorted(ids[:n])
     for sid in [todo, 'unknown', 'ag-missing', 'dispatch:missing', 'ext:other:missing',

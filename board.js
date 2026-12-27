@@ -362,7 +362,7 @@ function subtaskGrid(root,tasks,picks){
   bar.append(count,all,clear,el('span','push'),hint,undo,finish);
   function syncPicks(){
     const selected=tasks.filter(t=>picks.has(t.id));
-    for(const box of grid.children)box.querySelector('input').checked=picks.has(box.dataset.id);
+    for(const box of grid.children)box.querySelector('.pick').checked=picks.has(box.dataset.id);
     count.textContent=picks.size?tr('已选 {0} / {1}',picks.size,tasks.length):tr('共 {0} 项',tasks.length);
     all.hidden=picks.size===tasks.length;
     undo.hidden=finish.hidden=clear.hidden=!picks.size;
@@ -1082,17 +1082,28 @@ function taskOutline(a,tasks){
 }
 
 function pickLabel(){
-  $('organize').textContent=picks.size?tr('整理已选')+' · '+picks.size:tr('整理会话');
+  $('feedBar').hidden=!picks.size;
+  $('feedPicked').textContent=tr('隐藏已选 · {0}',picks.size);
+  if($('organize')){
+    const n=data.filter(a=>picks.has(a.id) && eligible(a)).length;
+    $('organize').textContent=n?tr('整理已选')+' · '+n:tr('整理会话');
+  }
 }
+function syncChecks(){
+  for(const input of $('board').querySelectorAll('.relpick'))input.checked=picks.has(input.closest('[data-id]').dataset.id);
+  pickLabel();
+}
+$('clearPicked').onclick=()=>{picks.clear();syncChecks()};
+$('feedPicked').onclick=()=>setHidden([...picks],true);
 function pickBox(a){
   const box=el('input','relpick');
   box.type='checkbox';box.checked=picks.has(a.id);
   box.setAttribute('aria-label',tr('选择会话「{0}」',a.title));
+  box.title=tr('勾选多张卡片，拖动其中一张就能一起隐藏');
   box.onclick=e=>e.stopPropagation();
   box.onchange=()=>{
     if(box.checked)picks.add(a.id);else picks.delete(a.id);
-    for(const input of $('board').querySelectorAll('.relpick'))input.checked=picks.has(input.closest('[data-id]').dataset.id);
-    pickLabel();
+    syncChecks();
   };
   return box;
 }
@@ -1118,7 +1129,6 @@ function overviewCard(a,kind){
     else if(key==='done')caption=tr('待验收');
   }
   const status=el('span','badge '+key,caption);
-  if(!pending)top.append(pickBox(a));
   top.append(src,el('span','push'),status);
   if(!pending){
     const fav=el('button','icon');fav.append(icon('star'));favorite(fav,a);
@@ -1297,7 +1307,7 @@ let selection=[];
 const kind=$('relationKind');
 segments(kind,Object.entries(relationLabels),'group');
 function organize(id='',name=''){
-  selection=id?[id]:[...picks].filter(i=>lookup(i));
+  selection=id?[id]:[...picks].filter(i=>lookup(i) && eligible(lookup(i)));
   managing=id;
   $('relQuery').value='';
   $('crossOption').hidden=!currentProject;
@@ -1434,6 +1444,18 @@ function countResults(n){
   label.textContent=value;
 }
 const hideDrop=$('hideDrop'), demoHiddenKey='decilatch.demo.hiddenSessions';
+const petChoices=$('petPicker').querySelectorAll('button[data-pet]');
+function choosePet(pet){
+  if(![...petChoices].some(button=>button.dataset.pet===pet))return;
+  hideDrop.dataset.pet=pet;
+  for(const button of petChoices)button.setAttribute('aria-pressed',button.dataset.pet===pet);
+}
+try{choosePet(localStorage.getItem('kanban.pet'))}catch{}
+for(const button of petChoices)button.onclick=()=>{
+  choosePet(button.dataset.pet);
+  try{localStorage.setItem('kanban.pet',button.dataset.pet)}catch{}
+};
+hideDrop.title=tr('拖入卡片即可隐藏，点击可恢复会话或更换小怪兽');
 function demoHidden(){
   try{
     const ids=JSON.parse(localStorage.getItem(demoHiddenKey));
@@ -1444,7 +1466,7 @@ function demoHidden(){
 function applyVisibility(ids){
   hiddenIds=new Set(ids);
   data=allCards.filter(a=>!hiddenIds.has(a.id));
-  for(const id of hiddenIds)picks.delete(id);
+  for(const id of picks)if(!lookup(id))picks.delete(id);
   $('hideCount').textContent=hiddenIds.size;
   if($('hiddenPanel').open)showHidden();
 }
@@ -1458,7 +1480,7 @@ function showHidden(){
     if(![title,detail,id,a?.codexThread].join(' ').toLowerCase().includes(q))continue;
     const row=el('div','hidden-item'),label=el('div');
     label.append(el('strong','',title),el('small','',detail));
-    const restore=action(tr('恢复'),()=>setHidden(id,false),'');
+    const restore=action(tr('恢复'),()=>setHidden([id],false),'');
     restore.setAttribute('aria-label',tr('恢复「{0}」',title));
     row.append(label,restore);
     list.append(row);
@@ -1472,27 +1494,29 @@ hideDrop.onclick=()=>{
   $('hiddenQuery').focus();
 };
 $('hiddenQuery').oninput=showHidden;
-async function setHidden(id,hidden){
-  if(visibilityBusy)return;
+async function setHidden(ids,hidden){
+  if(visibilityBusy || !ids.length)return;
   visibilityBusy=true;
-  const title=lookup(id)?.title || id;
+  const title=lookup(ids[0])?.title || ids[0];
   try{
     if(demo){
       const next=new Set(demoHidden());
-      if(hidden)next.add(id);else next.delete(id);
+      for(const id of ids){
+        if(hidden)next.add(id);else next.delete(id);
+      }
       try{localStorage.setItem(demoHiddenKey,JSON.stringify([...next]))}
       catch{toast(tr('浏览器无法保存隐藏设置'));return}
       applyVisibility(next);
     }else{
-      try{live.hidden=await api('visibility',{id,hidden})}catch{return}
+      try{live.hidden=await api('visibility',{ids,hidden})}catch{return}
       applyVisibility(live.hidden);
     }
     group(true);
     if(hidden){
       hideDrop.classList.add('chomp');
       setTimeout(()=>hideDrop.classList.remove('chomp'),650);
-      toast(tr('已隐藏「{0}」',title.length>48?title.slice(0,47)+'…':title));
-      $('toast').append(action(tr('撤销'),()=>setHidden(id,false),'undo'));
+      toast(ids.length>1?tr('已隐藏 {0} 个会话',ids.length):tr('已隐藏「{0}」',title.length>48?title.slice(0,47)+'…':title));
+      $('toast').append(action(tr('撤销'),()=>setHidden(ids,false),'undo'));
     }else{
       $('toast').hidden=true;
       if($('hiddenPanel').open)$('hiddenQuery').focus();
@@ -1504,11 +1528,13 @@ function stopDrag(){
   moving=null;
   hideDrop.classList.remove('hungry','mouth-open');
   $('hideLabel').textContent=tr('已隐藏');
+  $('hideCount').textContent=hiddenIds.size;
   document.querySelectorAll('.drag,.drop').forEach(n=>n.classList.remove('drag','drop'));
 }
 function bindHide(box,a,top,canMove=false){
   if(a.scope==='external' && live.external[a.id]?.snapshot)return;
-  const button=action('',e=>{e.stopPropagation();setHidden(a.id,true)},'icon hide-action');
+  top.prepend(pickBox(a));
+  const button=action('',e=>{e.stopPropagation();setHidden([a.id],true)},'icon hide-action');
   button.title=tr('隐藏「{0}」',a.title);
   button.setAttribute('aria-label',button.title);
   button.append(icon('hide'));
@@ -1516,10 +1542,16 @@ function bindHide(box,a,top,canMove=false){
   box.draggable=true;
   box.ondragstart=e=>{
     e.stopPropagation();
-    moving={item:a,canMove};
+    const ids=picks.has(a.id)?[...picks]:[a.id];
+    moving={item:a,canMove,ids};
+    highlight(null);
     e.dataTransfer.effectAllowed='move';
     e.dataTransfer.setData('application/x-decilatch-card',a.id);
     box.classList.add('drag');
+    if(ids.length>1){
+      for(const input of boardRoot.querySelectorAll('.relpick:checked'))input.closest('[data-id]').classList.add('drag');
+    }
+    $('hideCount').textContent=ids.length;
     hideDrop.classList.add('hungry');
     $('hideLabel').textContent=tr('松开隐藏');
   };
@@ -1535,9 +1567,9 @@ hideDrop.ondragleave=()=>hideDrop.classList.remove('mouth-open');
 hideDrop.ondrop=e=>{
   if(!moving)return;
   e.preventDefault();
-  const {item}=moving;
+  const {ids}=moving;
   stopDrag();
-  setHidden(item.id,true);
+  setHidden(ids,true);
 };
 let order='updated', ascending=false;
 function renderTable(rows,groups,keep){
@@ -1564,7 +1596,7 @@ function renderTable(rows,groups,keep){
     row.dataset.id=a.id;
     bindHide(row,a,name);
     if(scope==='all'){
-      name.append(pickBox(a),relationButton(a));
+      name.append(relationButton(a));
       if(relationsOf(a.id).length)name.append(action(tr('查看分组'),()=>showFamily(relationsOf(a.id)[0].group.key)));
     }
     name.append(action(a.title,()=>viewSession(a),'subject'));
@@ -1770,8 +1802,8 @@ function group(keep=false){
   }
   $('dispatchView').lastChild.textContent=tr('待认领')+' '+pending;
   $('organize').hidden=$('allView').hidden=scope!=='all';
-  pickLabel();
   $('taskView').hidden=scope!=='tasks';
+  pickLabel();
   $('refine').hidden=automatic() || scope==='empty';
   $('manager').hidden=scope!=='ag' || !activeRows.some(a=>a.scope==='ag' && a.label==='场景总控');
   $('query').placeholder=scope==='all'?tr('搜标题、ID 或组名'):scope==='tasks'?tr('搜索主任务或子任务'):automatic()?tr('筛选标题、摘要或 ID'):tr('搜索标题、正文或 ID');

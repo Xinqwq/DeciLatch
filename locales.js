@@ -1,6 +1,15 @@
 'use strict';
 // Chinese UI string → Japanese, English. Session content stays in its source language.
 const TRANSLATIONS = {
+  "已隐藏 {0} 个会话": ["{0} 件のセッションを非表示にしました","Hid {0} sessions"],
+  "隐藏已选 · {0}": ["選択した {0} 件を非表示","Hide selected · {0}"],
+  "勾选多张卡片，拖动其中一张就能一起隐藏": ["複数のカードを選択して、そのうちの1枚をドラッグするとまとめて非表示にできます","Select several cards, then drag any selected card to hide them together"],
+  "拖入卡片即可隐藏，点击可恢复会话或更换小怪兽": ["カードをドロップして非表示に。クリックすると再表示やモンスターの変更ができます","Drop cards to hide them. Click to restore sessions or choose a monster."],
+  "选择小怪兽": ["モンスターを選ぶ","Choose a monster"],
+  "草莓奶兔": ["いちごミルクうさぎ","Berry Bunny"],
+  "橘猫": ["茶トラねこ","Ginger Cat"],
+  "薄荷小龙": ["ミントドラゴン","Mint Dragon"],
+  "紫角怪": ["すみれのツノっ子","Violet Horns"],
   "已隐藏": ["非表示","Hidden"],
   "已隐藏的会话": ["非表示のセッション","Hidden sessions"],
   "仅在此看板隐藏，不会归档或删除原会话。": ["このボードでのみ非表示になります。元のセッションはアーカイブも削除もされません。","Hiding affects only this board. The original session stays where it is."],

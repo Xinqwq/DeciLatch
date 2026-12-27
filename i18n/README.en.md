@@ -29,7 +29,7 @@ https://github.com/user-attachments/assets/85e6cc71-61c2-480f-ab06-a9a129ed2955
 
 The site and live demo start in Carbon Violet, a black and purple theme. Your browser remembers which of the six themes you choose. Use the language dropdown to follow your system settings or pick Simplified Chinese, Japanese or English. Scroll down or back up to watch the five icons fall. Fling one into the others, or return to the top to reset them.
 
-**Want a card out of the way?** Drag it into the sidebar monster’s mouth or tap the hide icon on the card. Choose **Undo** straight away, or open **Hidden** to find and restore it later. This leaves the original session unarchived. The online demo remembers your choice only in this browser.
+**Hide several cards at once.** Check the box at the top left of each card, then drag any selected card into the monster’s mouth or tap **Hide selected**. Dragging an unchecked card hides just that card. **Undo** brings back the whole batch. Click the monster to change its look or find and restore hidden sessions. This leaves the original sessions’ archive status untouched. The online demo remembers your choices only in this browser.
 
 <p align="center"><a href="../docs/board-en.png?raw=1"><img src="../docs/board-en.png" alt="DeciLatch demo with four status columns showing the Codex parent task, an Antigravity damage display check and a Claude Code save for reproducing the bug." width="100%"></a></p>
 <p align="center">Start with “Why did one swing deal damage twice?” on the left. Of the four subtasks, the save file is approved and the retest is still in review. <a href="../docs/board-en.png?raw=1">View full-size screenshot</a></p>
