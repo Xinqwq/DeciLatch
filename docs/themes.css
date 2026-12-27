@@ -191,3 +191,45 @@
   --shadow-modal: 0 28px 90px rgba(0, 0, 0, 0.82);
 }
 .swatch[data-palette="obsidian"] { --sample: linear-gradient(135deg,#0b0b0c 48%, #e4be78 52%) }
+
+/* The native select keeps keyboard, touch and language preference handling. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  :is(#language, #lang), :is(#language, #lang)::picker(select) { appearance: base-select }
+  :is(#language, #lang)::picker(select) {
+    position-area: bottom span-left; justify-self: end; margin-block: 8px;
+    width: 174px; padding: 6px; border-radius: 16px; border: 1px solid var(--border-strong);
+    color: var(--text-primary); background: var(--bg-glass-strong);
+    backdrop-filter: blur(24px) saturate(155%); box-shadow: var(--shadow-lift);
+    font: 400 14px/1.45 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    transform-origin: top right;
+  }
+  :is(#language, #lang) option {
+    display: flex; align-items: center; padding: 0 12px; min-height: 38px;
+    cursor: pointer; color: inherit; background: transparent; border-radius: 10px;
+  }
+  :is(#language, #lang) option:hover { background: var(--bg-hover) }
+  :is(#language, #lang) option:checked { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600 }
+  :is(#language, #lang) option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+  :is(#language, #lang) option:checked:focus-visible { outline: 1px solid var(--border-accent); outline-offset: -1px }
+  :is(#language, #lang) option::checkmark {
+    content: ""; order: 1; margin: -3px 3px 0 auto; width: 6px; height: 11px;
+    border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  #lang { align-items: center; gap: 8px }
+  #lang::picker-icon {
+    content: ""; width: 6px; height: 6px; margin: -3px 4px 0 0;
+    border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+  }
+  #lang:open, .language-picker:has(:open) {
+    border-color: var(--border-accent); background: var(--accent-soft); color: var(--accent-strong);
+  }
+  #lang:open::picker-icon, .language-picker:has(:open)::after { rotate: 180deg; translate: 0 3px }
+  @media (pointer: coarse) {
+    :is(#language, #lang) option { min-height: 44px }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #lang::picker-icon, .language-picker::after { transition: rotate .2s ease, translate .2s ease }
+    :is(#language, #lang)::picker(select) { animation: language-in .24s cubic-bezier(.2,.9,.25,1) }
+    @keyframes language-in { from { opacity: 0; transform: translateY(-5px) scale(.96) } }
+  }
+}

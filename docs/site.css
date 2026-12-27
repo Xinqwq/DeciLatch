@@ -61,7 +61,6 @@ kbd { color: inherit; font-family: inherit; font-size: 12px; border: 1px solid v
   color: inherit; border: 1px solid transparent; border-radius: 99px; background: var(--bg-track);
 }
 #lang:hover { border-color: var(--rule) }
-#lang option { background: var(--bg-panel) }
 main { overflow: clip }
 .hero { container-type: inline-size; position: relative; isolation: isolate }
 .pitch { position: relative; padding-top: 5cqw; padding-bottom: 14cqw; min-height: 82cqw; width: 51% }

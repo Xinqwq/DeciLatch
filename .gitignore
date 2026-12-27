@@ -2,6 +2,9 @@
 *
 !/.gitignore
 !/README.md
+!/i18n/
+!/i18n/README.ja.md
+!/i18n/README.en.md
 !/docs/
 !/docs/banner.svg
 !/docs/badges.svg
@@ -44,7 +47,6 @@
 !/preview.webp
 !/config.example.json
 !/LICENSE
-!/LICENSE_CN.md
 !/demo.json
 !/demo.ja.json
 !/demo.en.json

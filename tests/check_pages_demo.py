@@ -121,17 +121,24 @@ assert '<span class="mark knot"></span>' in stage
 assert 'class="mark latch"><img src="kanban.svg"' in stage
 assert stage.count('class="mark') == 5 and '<b>' not in stage
 assert re.findall(r'data-time="([\d.]+)"', site) == ["10", "13.6", "16.4", "20", "26.4"] and "33 s" in site
-readme = build_demo.source("README.md")
-assert readme.count("<details open>") == 1 and readme.count("<details") == readme.count("</details>")
-for link in re.findall(r'(?:src|href)="([^"]+)"', readme):
-    if link.startswith("#"):
-        assert readme.count(f'name="{link[1:]}"') == 1, link
-    elif not link.startswith(("https://", "http://")):
-        assert (build_demo.ROOT / link.split("?")[0].split("#")[0]).is_file(), link
-for lang in ("zh", "ja", "en"):
+readmes = {"zh": "README.md", "ja": "i18n/README.ja.md", "en": "i18n/README.en.md"}
+for lang, name in readmes.items():
+    readme = build_demo.source(name)
+    directory = (build_demo.ROOT / name).parent
+    nav = re.findall(r'href="([^"]+)"', readme.splitlines()[1])
+    assert {(directory / link).resolve() for link in nav} == {
+        build_demo.ROOT / file for code, file in readmes.items() if code != lang}
+    assert readme.count("<h1 ") == 1 and readme.count("<details") == readme.count("</details>")
+    for link in re.findall(r'(?:src="|href="|\]\()([^"\s)]+)', readme):
+        if link.startswith(("https://", "http://")):
+            continue
+        path, _, anchor = link.partition("#")
+        target = directory / path.split("?")[0] if path else build_demo.ROOT / name
+        assert target.exists(), (name, link)
+        if anchor:
+            assert target.read_text("utf-8").count(f'name="{anchor}"') == 1, (name, link)
     assert f"https://xinqwq.github.io/DeciLatch/?lang={lang}#demo" in readme
-    anchor = "setup" if lang == "zh" else "setup-" + lang
-    assert f'name="{anchor}"' in readme
+    assert 'name="setup"' in readme
     for media in (f"game-{lang}.mp4", f"poster-{lang}.jpg", f"wide-{lang}.webp", f"narrow-{lang}.webp"):
         assert (build_demo.ROOT / "docs" / media).is_file()
 
@@ -175,7 +182,7 @@ for (const lang of ['ja','en','zh']) {
   assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang='+lang);
   assert.equal(video.poster,'poster-'+lang+'.jpg');
   assert.equal(video.src,'game-'+lang+'.mp4');
-  assert.equal(elements['#guide'].href,'https://github.com/Xinqwq/DeciLatch#setup'+(lang==='zh'?'':'-'+lang));
+  assert.equal(elements['#guide'].href,'https://github.com/Xinqwq/DeciLatch'+(lang==='zh'?'':'/blob/main/i18n/README.'+lang+'.md')+'#setup');
   assert(nodes.every(n=>n.textContent && (lang==='zh')===(n.textContent===chinese[n.dataset.i])));
 }
 console.log('Pages site OK: language switch, trusted frame, video, poster and README links');

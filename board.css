@@ -115,9 +115,8 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:va
   border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
 }
 .language-picker:hover{background:var(--bg-panel);color:var(--ink)}
-.language-picker:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.language-picker:has(:focus-visible):not(:has(:open)){outline:2px solid var(--accent);outline-offset:2px}
 #language{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
-#language option{color:var(--text-primary);background:var(--bg-panel)}
 #sync:disabled svg{animation:spin 1.5s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .workspace{flex:1;display:flex;min-height:0;gap:16px}

@@ -87,7 +87,8 @@ function setLanguage(pref) {
   document.title = lang === 'zh' ? defaultTitle : 'DeciLatch · ' + [copy.agents, copy.progress, copy.board].map(row => row[column]).join(lang === 'ja' ? '' : ' ');
   for (const node of labels) node.textContent = copy[node.dataset.i][column];
   for (const id of ['wide', 'narrow']) document.querySelector('#' + id).src = id + '-' + lang + '.webp';
-  document.querySelector('#guide').href = 'https://github.com/Xinqwq/DeciLatch#setup' + (lang === 'zh' ? '' : '-' + lang);
+  document.querySelector('#guide').href = 'https://github.com/Xinqwq/DeciLatch' +
+    (lang === 'zh' ? '' : '/blob/main/i18n/README.' + lang + '.md') + '#setup';
   for (const swatch of document.querySelectorAll('.swatch')) swatch.title = swatch.textContent;
   frame.title = 'DeciLatch · ' + copy.demo[column];
   const board = 'demo/?lang=' + pref;
