@@ -23,7 +23,8 @@ for index, session in enumerate(sessions):
                              dict(role=role, stamp=stamp-60000, body=answer)]
     card = dict(id=sid, ids=[sid], scope=agent, project=session["project"], title=session["title"],
                 updated=stamp, state=state, preview=session["reply"], lastRole=role,
-                starred=False, cwd="", detail="", action="", note="", label="示例")
+                starred=False, cwd="", detail="", action="", note="", label="示例",
+                issue=sample["issues"].get(session["project"]))
     if agent == "codex":
         live["native"][sid] = dict(card, codexThread=sid)
         live["work"][sid] = dict(status="completed" if state=="waiting" else state,

@@ -1772,7 +1772,17 @@ async function openThread(item){
   $('crumb').textContent=[item.project,scopes[item.scope],item.label,date(item.updated,true),item.codexThread?'已导入 Codex':''].filter(Boolean).join('   ·   ');
   $('status').textContent=[item.interrupted?'Claude 订阅中断，以下保留中断前的历史。':'',item.detail,item.action].filter(Boolean).join('\n');
   if(ag)$('status').textContent=item.ids[0]+'\n'+item.cwd;
-  if(demo)$('status').textContent='演示对话 · 内容为虚构示例';
+  if(demo){
+    $('status').textContent='演示对话 · 内容为虚构示例';
+    const ref=/^([\w.-]+\/[\w.-]+)\/issues\/(\d+)$/.exec(item.issue);
+    if(ref){
+      const link=el('a','',ref[1]+' #'+ref[2]+' ↗');
+      link.href='https://github.com/'+ref[0];
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      $('status').replaceChildren('模拟对话，非上游结论 · 议题来源 ',link);
+    }
+  }
   $('editor').open=$('links').open=false;
   $('fallback').hidden=true;
   $('inside').value=$('query').value.trim();

@@ -2,6 +2,16 @@
 *
 !/.gitignore
 !/README.md
+!/README.ja.md
+!/README.en.md
+!/docs/
+!/docs/banner.svg
+!/docs/badges.svg
+!/docs/game-zh.mp4
+!/docs/game-ja.mp4
+!/docs/game-en.mp4
+!/docs/game-ja.webp
+!/docs/game-en.webp
 !/preview.webp
 !/config.example.json
 !/LICENSE

@@ -1,330 +1,347 @@
 {
   "sessions": [
     {
-      "id": "market", "project": "周末集市", "agent": "codex", "state": "inProgress",
-      "title": "下雨了摊位怎么挪",
-      "ask": "雨棚就那么大，你让画摊位图的和做签到的碰一下，别一边改了另一边还按老图来",
-      "reply": "两边都问了。卖花的挪到棚里了，签到那边还得把原来那个摊号留着。",
-      "earlier": ["要是真下雨，摊主是各自带伞还是往棚里挪","棚下还有两个空位，卖花的和卖旧书的可以挪进去。"]
+      "id": "strike", "project": "星芽突围", "agent": "codex", "state": "inProgress",
+      "title": "一剑怎么扣了两次血",
+      "ask": "你让做命中判定的和做飘字的各自查一下，别俩人一起改，回头我都不知道哪边出的问题",
+      "reply": "两条伤害都是真的，同一剑在第 12、13 帧各扣了 18。单只怪修完复测还剩 82 血，飘字不用改。还得等横扫两只怪的结果。",
+      "earlier": ["我就按了一下普攻，怎么冒出来两个 18","我看了慢放，剑只挥了一次。先看血条是不是真掉了两次。"]
     },
     {
-      "id": "map", "project": "周末集市", "agent": "ag", "state": "doing",
-      "title": "花摊挪到雨棚下面",
-      "ask": "这排花桶摆出来是不是把隔壁卖饼的挡住了，往里挪一点给我看看",
-      "reply": "往里挪了半格，烤盘前面能站两个人了。我再把花桶占的地方画上去。"
+      "id": "hitbox", "project": "星芽突围", "agent": "ag", "state": "doing",
+      "title": "同一剑打了同一只怪两次",
+      "ask": "你这个判定是不是剑还没离开它，下一帧又给人家算了一次",
+      "reply": "是，剑在怪身上停了两帧。我把命中记录留到这一剑结束。单只怪过了，正在试两只挨着站。"
     },
     {
-      "id": "checkin", "project": "周末集市", "agent": "ag", "state": "desktop",
-      "title": "老摊号也得能签到",
-      "ask": "我手里单子印的还是七号的码，到了现场变十三号了，那我扫哪个捏",
-      "reply": "新旧两个码都能扫，签到页会写「原七号，现十三号」。我让做打印的也留了这行字。"
+      "id": "popup", "project": "星芽突围", "agent": "ag", "state": "desktop",
+      "title": "两个飘字从哪儿来的",
+      "ask": "先别把第二个数字藏了，你告诉我到底收到了几条伤害消息",
+      "reply": "两条消息，每条 18。血量从 100 到 82 又到 64。飘字没有重复订阅，先不动 UI，复测就盯这两条记录。"
     },
     {
-      "id": "print", "project": "周末集市", "agent": "codex", "state": "waiting",
-      "title": "摊主小票别切掉最后一行",
-      "ask": "你给我打个最长的摊名试试，上次短的都好好的，一换长的下面就没了",
-      "reply": "拿「今天不一定开门的手作面包摊」试了，摊名占两行，底下两个摊号都在。字号照印铺试过的那档留了，你看看行不行。"
+      "id": "verify", "project": "星芽突围", "agent": "codex", "state": "waiting",
+      "title": "复测后还剩 82 点血",
+      "ask": "你拿原来那个存档再砍一刀，别换武器",
+      "reply": "还是那把木剑，怪物从 100 血掉到 82，头上只跳了一次 18。修之前和修之后的回放放在一起了。"
     },
     {
-      "id": "rain", "project": "周末集市", "agent": "claude", "state": "done",
-      "title": "晴天那版先留着",
-      "ask": "万一明早出太阳了呢，之前那个位置你别给我覆盖掉",
-      "reply": "晴天图还在，雨棚那版单独存了一份。"
+      "id": "baseline", "project": "星芽突围", "agent": "claude", "state": "done",
+      "title": "留一份能复现的存档",
+      "ask": "这只怪先别打死了，我每次跑到这儿要好久",
+      "reply": "存了进门前的进度。推门就能试第一刀，武器和怪的位置都没动。"
     },
     {
-      "id": "power", "project": "周末集市", "agent": "codex", "state": "interrupted",
-      "title": "换了摊位，插座跟着走吗",
-      "ask": "做煎饼的原来就在电箱边上，现在隔了条过道，线准备怎么走",
-      "reply": "先把要用电的摊位标黄了。换位以后插座的距离还没重新算。"
+      "id": "sweep", "project": "星芽突围", "agent": "codex", "state": "interrupted",
+      "title": "一剑能不能扫到两只怪",
+      "ask": "别修完一刀只能打一个了啊，我要的是同一只怪别扣两遍",
+      "reply": "两只并排时各掉了 18。前后叠在一起的那组测到一半断了。"
     },
     {
-      "id": "arrows", "project": "周末集市", "agent": "ag", "state": "desktop",
-      "title": "从西门进来看反了",
-      "ask": "我站在西门朝里看，卖花的明明在我左边，你这箭头怎么往右指",
-      "reply": "西门那张一直用的是东门底图。换了朝向，把样张发给画摊位图的看了。"
+      "id": "nextswing", "project": "星芽突围", "agent": "ag", "state": "desktop",
+      "title": "连按第二刀还算不算",
+      "ask": "我第二刀也打中它了，第二刀总得给我算吧",
+      "reply": "第二次出剑会重新记命中。连砍两刀，血量从 100 到 82 再到 64，跟判定那边对上了。"
     },
     {
-      "id": "hours", "project": "周末集市", "agent": "claude", "state": "waiting",
-      "title": "收摊和停止入场分开写",
-      "ask": "五点就不让进了，那我四点五十进去十分钟就要走了吗",
-      "reply": "海报上现在分两行写，五点停止入场，六点收摊。要不要把末班车也写上？"
+      "id": "multihit", "project": "星芽突围", "agent": "claude", "state": "waiting",
+      "title": "三段斩别跟着改掉了",
+      "ask": "那个转三圈的技能本来就要打三下，你还记得吧",
+      "reply": "三段斩按每一段分别结算。现在只改了普攻，你要不要把这招也加到每次必测的清单里？"
     },
     {
-      "id": "stamp", "project": "纸袋印铺", "agent": "codex", "state": "inProgress",
-      "title": "章盖上去怎么是反的",
-      "ask": "预览直接给我看盖出来的样子，我又不是翻过来看章面的",
-      "reply": "预览翻过来了。切到刻章那一面才显示反字。正在试换底纸后会不会又反过来。",
-      "earlier": ["袋子预览上这几个字怎么是反的","默认显示的是刻章那一面，盖出来是正的。"]
+      "id": "timeline", "project": "逐帧回放器", "agent": "codex", "state": "completed",
+      "title": "逐帧看命中记录",
+      "ask": "查命中判定的想看第 12、13 帧，你把回放停在出剑前，别每次都从头播",
+      "reply": "回放从第 11 帧打开。按右方向键逐帧看，12 和 13 帧的受击对象相同，攻击编号也相同。",
+      "earlier": ["我一点暂停它就过去了","可以先停住，再用左右键一次走一帧。"]
     },
     {
-      "id": "paper", "project": "纸袋印铺", "agent": "codex", "state": "waiting",
-      "title": "牛皮纸上试一下白墨",
-      "ask": "这白色印到黄纸上还有这么白吗，你让做预览那个也换张底纸看看",
-      "reply": "换了牛皮纸底。白墨薄的那张透黄，厚的那张小字有点糊，两张都留着了，你看用哪张。"
+      "id": "frames", "project": "逐帧回放器", "agent": "codex", "state": "waiting",
+      "title": "第 12 帧和第 13 帧",
+      "ask": "两张图叠起来看看，我没看出来剑动没动",
+      "reply": "剑尖往前挪了一点，两帧里都碰着怪。左边原图，右边叠图，你看这个透明度合不合适。"
     },
     {
-      "id": "fold", "project": "纸袋印铺", "agent": "ag", "state": "doing",
-      "title": "折起来刚好把店名吃掉了",
-      "ask": "你先把这个袋子立起来转一圈给我看看，平摊着肯定放得下啊",
-      "reply": "正面没挡住，侧面最后一个字陷在折缝里了。我把那行往中间收一点。"
+      "id": "pause", "project": "逐帧回放器", "agent": "ag", "state": "doing",
+      "title": "停在第 12 帧，导出来怎么是第 13 帧",
+      "ask": "我停在 12，怎么导出来又是 13",
+      "reply": "保存截图拿到了下一帧。我在把导出用的画面换成你按暂停时看到的那张。"
     },
     {
-      "id": "ink", "project": "纸袋印铺", "agent": "ag", "state": "desktop",
-      "title": "同一只袋子要印几遍",
-      "ask": "盖一回就够了吧，我看刚才那张边儿都重了",
-      "reply": "你看到的那张盖了两回。单次的边沿更清楚，我把两张标好次数给做试印的了。"
+      "id": "events", "project": "逐帧回放器", "agent": "ag", "state": "desktop",
+      "title": "两条伤害得能分得清",
+      "ask": "同一个数字挨这么近，哪个先来的怎么看得出来",
+      "reply": "日志先按帧号排序，点一条就跳到对应画面。第 12 和 13 帧已经各导出一张图。"
     },
     {
-      "id": "die", "project": "纸袋印铺", "agent": "claude", "state": "done",
-      "title": "给提手留两个孔",
-      "ask": "上头这俩圈印出来干嘛，那是留给人家打孔的",
-      "reply": "打孔位置只留在刀版，拿去印的那张已经去掉了。"
+      "id": "cuts", "project": "逐帧回放器", "agent": "claude", "state": "done",
+      "title": "只截出剑前后这一小段",
+      "ask": "别把从出生点一路跑过来的也录进去，谁有耐心等啊",
+      "reply": "只留了出剑前半秒到收剑后半秒，打开就是这一刀。"
     },
     {
-      "id": "radio", "project": "纸飞机电台", "agent": "ag", "state": "desktop",
-      "title": "同一个人点了两遍",
-      "ask": "人家就是手抖点了两下，你怎么还真给他排了两遍呀",
-      "reply": "连点只排一次了。等这首放完，再点还能重新排。"
+      "id": "quant", "project": "Gemma 量化实验", "agent": "codex", "state": "inProgress",
+      "title": "Gemma 换成 INT4，logits 一点没变？",
+      "earlier": ["NONE 和 INT4 的 loss 连小数点后六位都一样，真有这么巧？","小模型这段输入上，连 logits 的最大绝对差都是 0。先把报表放一边，拿未包裹的前向结果当对照。"],
+      "ask": "你把量化顺序反过来试试。再拿两个干净进程各跑一种，看看结果跟谁走，先别往实验报告里写",
+      "reply": "同进程里第二次的 logits 跟第一次完全一样，反过来也一样。独立进程有差异。原表不能用，先查 JIT 有没有复用上一次的 trace，INT8 那栏等补跑。"
     },
     {
-      "id": "queue", "project": "纸飞机电台", "agent": "codex", "state": "interrupted",
-      "title": "把刚才那首挪回去",
-      "ask": "刚才手滑把中间那首顶到前头了，能不能撤回，后头那几首顺序别动",
-      "reply": "撤回能把歌放回原位了。有人同时插队的情况还没测。"
+      "id": "trace", "project": "Gemma 量化实验", "agent": "ag", "state": "desktop",
+      "title": "先跑 INT4，再跑 NONE",
+      "ask": "顺序倒过来再跑一遍，权重别重新初始化。这两组得在同一个 Python 进程里",
+      "reply": "先跑 INT4 时，后面的 NONE 也给出 INT4 那组 logits。两次调用间插入 jax.clear_caches() 后，NONE 又和未包裹的模型一致。"
     },
     {
-      "id": "resume", "project": "纸飞机电台", "agent": "codex", "state": "inProgress",
-      "title": "回来怎么又从头播了",
-      "earlier": ["耳机一拔就停，这个没问题","拔掉耳机时会暂停，再戴上要手动点播放。"],
-      "ask": "关了重进又从头播了，你问问放电影的那个，他上次记进度那套直接拿来用不行吗",
-      "reply": "他那边存的是片子放到第几秒。我在加节目编号，同一集才能接着听。"
+      "id": "int8", "project": "Gemma 量化实验", "agent": "codex", "state": "interrupted",
+      "title": "INT8 那一格先空着",
+      "ask": "上次中间停了，怎么表上 INT8 的误差写的是 0",
+      "reply": "汇总脚本把缺的值补成了零。已经改成缺测，INT8 的进程还没跑完。"
     },
     {
-      "id": "dedicate", "project": "纸飞机电台", "agent": "codex", "state": "waiting",
-      "title": "点歌留言别提前露出来",
-      "ask": "写了生日快乐，结果人家进来老远就看见了，这还惊喜个啥",
-      "reply": "排队时只露歌名，切到这首才显示留言。你可以往前切一首再试。"
+      "id": "logits", "project": "Gemma 量化实验", "agent": "codex", "state": "waiting",
+      "title": "对照同一份未量化 logits",
+      "ask": "你这两列都叫误差，跟谁比的？还有个 0 是不是四舍五入出来的",
+      "reply": "现在统一和未包裹模型逐元素比较，记录 max(abs(Δlogits))。同进程先 NONE 后 INT4，第二列确实是零。单独跑 INT4 就不为零。"
     },
     {
-      "id": "jingle", "project": "纸飞机电台", "agent": "claude", "state": "inbox",
-      "title": "片头留几秒",
-      "ask": "开头那个翻纸的声音有点长",
-      "reply": "现在是四秒，另存了一份两秒的。"
+      "id": "seedrun", "project": "Gemma 量化实验", "agent": "claude", "state": "inbox",
+      "title": "固定一份小模型输入",
+      "ask": "调这个还用整套权重么，先弄个 CPU 能跑的",
+      "reply": "单层小模型在 CPU 上就能跑。参数和输入 token 各存了一份，换进程直接读这两份。"
     },
     {
-      "id": "movie", "project": "晚风露天影院", "agent": "ag", "state": "doing",
-      "title": "第二场别把第一场的人赶走",
-      "earlier": ["两场中间给我空十分钟","原来两场挨着排，第二场现在往后推了十分钟。"],
-      "ask": "散场灯一亮片尾还在放呢，还有人等彩蛋的呀",
-      "reply": "我把开灯交给放映那边，正在和排场次的核对两场之间够不够收椅子。"
+      "id": "vision", "project": "Gemma 4 视觉评测", "agent": "ag", "state": "doing",
+      "title": "Gemma 4 图片占位和有效向量能对上吗",
+      "earlier": ["为什么同一张图走两个入口占的上下文差这么多","我把图片字节和提示词固定了，两个入口各存一份参数。"],
+      "ask": "我看了一下，图都能进模型，怎么就知道后面有一堆位置拿的是同一个向量？把索引也存下来",
+      "reply": "这条路径的 max_soft_tokens 是 1120，编码器 output_length 是 280。方图那组已经记录了掩码和回填索引，下一步查补出来的 0 到底占多少。不能只比较两个上限。"
     },
     {
-      "id": "reel", "project": "晚风露天影院", "agent": "codex", "state": "completed",
-      "title": "断电以后接着放",
-      "ask": "刚才试的时候我把电断了，重开能直接回到刚刚那儿吗",
-      "reply": "能。每十秒记一次位置，重开时会先问要不要继续。我把这段发给电台那边了。"
+      "id": "manifest", "project": "Gemma 4 视觉评测", "agent": "codex", "state": "completed",
+      "title": "两条实验链共用一份运行清单",
+      "ask": "这个脚本给量化实验也用一下，能共用的留着，图片宽高就别让人家填了",
+      "reply": "两边共用版本、种子、输入摘要和实际参数。视觉分支记解码尺寸和 token 上限，量化分支记方法、调用顺序和进程编号。"
     },
     {
-      "id": "chairs", "project": "晚风露天影院", "agent": "codex", "state": "waiting",
-      "title": "多出来的一排座位",
-      "ask": "最后面那排是大家自带小板凳坐的，你怎么给它编上座了",
-      "reply": "最后一排改成自带座椅区了，留了空地，不再出票。你看下过道还够不够宽。"
+      "id": "patches", "project": "Gemma 4 视觉评测", "agent": "codex", "state": "waiting",
+      "title": "对齐图片占位数和有效掩码",
+      "ask": "把 max_soft_tokens 设成 280 和 1120 各跑一次，同一张图，别改别的",
+      "reply": "两轮的占位数、有效掩码计数和回填索引都保留了。1120 那轮尾部反复出现索引 0。对照表把原本就有效的第一项单独列出来了。"
     },
     {
-      "id": "subs", "project": "晚风露天影院", "agent": "ag", "state": "resume",
-      "title": "幕布下面一行字看不到",
-      "ask": "你坐到最后一排去看，前头一有人站起来下面那行就全没了",
-      "reply": "单行字幕往上提过了，双行那版还停在原位置。"
+      "id": "portrait", "project": "Gemma 4 视觉评测", "agent": "ag", "state": "resume",
+      "title": "竖图单独跑一次",
+      "ask": "正方形没问题就算过了？再给它一张特别长的竖图试试",
+      "reply": "方图跑完了。竖图那组开了自动旋转，先停在这里，下一轮固定解码后的宽高再测。"
     },
     {
-      "id": "lights", "project": "晚风露天影院", "agent": "claude", "state": "done",
-      "title": "散场只开小路上的灯",
-      "ask": "边上那几盏够看路就行了，别给我把整块幕布照白了",
-      "reply": "先开两侧的地灯，幕布前的大灯等片尾放完再亮。"
+      "id": "fixture", "project": "Gemma 4 视觉评测", "agent": "claude", "state": "done",
+      "title": "锁定解码后的图片",
+      "ask": "你这两张文件名一样就能说明是一张图吗",
+      "reply": "比较了转成 RGB 后的像素和尺寸，两边输入一致，样本清单也存了这两个值。"
     },
     {
-      "id": "books", "project": "旧书漂流柜", "agent": "codex", "state": "inProgress",
-      "title": "借走一本怎么两本都灰了",
-      "earlier": ["我就拿走了一本，另外一本怎么也灰了","借出记录写了一条，书架上两个位置都显示已借出。"],
-      "ask": "书名一样的就不能有两本吗，柜子里还躺着一本呢",
-      "reply": "找到了，两本都拿书名当编号。我在给每本贴独立的号，借书和还书两边都得改。"
+      "id": "picker", "project": "Claude Code 会话面板", "agent": "codex", "state": "inProgress",
+      "title": "Claude Code 的会话列表怎么分组",
+      "earlier": ["隔两天再来找原来那条评审，我只能一条条点进去看","我拿两个同名会话做了测试数据，分别放进不同工作树。"],
+      "ask": "同一个库我开了三个 worktree，修 bug 的和看代码的标题还一样。置顶、在做、做完得能分开",
+      "reply": "先用本地样本做了个 VS Code 侧栏原型。置顶和进度分开记，卡片上保留工作树名。现在在测切分支以后会不会串。"
     },
     {
-      "id": "spine", "project": "旧书漂流柜", "agent": "ag", "state": "desktop",
-      "title": "标签贴在书脊哪儿",
-      "ask": "薄得跟本作业本似的，这么大一张贴上去书名还看得着吗",
-      "reply": "薄册用窄签，编号竖着排。借了印铺那版折线，贴过拐角也能看清。"
+      "id": "pin", "project": "Claude Code 会话面板", "agent": "ag", "state": "desktop",
+      "title": "置顶以后能不能改标题",
+      "ask": "我改了会话名，它不会又掉到底下去了吧",
+      "reply": "置顶记录跟着会话 ID。改名后还在上面，另一条同名会话没有跟着置顶。"
     },
     {
-      "id": "returns", "project": "旧书漂流柜", "agent": "ag", "state": "doing",
-      "title": "还错格子怎么办",
-      "ask": "借的时候在三层，还回来三层满了，难道我还得拿回家",
-      "reply": "可以放到别的空格。还书时扫一下新格子，我在试别人正好也往这格放的情况。"
+      "id": "restore", "project": "Claude Code 会话面板", "agent": "ag", "state": "doing",
+      "title": "重载窗口后还记得哪条做完了吗",
+      "ask": "只关侧栏肯定还在，你把 VS Code 窗口整个重载一次",
+      "reply": "单窗口重载后标记还在。另一棵工作树里打开同一条会话却看不到，我在对照两边的 workspaceState，先分清哪些偏好该共享。"
     },
     {
-      "id": "bookmark", "project": "旧书漂流柜", "agent": "codex", "state": "waiting",
-      "title": "翻到哪一页别给下个人看",
-      "ask": "我上次读到第几页人家一借就知道了？这个你放我自己这边就行",
-      "reply": "借阅页上看不到上一位读到哪儿了，页码只记在你自己的书签里。换个号试试。"
+      "id": "hide", "project": "Claude Code 会话面板", "agent": "codex", "state": "waiting",
+      "title": "置顶和已完成撞上怎么办",
+      "ask": "有一条以前写的设计说明，活干完了我还要经常翻，放哪儿",
+      "reply": "原型里它留在置顶区，旁边显示已完成。筛选进行中时会隐藏这条，你看是不是这个意思。"
     },
     {
-      "id": "cover", "project": "旧书漂流柜", "agent": "claude", "state": "done",
-      "title": "书皮颜色对不上",
-      "ask": "这本是绿皮的，蓝的是下册",
-      "reply": "两张封面换回来了，上下册也分别标出来了。"
+      "id": "dupe", "project": "Claude Code 会话面板", "agent": "claude", "state": "done",
+      "title": "给同名会话加条测试",
+      "ask": "标题就都叫代码评审，别拿两个不一样的糊弄过去",
+      "reply": "两条都叫代码评审，ID 和工作树不同。只置顶其中一条，断言另一条不受影响。"
     },
     {
-      "id": "repair", "project": "巷口修理铺", "agent": "ag", "state": "doing",
-      "title": "修好了跟取走了是两码事",
-      "ask": "它还在我桌上，怎么就算人家拿回去了",
-      "reply": "我把修好待取单列出来了，正在和做取件单的对编号。"
+      "id": "resume", "project": "Codex CLI 会话恢复", "agent": "ag", "state": "doing",
+      "title": "在云端会话里用 /resume，为什么混进了本机记录",
+      "ask": "我在本机终端连着 Cloud，敲 /resume 选 Cwd，怎么搜的还是启动 CLI 那个目录？把实际用的筛选条件打出来",
+      "reply": "列表用的是本机启动目录。原型里把来源和目录分开后，Cloud + All 的结果对了。还在测切回 Local 时晚到的响应。",
+      "earlier": ["云端这条还在跑，我想再找条云端旧会话","我先看一下会话选择器用的是哪个目录。"]
     },
     {
-      "id": "ticket", "project": "巷口修理铺", "agent": "codex", "state": "waiting",
-      "title": "半张取件单也得认得出来",
-      "earlier": ["中间给我加条虚线好撕","虚线加在正中间，左边留给店里，右边交给来取的人。"],
-      "ask": "一撕开，号全在我这半张上面，人家拿走那半张是空的",
-      "reply": "虚线两边都印了编号。拿集市那份长名字试过，没把右边的号挤掉。"
+      "id": "scope", "project": "Codex CLI 会话恢复", "agent": "codex", "state": "waiting",
+      "title": "Cloud 和 All 放一起到底搜哪儿",
+      "earlier": ["两个地方都叫 workspace，能不能区分开","测试数据改成了相同目录名，结果里同时显示环境和目录。"],
+      "ask": "我选的是云端全部目录，谁说要把本机那几百条也捞进来了",
+      "reply": "Cloud 加 All 只返回云端各目录。选 Both 加 All 才合并。同名目录这组样本也给会话面板的分组测试复用了。"
     },
     {
-      "id": "parts", "project": "巷口修理铺", "agent": "codex", "state": "interrupted",
-      "title": "等个零件要等多久",
-      "ask": "我只知道还没到，你别给我随便填个明天",
-      "reply": "没到货的现在显示等配件。上周已经填了默认日期的那批还没处理。"
+      "id": "fallback", "project": "Codex CLI 会话恢复", "agent": "codex", "state": "interrupted",
+      "title": "云端没返回目录时怎么显示",
+      "ask": "如果服务端不给工作目录，你这儿还写着只看当前目录就不对吧",
+      "reply": "我把缺少目录的响应保存成了测试样本。回退到全部云端会话的提示还没接上。"
     },
     {
-      "id": "screws", "project": "巷口修理铺", "agent": "ag", "state": "desktop",
-      "title": "拆下来的螺丝放哪盒了",
-      "ask": "我记得是个蓝盒子，你翻翻前两张图",
-      "reply": "蓝盒是隔壁那台风扇的，这个收音机的螺丝在透明盒里，盒盖上有取件号。"
+      "id": "cwd", "project": "Codex CLI 会话恢复", "agent": "ag", "state": "desktop",
+      "title": "切回本机以后列表没换",
+      "ask": "刚才在云端，现在切到本机了，怎么还挂着上一页",
+      "reply": "切回 Local 后，上一轮 Cloud 请求才返回，覆盖了刚刷新的列表。测试里把响应顺序反过来就能稳定复现。"
     },
     {
-      "id": "receipt", "project": "巷口修理铺", "agent": "claude", "state": "waiting",
-      "title": "旧件要不要带走",
-      "ask": "换下来的轮子有人还要的，单子上给我留个勾",
-      "reply": "留了「旧件带走」这一格，空着的时候要不要再问一次？"
+      "id": "archived", "project": "Codex CLI 会话恢复", "agent": "claude", "state": "waiting",
+      "title": "归档筛选跟着环境走吗",
+      "ask": "我切到 Local 的时候，刚勾的 Archived 是留着还是清掉",
+      "reply": "做了两个交互稿。一个保留归档筛选，一个回到活跃会话，等你选。"
     },
     {
-      "id": "garden", "project": "屋顶菜园", "agent": "codex", "state": "inProgress",
-      "title": "下过雨还要浇吗",
-      "ask": "这盆放屋檐底下，昨天那么大雨一滴都没进去，你按天气给我全跳过了",
-      "reply": "露天的和檐下的分开了。我在挨盆核对，靠边那两盆有时候也能淋到。"
+      "id": "compress", "project": "Gemini CLI 输出归档", "agent": "codex", "state": "inProgress",
+      "title": "Gemini CLI 压缩会话后指到了别人的输出",
+      "ask": "两个终端都在同一个仓库，各跑一次长输出。你压缩完再从第一条会话把原文点开",
+      "reply": "两个终端压缩后都写了同名文件，旧链接读到的是 B。本地补丁按会话分目录，并发用例已通过。恢复同一会话后序号重置的情况还在测。",
+      "earlier": ["我刚才看的测试日志怎么变成了打包日志","两条会话都保留了完整输出的路径，我把路径和文件内容分别对了一遍。"]
     },
     {
-      "id": "basil", "project": "屋顶菜园", "agent": "ag", "state": "doing",
-      "title": "这盆到底是薄荷还是罗勒",
-      "ask": "先别管那个牌子，昨天换盆的时候我好像插反了",
-      "reply": "我找到换盆前的照片了，在对叶子和盆沿那道缺口。"
+      "id": "isolate", "project": "Gemini CLI 输出归档", "agent": "ag", "state": "doing",
+      "title": "分目录还不够，恢复以后呢",
+      "ask": "同一个会话关了再开，序号又从 1 算怎么办",
+      "reply": "我在临时目录里模拟恢复前后各写一份。正试已有文件就换新名字的办法，旧链接得一直指回原文。"
     },
     {
-      "id": "timer", "project": "屋顶菜园", "agent": "codex", "state": "waiting",
-      "title": "早上浇过的晚上别再喊我",
-      "ask": "刚刚明明点了浇过了，怎么又提醒我一遍",
-      "reply": "同一盆当天只提醒一次。旁边没浇的那盆还会提醒，等晚上那轮跑完你看下。"
+      "id": "output", "project": "Gemini CLI 输出归档", "agent": "codex", "state": "waiting",
+      "title": "旧链接得读回原来那段字",
+      "ask": "文件有俩不代表对了，直接读回去比一下",
+      "reply": "两个终端各写一段长输出，压缩后沿旧链接分别读回 A 和 B，和原文逐字节一致。等你确认这组断言。"
     },
     {
-      "id": "seed", "project": "屋顶菜园", "agent": "claude", "state": "done",
-      "title": "空盆也占着位置呢",
-      "ask": "别一拔掉菜整排就往左挪一个，我下回去找又找错了",
-      "reply": "空盆保留原位，重新种上再填名字。"
+      "id": "stub", "project": "Gemini CLI 输出归档", "agent": "claude", "state": "done",
+      "title": "把压缩测试里的模型请求拿掉",
+      "ask": "我只想测落盘，怎么跑单测还要配账号",
+      "reply": "摘要改成固定返回值，工具输出用两段自造文本，整个用例在临时目录里跑。"
     },
     {
-      "id": "puzzle", "project": "拼图档案馆", "agent": "ag", "state": "doing",
-      "title": "还差几片能拼完",
-      "earlier": ["现在剩下多少了","盒子里还剩三十七片。"],
-      "ask": "你这算的是盒子里还有几片，我要看桌上还空着几个位置",
-      "reply": "我在数底板上的空位。单独拼成一块、还没装到底板上的那部分也会单列出来。"
+      "id": "schema", "project": "Google Gen AI SDK", "agent": "ag", "state": "doing",
+      "title": "Gen AI SDK 转完 schema，两个字段说明一样了",
+      "ask": "起点和终点我明明分开写的，怎么给模型看到的都是坐标",
+      "reply": "展开 $ref 时直接用 Point 定义替换了字段，旁边的 description 和 title 就丢了。本地先复制定义再合并注解，起点和终点的说明已经分开，还差 default 为 0 的用例。"
     },
     {
-      "id": "edge", "project": "拼图档案馆", "agent": "codex", "state": "waiting",
-      "title": "边角拼完以后单独存一份",
-      "ask": "试天空那块的时候我都给它打散了，边上拼好的能不能锁一下",
-      "reply": "外圈锁上了，重排只动中间。留了一份只拼完边的存档，你可以从那里再试。"
+      "id": "ref", "project": "Google Gen AI SDK", "agent": "codex", "state": "waiting",
+      "title": "别把起点和终点改成同一个说明",
+      "ask": "起点和终点用的都是 Point，你这儿直接改了 $defs 里那份，下一个字段怎么办",
+      "reply": "现在先复制再合并各自的注解。测试同时检查两处说明和原始 Point，确认共享定义没变。"
     },
     {
-      "id": "missing", "project": "拼图档案馆", "agent": "claude", "state": "resume",
-      "title": "找找那片蓝的",
-      "ask": "就云下面那片，前天拍照的时候我记得还在",
-      "reply": "前天的照片里能看到它，昨天收桌子那张还没对完。"
+      "id": "default", "project": "Google Gen AI SDK", "agent": "claude", "state": "resume",
+      "title": "默认值是 0 也得留下",
+      "ask": "你再加一个默认值为 0 的字段，别用非零值测",
+      "reply": "已经加到输入样例里了，转换后还没断言字段是否存在。"
     }
   ],
   "contacts": [
-    ["market","map",2],
-    ["map","market",1],
-    ["market","checkin",1],
-    ["checkin","print",1],
-    ["print","market",1],
-    ["map","power",2],
-    ["arrows","map",1],
-    ["print","paper",1],
-    ["paper","stamp",1],
-    ["stamp","paper",2],
-    ["stamp","fold",1],
-    ["ink","paper",2],
-    ["radio","queue",1],
-    ["radio","dedicate",2],
-    ["resume","reel",1],
-    ["reel","resume",2],
-    ["movie","reel",3],
-    ["movie","chairs",1],
-    ["movie","subs",2],
-    ["subs","chairs",1],
-    ["books","spine",1],
-    ["books","returns",2],
-    ["returns","books",2],
-    ["spine","fold",1],
-    ["repair","ticket",2],
-    ["ticket","print",1],
-    ["repair","parts",1],
-    ["screws","repair",1],
-    ["garden","timer",2],
-    ["timer","garden",1],
-    ["garden","basil",1],
-    ["puzzle","edge",1]
+    ["strike","hitbox",2],
+    ["hitbox","strike",1],
+    ["strike","popup",1],
+    ["popup","verify",1],
+    ["verify","strike",1],
+    ["hitbox","sweep",2],
+    ["nextswing","hitbox",1],
+    ["verify","frames",1],
+    ["frames","timeline",1],
+    ["timeline","frames",2],
+    ["timeline","pause",1],
+    ["events","frames",2],
+    ["trace","int8",1],
+    ["trace","logits",2],
+    ["quant","manifest",1],
+    ["manifest","quant",2],
+    ["vision","manifest",3],
+    ["vision","patches",1],
+    ["vision","portrait",2],
+    ["portrait","patches",1],
+    ["picker","pin",1],
+    ["picker","restore",2],
+    ["restore","picker",2],
+    ["resume","scope",2],
+    ["resume","fallback",1],
+    ["cwd","resume",1],
+    ["compress","output",2],
+    ["output","compress",1],
+    ["compress","isolate",1],
+    ["schema","ref",1],
+    ["hitbox","timeline",2],
+    ["timeline","hitbox",1],
+    ["quant","trace",2],
+    ["trace","quant",1],
+    ["quant","int8",1],
+    ["scope","picker",1],
+    ["isolate","compress",1]
   ],
   "tasks": {
-    "map": "market",
-    "checkin": "market",
-    "print": "market",
-    "rain": "market",
-    "power": "map",
-    "arrows": "map",
-    "fold": "stamp",
-    "ink": "stamp",
-    "die": "stamp",
-    "queue": "radio",
-    "dedicate": "radio",
-    "reel": "movie",
-    "chairs": "movie",
-    "subs": "movie",
-    "lights": "movie",
-    "spine": "books",
-    "returns": "books",
-    "bookmark": "books",
-    "cover": "books",
-    "ticket": "repair",
-    "parts": "repair",
-    "screws": "repair",
-    "timer": "garden",
-    "basil": "garden",
-    "seed": "garden",
-    "edge": "puzzle",
-    "missing": "puzzle"
+    "hitbox": "strike",
+    "popup": "strike",
+    "verify": "strike",
+    "baseline": "strike",
+    "sweep": "hitbox",
+    "nextswing": "hitbox",
+    "pause": "timeline",
+    "events": "timeline",
+    "cuts": "timeline",
+    "int8": "quant",
+    "logits": "quant",
+    "manifest": "vision",
+    "patches": "vision",
+    "portrait": "vision",
+    "fixture": "vision",
+    "pin": "picker",
+    "restore": "picker",
+    "hide": "picker",
+    "dupe": "picker",
+    "scope": "resume",
+    "fallback": "resume",
+    "cwd": "resume",
+    "output": "compress",
+    "isolate": "compress",
+    "stub": "compress",
+    "ref": "schema",
+    "default": "schema",
+    "trace": "quant"
   },
   "relations": [
-    ["group","纸上效果","print"],
-    ["group","纸上效果","paper"],
-    ["group","纸上效果","spine"],
-    ["group","纸上效果","ticket"],
-    ["group","断点续播","resume"],
-    ["group","断点续播","reel"],
-    ["group","空位保留","seed"],
-    ["group","空位保留","returns"],
-    ["group","空位保留","puzzle"],
-    ["related","stamp","paper"],
-    ["related","ticket","receipt"],
-    ["related","arrows","hours"],
-    ["related","radio","resume"],
-    ["related","chairs","subs"]
-  ]
+    ["group","单次挥剑","hitbox"],
+    ["group","单次挥剑","timeline"],
+    ["group","单次挥剑","verify"],
+    ["group","单次挥剑","frames"],
+    ["group","实验运行清单","quant"],
+    ["group","实验运行清单","manifest"],
+    ["group","会话筛选","picker"],
+    ["group","会话筛选","resume"],
+    ["group","会话筛选","scope"],
+    ["related","timeline","frames"],
+    ["related","resume","archived"],
+    ["related","nextswing","multihit"],
+    ["related","patches","portrait"],
+    ["related","logits","trace"],
+    ["related","scope","cwd"],
+    ["related","pause","frames"]
+  ],
+  "issues": {
+    "Gemma 量化实验": "google-deepmind/gemma/issues/904",
+    "Gemma 4 视觉评测": "google-deepmind/gemma/issues/896",
+    "Claude Code 会话面板": "anthropics/claude-code/issues/120878",
+    "Codex CLI 会话恢复": "openai/codex/issues/71176",
+    "Gemini CLI 输出归档": "google-gemini/gemini-cli/issues/31092",
+    "Google Gen AI SDK": "googleapis/python-genai/issues/3618"
+  }
 }

@@ -35,10 +35,23 @@ with TemporaryDirectory() as folder:
             for key in keys:
                 thread = post("/thread", {"id":key})
                 assert len(thread) >= 2 and thread[0]["role"] == "user" and all(m["body"] for m in thread)
-            assert len(post("/thread", {"id":"market"})) >= 4
-            assert all({edge["from"], edge["to"]} <= keys for edge in live["contacts"])
-            assert {("resume","reel"), ("reel","resume")} <= {(e["from"], e["to"]) for e in live["contacts"]}
-            assert len({e["to"] for e in live["contacts"] if e["from"]=="market"}) == 2
+            assert len(post("/thread", {"id":"strike"})) >= 4
+            pairs = {(e["from"],e["to"]) for e in live["contacts"]}
+            assert len(pairs) == len(live["contacts"])
+            assert all(src != dst and {src,dst} <= keys for src,dst in pairs)
+            for kind, left, right in live["relations"]:
+                if kind == "related":
+                    assert live["tasks"].get(left, {}).get("parent") != right
+                    assert live["tasks"].get(right, {}).get("parent") != left
+            assert {("quant","manifest"), ("manifest","quant")} <= pairs
+            assert live["tasks"]["trace"]["parent"] == "quant"
+            assert "INT4" in live["native"]["quant"]["title"]
+            assert live["native"]["quant"]["issue"] == "google-deepmind/gemma/issues/904"
+            assert not live["native"]["strike"]["issue"]
+            assert len({c["issue"] for c in [*items["cards"], *live["ag"].values(),
+                                              *live["native"].values()] if c["issue"]}) == 6
+            assert {dst for src,dst in pairs if src=="strike"} == {"hitbox","popup"}
+            assert {("hitbox","timeline"), ("timeline","hitbox")} <= pairs
             for route in ("/open", "/edit", "/sync", "/import", "/export", "/task", "/relate", "/dispatch", "/ag-next"):
                 assert "error" in post(route)
             assert not list(Path(folder).iterdir())

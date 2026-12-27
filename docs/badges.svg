@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 667 38" width="667" height="38" role="img" aria-label="Windows · Python 3.12 · SQLite · Non-commercial">
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="17" fill="#edf4ff">
+    <rect width="145" height="38" rx="10" fill="#152652"/>
+    <path d="M15 10h8v8h-8zm10 0h8v8h-8zM15 20h8v8h-8zm10 0h8v8h-8z" fill="#74c6ff"/>
+    <text x="44" y="25">Windows</text>
+    <rect x="155" width="164" height="38" rx="10" fill="#172949"/>
+    <path d="m178 12-7 7 7 7m7-14 7 7-7 7" stroke="#ffdb85" stroke-width="3" fill="none" stroke-linejoin="round"/>
+    <text x="201" y="25">Python 3.12</text>
+    <rect x="329" width="121" height="38" rx="10" fill="#113248"/>
+    <g fill="none" stroke="#76e9d9" stroke-width="2">
+      <ellipse cx="353" cy="13" rx="8.5" ry="3.4"/>
+      <path d="M344.5 13v13c0 4.6 17 4.6 17 0V13m-17 6.5c0 4.6 17 4.6 17 0"/>
+    </g>
+    <text x="372" y="25">SQLite</text>
+    <rect x="460" width="207" height="38" rx="10" fill="#30254f"/>
+    <path d="M485 8l9 4v6q0 7-9 12-9-5-9-12v-6z" stroke="#d5afff" fill="none" stroke-linejoin="round" stroke-width="2.3"/>
+    <path d="m481 18 3 3 5-6" stroke="#d5afff" stroke-width="2" fill="none"/>
+    <text x="504" y="25">Non-commercial</text>
+  </g>
+</svg>

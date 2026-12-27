@@ -343,6 +343,7 @@ h2{font-size:20px;line-height:1.42;overflow-wrap:anywhere}
 .details{padding-block:18px;border-bottom:1px solid var(--line)}
 #crumb,#status,#sources{font-size:12px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-wrap}
 #status,#note{margin-top:9px}
+#status a{color:var(--ink);font-weight:600;text-underline-offset:3px}
 #status:empty,#note:empty{display:none}
 #state{margin:10px 0}
 #subject{margin-top:9px}
