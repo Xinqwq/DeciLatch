@@ -23,7 +23,10 @@ function collide(a, b) {
 }
 
 function ground(p, bounds) {
-  return bounds.free ? bounds.floor - p.r : p.homeY;
+  if (!bounds.free) return p.homeY;
+  // Stagger the descent only after the shared landing surface starts moving.
+  const spread = Math.min(p.r * .45, (bounds.floor - bounds.start) * .1);
+  return bounds.floor - p.r + p.order * spread;
 }
 
 function confine(p, bounds) {
@@ -36,7 +39,7 @@ function confine(p, bounds) {
   if (p.y < p.r) {
     p.y = p.r;
     p.vy = Math.abs(p.vy) * .72;
-  } else if (p.y >= bottom) {
+  } else if (p.y >= bottom && (p.held || p.vy >= 0)) {
     p.y = bottom;
     p.vy = bottom < bounds.height && p.vy > 64 ? -p.vy * .55 : Math.min(0, p.vy);
   }
@@ -66,26 +69,45 @@ function advance(items, bounds, dt) {
 function launchIcons(stage) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const items = [...stage.querySelectorAll('.mark')].map((el, i) => ({
-    el, vx:0, vy:0, delay:reduced.matches ? 0 : i * .165
+    el, order:i, vx:0, vy:0, delay:reduced.matches ? 0 : i * .165
   }));
+  const main = document.querySelector('main');
   let bounds, raf, previous, drag, returning = false;
-  let lastScroll = Math.max(0, window.scrollY), lastInput = 0, reverseAt;
+  let lastScroll, lastUp = -Infinity;
 
   function paint() {
     for (const p of items) {
       p.el.style.visibility = p.delay > 0 ? 'hidden' : '';
       p.el.classList.toggle('passing', p.y + p.r > bounds.height);
+      const remaining = bounds.end - p.y - p.r;
+      p.el.style.opacity = remaining < 3 * p.r ? Math.max(0, .66 * remaining / (3 * p.r)) : '';
       const dx = p.x - p.homeX;
       p.el.style.translate = dx + 'px ' + (p.y - p.homeY) + 'px';
-      p.el.style.transform = 'rotate(' + 28 * Math.sin(dx / (2 * p.r)) + 'deg)';
+      p.el.style.transform = 'rotate(' + 28 * Math.sin(dx / (2 * p.r) + (p.y - p.homeY) * .0015) + 'deg)';
     }
   }
 
+  function scrollPosition() {
+    return Math.max(0, Math.min(window.scrollY, bounds.limit));
+  }
+
+  function foldAt(y) {
+    return Math.min(bounds.end, y + innerHeight - bounds.top);
+  }
+
   function floorAt(y) {
-    // Below the preview keep falling just past the fold, out of the reading area.
-    if (y > Math.min(innerHeight * .28, bounds.height * .35))
-      return y + innerHeight - bounds.top + bounds.clearance;
-    return Math.min(bounds.height - bounds.width * .02, bounds.start + y);
+    // Open the space below the tiles continuously as the preview scrolls away.
+    const escape = Math.min(1, y / (innerHeight * .52));
+    return bounds.start + Math.max(0, foldAt(y) + bounds.clearance - bounds.start) * escape;
+  }
+
+  // Move through a rising floor from below, without snapping to it on scroll or resize.
+  function lift(p, gesture) {
+    const bottom = ground(p, bounds);
+    if (!gesture && p.y <= bottom) return;
+    const rise = gesture ? innerHeight * (.16 + .025 * p.order) : p.r;
+    const peak = Math.max(p.r, Math.min(p.y, bottom, foldAt(lastScroll) - p.r) - rise);
+    p.vy = Math.min(p.vy, -Math.sqrt(2 * bounds.gravity * Math.max(0, p.y - peak)));
   }
 
   function measure() {
@@ -96,19 +118,22 @@ function launchIcons(stage) {
     const edge = compact ? 0 : Math.min(64, Math.max(0, box.left - box.width * .025));
     const start = compact ? box.height : Math.max(box.width * .51, innerHeight - 100);
     const left = start < box.height ? preview.offsetLeft - box.width * .02 : -edge;
-    bounds = {left, right:box.width + edge, width:box.width, height:box.height, start,
-      top:box.top + window.scrollY, clearance:box.width * (compact ? .2 : .14),
+    bounds = {left, right:box.width + edge, width:box.width, height:box.height,
+      start:Math.min(box.height - box.width * .02, start), limit:document.documentElement.scrollHeight - innerHeight,
+      top:box.top + window.scrollY, end:main.getBoundingClientRect().bottom - box.top,
+      clearance:box.width * (compact ? .2 : .14),
       free:old?.free, gravity:Math.max(950, box.width * 2.05)};
+    lastScroll = scrollPosition();
     bounds.floor = floorAt(lastScroll);
     for (const p of items) {
       p.r = p.el.offsetWidth * .56;
       p.homeX = p.el.offsetLeft + p.el.offsetWidth / 2;
       p.homeY = p.el.offsetTop + p.el.offsetHeight / 2;
-      p.x = bounds.free ? p.x * box.width / old.width : p.homeX;
-      if (bounds.free) p.y *= bounds.floor / old.floor;
-      else if (!old) p.y = p.homeY - (reduced.matches ? 0 : box.width * (compact ? .11 : .18));
-      else if (!raf || returning) p.y = p.homeY;
-      confine(p, bounds);
+      p.x = bounds.free || returning ? p.x * box.width / old.width : p.homeX;
+      if (!old) p.y = p.homeY - (reduced.matches ? 0 : box.width * (compact ? .11 : .18));
+      else if (!bounds.free && !raf) p.y = p.homeY;
+      if (bounds.free && !p.held && !reduced.matches) lift(p, false);
+      if (!returning) confine(p, bounds);
     }
     stage.classList.add('playing');
     paint();
@@ -118,11 +143,12 @@ function launchIcons(stage) {
     const dt = Math.min(.05, Math.max(.001, (now - previous) / 1000));
     previous = now;
     if (returning) {
-      const ease = 1 - Math.exp(-13 * dt);
+      const ease = 1 - Math.exp(-8 * dt);
       returning = false;
       for (const p of items) {
         p.x += (p.homeX - p.x) * ease;
-        p.y += (p.homeY - p.y) * ease;
+        const dy = p.homeY - p.y;
+        p.y += Math.sign(dy) * Math.min(Math.abs(dy) * ease, innerHeight * 2.4 * dt);
         if (!reduced.matches && Math.hypot(p.x - p.homeX, p.y - p.homeY) > .5) returning = true;
         else { p.x = p.homeX; p.y = p.homeY; }
       }
@@ -149,11 +175,11 @@ function launchIcons(stage) {
   }
 
   function scroll() {
-    const y = Math.max(0, window.scrollY);
+    const y = scrollPosition();
     const delta = y - lastScroll;
     lastScroll = y;
     if (drag || reduced.matches || !delta) return;
-    if (delta > 0 || y <= 2) reverseAt = undefined;
+    if (delta > 0) lastUp = -Infinity;
     if (y <= 2 && bounds.free) {
       bounds.free = false;
       bounds.floor = floorAt(0);
@@ -162,49 +188,23 @@ function launchIcons(stage) {
       wake();
       return;
     }
-    const up = delta < 0;
-    if (y < 8 || (!up && !bounds.free && y >= bounds.height)) return;
-    // Give a new upward gesture one impulse, even after a pause mid-page.
+    if (y < 8) return;
     const now = performance.now();
-    const lift = up && (reverseAt === undefined || now - lastInput > 160 || !raf || reverseAt - y > innerHeight * .45);
-    lastInput = now;
-    if (lift) reverseAt = y;
+    const up = delta < 0;
+    const gesture = up && (now - lastUp > 180 || !raf);
+    if (up) lastUp = now;
+    bounds.floor = floorAt(y);
+    const launch = !bounds.free && !returning;
     returning = false;
-    const top = y - bounds.top;
-    const floor = floorAt(y);
-    const ontoPreview = up && bounds.floor > bounds.height && floor <= bounds.height;
-    bounds.floor = floor;
-    for (const [i, p] of items.entries()) {
-      if (!bounds.free || lift) {
-        const angle = (i + .5) * 2 * Math.PI / items.length;
-        p.delay = 0;
-        p.vx = -Math.sin(angle) * bounds.width * .38;
-        p.vy = -Math.cos(angle) * bounds.width * .32;
-        if (up) {
-          // Re-enter from above if offscreen. Visible tiles arc up and fall back.
-          if (!bounds.free || p.y - p.r >= top + innerHeight || p.y > bounds.floor) {
-            p.x = p.homeX;
-            p.y = Math.max(p.homeY, top - p.r);
-            p.vy = i * 55;
-          } else {
-            const rise = Math.min(p.y - p.r, innerHeight * (.16 + .025 * i));
-            p.vy = -Math.sqrt(2 * bounds.gravity * Math.max(0, rise));
-          }
-        }
-      }
-      if (up) {
-        if (!lift) p.y = Math.max(p.homeY, p.y + delta * .8);
-        // Bounce on the preview edge instead of pinning tiles below the new floor.
-        if (ontoPreview && p.y >= floor - 2 * p.r)
-          p.vy = -Math.sqrt(2 * bounds.gravity * p.r * 2.5);
-      } else {
-        // Keep the first drop visible even on a fast swipe. Later drops trail the scroll.
-        if (p.y < bounds.height - p.r)
-          p.y = Math.min(bounds.height - p.r, p.y + delta * .72);
-        p.y = Math.max(p.y, top + p.r);
-      }
-    }
     bounds.free = true;
+    for (const p of items) {
+      if (launch) {
+        p.delay = 0;
+        const angle = (p.order + .5) * 2 * Math.PI / items.length;
+        p.vx = -Math.sin(angle) * bounds.width * .38;
+      }
+      lift(p, gesture);
+    }
     wake();
   }
 
@@ -212,7 +212,9 @@ function launchIcons(stage) {
   if (!reduced.matches) wake();
   window.addEventListener('scroll', scroll, {passive:true});
   function resize() { measure(); wake(); }
-  new ResizeObserver(resize).observe(stage);
+  const observer = new ResizeObserver(resize);
+  observer.observe(stage);
+  observer.observe(main);
   window.addEventListener('resize', resize);
   reduced.addEventListener('change', resize);
 

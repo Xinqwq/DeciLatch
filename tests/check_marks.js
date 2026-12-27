@@ -14,14 +14,18 @@ function scene(reduced = false, positions = [50, 220, 370]) {
     setPointerCapture() {}
   }));
   const stage = {
-    classList:{add() {}}, querySelectorAll:() => marks, querySelector:() => ({offsetTop:175}),
-    getBoundingClientRect:() => ({left:0, top:0, width:520, height:420})
+    classList:{add() {}}, querySelectorAll:() => marks, querySelector:() => ({offsetTop:175,offsetWidth:430,offsetLeft:0}),
+    getBoundingClientRect:() => ({left:0, top:-window.scrollY, width:520, height:420})
   };
-  vm.runInNewContext(code, {
-    innerHeight:960, window, document:{querySelector:() => stage}, matchMedia:() => ({matches:reduced, addEventListener(){}}),
+  const main = {getBoundingClientRect:() => ({bottom:3400-window.scrollY})};
+  const document = {documentElement:{scrollHeight:3500}, querySelector:s => s === 'main' ? main : stage};
+  const context = {
+    innerHeight:960, window, document, matchMedia:() => ({matches:reduced, addEventListener(){}}),
     ResizeObserver:class { observe() {} }, performance:{now:() => now},
     requestAnimationFrame(fn) { frame = fn; return 1; }
-  });
+  };
+  vm.runInNewContext(code, context);
+  function resize(h) { context.innerHeight = h; window.resize(); }
   function send(type, x, ms, pointerId = 1) {
     now += ms;
     marks[0]['onpointer' + type]({pointerId, clientX:x, clientY:130, timeStamp:now, isPrimary:true, button:0, type:'pointer'+type});
@@ -35,7 +39,7 @@ function scene(reduced = false, positions = [50, 220, 370]) {
   }
   const heights = () => marks.map(m => parseFloat(m.style.translate.split(' ')[1]) + m.offsetTop + 30);
   function scroll(y) { window.scrollY=y; window.scroll(); }
-  return {send, step, heights, scroll, running:() => Boolean(frame), visible:() => marks.filter(m=>!m.style.visibility).length};
+  return {send, step, heights, scroll, resize, running:() => Boolean(frame), visible:() => marks.filter(m=>!m.style.visibility).length};
 }
 
 for (const hz of [30, 60, 120]) {
@@ -87,7 +91,7 @@ for (const reduced of [false, true]) {
     if (reduced) assert.deepEqual(sim.heights(),home);
     else assert(sim.heights().every((v,i)=>v>home[i]));
     settle();
-    if (!reduced) assert(sim.heights().every(y=>y>370 && y<380));
+    if (!reduced) assert(sim.heights().every(y=>y>370 && y<960));
     sim.scroll(420);
     settle();
     const afterHero = sim.heights();
@@ -95,18 +99,22 @@ for (const reduced of [false, true]) {
     settle();
     if (reduced) assert.deepEqual(sim.heights(),home);
     else assert(sim.heights().every((v,i)=>v>afterHero[i]+390 && v>820+960));
-    sim.scroll(420);
-    const x = sim.step(16);
-    const reentry = sim.heights();
-    assert(x.every(Number.isFinite));
-    if (!reduced) assert(reentry.every(y=>y<420+960));
-    for (let i=0;i<18;i++) sim.step(16);
-    if (!reduced) assert(sim.heights().every((v,i)=>v>reentry[i]+20), 'upward scroll must replay gravity');
-    settle();
-    sim.scroll(100);
-    sim.step(16);
-    if (!reduced) assert(sim.heights().every(y=>y<300), 're-enter the preview before reaching the top');
-    settle();
+    for (const y of [420,100]) {
+      const before = sim.heights();
+      sim.scroll(y);
+      const peaks = [...before];
+      for (let frame=0;frame<360 && sim.running();frame++) {
+        sim.step(16);
+        sim.heights().forEach((v,i) => {
+          if (!frame) assert(Math.abs(v-before[i])<32, 'no teleport on reversal');
+          peaks[i] = Math.min(peaks[i],v);
+        });
+      }
+      if (!reduced) {
+        assert(peaks.every(v=>v < y + 960), 'rise back into view');
+        assert(sim.heights().every((v,i)=>v>peaks[i]+20), 'fall again before reaching the top');
+      }
+    }
     const landed = sim.heights();
     sim.scroll(60);
     sim.step(32);
@@ -124,15 +132,56 @@ for (const reduced of [false, true]) {
   assert(sim.heights().every(y=>y<420), 'drag after scrolling should use the original floor');
 }
 
-// An uninterrupted upward swipe can arrive with the tiles below the preview.
-const swipe = scene(false, [40,130,220,310,400]);
-swipe.scroll(200);
-for (let i=0;i<220;i++) swipe.step(16);
-for (let y=199;y>=147;y--) { swipe.scroll(y); swipe.step(16); }
-for (let i=0;i<18;i++) swipe.step(16);
-assert(swipe.heights().every(y=>y<340), 'bounce when the preview edge re-enters');
-for (let i=0;i<240;i++) swipe.step(16);
-assert(swipe.heights().every(y=>y>370 && y<380));
+// The same throw must keep its velocity and position when the page starts moving.
+for (const hz of [30,60,120]) {
+  const still = scene(), scrolling = scene();
+  for (const sim of [still,scrolling]) {
+    for (let i=0;i<hz*3;i++) sim.step(1000/hz);
+    sim.send('down',80,0);
+    sim.send('up',110,35);
+  }
+  for (let i=1;i<=hz/8;i++) {
+    scrolling.scroll(i*32);
+    assert.deepEqual(scrolling.step(1000/hz), still.step(1000/hz));
+    assert.deepEqual(scrolling.heights(), still.heights());
+  }
+}
+
+// Tap, let the tiles settle, move one, scroll slowly, then reverse at the footer.
+const dragged = scene();
+const settle = () => { for (let i=0;i<360 && dragged.running();i++) dragged.step(16); assert(!dragged.running()); };
+dragged.send('down',80,0);
+dragged.send('up',80,0);
+settle();
+dragged.send('down',80,0);
+dragged.send('move',145,40);
+dragged.send('up',145,120);
+settle();
+for (const y of [40,120,140,160,280,820,2540]) {
+  const start = dragged.heights()[0];
+  dragged.scroll(y);
+  assert.equal(dragged.step(16)[0],145);
+  assert(Math.abs(dragged.heights()[0]-start)<1, 'fall from the last resting position');
+  settle();
+  assert(dragged.heights()[0]>start, 'each scroll opens up more room to fall');
+  assert(dragged.heights()[2]>dragged.heights()[0], 'stagger departures');
+}
+dragged.scroll(2700);
+dragged.scroll(2540);
+assert(!dragged.running(), 'ignore elastic overscroll');
+let last = dragged.heights()[0];
+for (let y=2538;y>120;y-=8) {
+  dragged.scroll(y);
+  assert.equal(dragged.step(16)[0],145, 'keep the dragged lane');
+  const next = dragged.heights()[0];
+  assert(Math.abs(next-last)<32, 'continuous upward swipe');
+  last = next;
+}
+settle();
+const beforeResize = dragged.heights();
+dragged.resize(720);
+assert.deepEqual(dragged.heights(),beforeResize, 'no rescaling live positions on a viewport height change');
+settle();
 
 const flick = scene();
 flick.send('down',80,0);
@@ -151,4 +200,4 @@ for (const [reduced,event,wait] of [[false,'up',110],[true,'up',4],[false,'cance
     assert(!sim.running() && sim.visible()===3);
   } else assert(sim.heights()[0] > previous[0]);
 }
-console.log('Kinetic icons OK: down and up, paused and continuous swipes, return, replay, cascade, gravity, throw, transfer, wall bounce, rest, cancel and reduced motion');
+console.log('Kinetic icons OK: drag to scroll, footer, reversal, resize, return, replay, cascade, gravity, throw, transfer, wall bounce, rest, cancel and reduced motion');

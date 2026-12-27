@@ -71,7 +71,7 @@ h1 span { display: block; white-space: nowrap }
 :lang(ja) h1 { font-size: 5.9cqw }
 p, dd { font-size: 18px; line-height: 1.6; color: var(--muted); text-wrap: pretty }
 .pitch p { margin: 28px 0; width: min(78%, 456px); font-size: clamp(16px, 1.38vw, 19px) }
-.actions, .legend { width: min(76%, 440px); display: grid; gap: 10px }
+.actions, .legend { position: relative; z-index: 4; width: min(76%, 440px); display: grid; gap: 10px }
 .actions { grid-template-columns: 1.08fr 1fr }
 .actions a, #pop {
   justify-content: center; gap: 9px; min-height: 48px; border-radius: 11px; border: 1px solid var(--rule);
@@ -103,7 +103,7 @@ p, dd { font-size: 18px; line-height: 1.6; color: var(--muted); text-wrap: prett
   border: 1px solid var(--border-strong); box-shadow: inset 0 1px 1px #ffffff26, var(--shadow-lift);
   -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
   rotate: var(--angle); pointer-events: auto; touch-action: none; cursor: grab;
-  transition: scale .23s var(--spring);
+  transition: scale .23s var(--spring), opacity .22s ease-out;
 }
 .mark:hover { scale: 1.04; z-index: 2 }
 .mark:active { scale: .975; cursor: grabbing; z-index: 3 }
