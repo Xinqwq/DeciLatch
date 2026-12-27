@@ -4,8 +4,8 @@
 <linearGradient id="wash"><stop stop-color="#081533"/><stop offset=".33" stop-color="#0c1a40" stop-opacity=".95"/><stop offset=".62" stop-color="#0c1a40" stop-opacity=".08"/><stop offset="1" stop-color="#0c1a40" stop-opacity="0"/></linearGradient>
 <radialGradient id="bloom"><stop stop-color="#B8D9FF" stop-opacity=".7"/><stop offset="1" stop-color="#92adff" stop-opacity="0"/></radialGradient>
 <linearGradient id="water" x2="0" y2="1"><stop stop-color="#494f9e"/><stop offset="1" stop-color="#161f52"/></linearGradient>
-<style>@keyframes blink{0%,100%{opacity:.33}50%{opacity:1}}@keyframes rise{0%,100%{transform:translateY(0px)}50%{transform:translateY(-5px)}}@keyframes fly{from{stroke-dashoffset:64}to{stroke-dashoffset:0}}.star{animation:blink 3.2s ease-in-out infinite}.float{animation:rise 4.5s ease-in-out infinite}.flow{animation:fly 4s linear infinite}@media(prefers-reduced-motion:reduce){.star,.float,.flow{animation:none}}</style></defs>
-<g clip-path="url(#round)">
+<style>#scene:target{clip-path:none}#scene:target .wordmark{display:none}@keyframes blink{0%,100%{opacity:.33}50%{opacity:1}}@keyframes rise{0%,100%{transform:translateY(0px)}50%{transform:translateY(-5px)}}@keyframes fly{from{stroke-dashoffset:64}to{stroke-dashoffset:0}}.star{animation:blink 3.2s ease-in-out infinite}.float{animation:rise 4.5s ease-in-out infinite}.flow{animation:fly 4s linear infinite}@media(prefers-reduced-motion:reduce){.star,.float,.flow{animation:none}}</style></defs>
+<g id="scene" clip-path="url(#round)">
 <rect x="0" y="0" width="1200" height="320" fill="url(#sky)" rx="0" />
 <circle cx="1017" cy="106" r="243" fill="url(#bloom)"/><circle cx="1017" cy="106" r="83" fill="#fff2cf"/>
 <path d="M1132 204h3v3h-3ZM356 0h2v2h-2ZM1116 112h3v3h-3ZM168 172h2v2h-2ZM408 52h3v3h-3ZM584 116h2v2h-2ZM520 196h3v3h-3ZM600 76h2v2h-2ZM1072 196h2v2h-2ZM1088 4h2v2h-2ZM772 40h2v2h-2ZM436 200h2v2h-2ZM1060 8h2v2h-2ZM716 164h2v2h-2ZM280 68h3v3h-3ZM1156 164h3v3h-3ZM1016 200h3v3h-3ZM352 108h2v2h-2ZM876 188h2v2h-2ZM468 24h3v3h-3ZM900 0h2v2h-2ZM312 104h3v3h-3ZM772 48h2v2h-2ZM220 156h3v3h-3ZM472 36h2v2h-2ZM532 68h2v2h-2ZM384 124h3v3h-3ZM680 192h2v2h-2ZM292 144h2v2h-2ZM248 148h2v2h-2ZM928 180h3v3h-3ZM748 60h2v2h-2ZM688 12h2v2h-2ZM568 56h2v2h-2ZM184 24h2v2h-2ZM776 172h2v2h-2ZM204 0h2v2h-2ZM608 24h3v3h-3ZM256 60h3v3h-3ZM288 96h2v2h-2ZM1116 120h2v2h-2ZM1164 4h2v2h-2ZM492 44h3v3h-3Z" fill="#8e96d7" />
@@ -244,6 +244,7 @@
 <rect x="1086" y="198" width="44" height="5" fill="#94a5ce" rx="2.5" />
 <rect x="1086" y="208" width="30" height="4" fill="#bbc7e4" rx="2" />
 </g>
+<g class="wordmark">
 <g transform="translate(49 76) scale(1.671875)">
   <defs><linearGradient id="g6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B82F6" /><stop offset="100%" stop-color="#6366F1" /></linearGradient></defs>
   <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#g6)" />
@@ -263,4 +264,4 @@
 <rect x="405" y="203" width="205" height="50" fill="#101d46" rx="25" stroke="#788ac2" stroke-width="1.4"/>
 <g transform="translate(420 215) scale(1.0833333333333333)"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" fill-rule="nonzero"></path></g>
 <text x="456" y="236" fill="#edf4ff" font-family="Segoe UI,Arial,sans-serif" font-weight="600" font-size="22" letter-spacing="0">Claude Code</text>
-</g></svg>
+</g></g></svg>

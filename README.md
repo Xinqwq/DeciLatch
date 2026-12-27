@@ -7,27 +7,29 @@
 
 <p align="center">在 Windows 上按项目整理 Codex、Antigravity 和 Claude Code 的会话。</p>
 
-在父任务下逐项或批量验收子任务，结果记在本机。**基线锁扣**保护的是已经确认的分工和验收结论。重新导入外部清单或读取新的 Git 快照，都不会覆盖本机的 PMP 角色归属和验收结果。快照中的来源状态单独显示。
+在父任务下逐项或批量验收子任务，结果记在本机。**基线锁扣**保护的是已经确认的分工和验收结论。重新导入外部清单或读取新的 Git 快照，都不会覆盖本机的 DECI 角色归属和验收结果。快照中的来源状态单独显示。
 
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
-<p align="center"><a href="#demo">看板截图与演示</a> &nbsp; / &nbsp; <a href="#setup">接入本机</a> &nbsp; / &nbsp; <a href="#relations">会话关系</a> &nbsp; / &nbsp; <a href="#privacy">隐私</a> &nbsp; / &nbsp; <a href="#license">许可</a></p>
+<p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=zh#demo"><strong>▶ 在线体验看板</strong></a> &nbsp; / &nbsp; <a href="#demo">看板截图与演示</a> &nbsp; / &nbsp; <a href="#roles">角色分工</a> &nbsp; / &nbsp; <a href="#setup">接入本机</a> &nbsp; / &nbsp; <a href="#relations">会话关系</a> &nbsp; / &nbsp; <a href="#privacy">隐私</a> &nbsp; / &nbsp; <a href="#license">许可</a></p>
 
 <h2 align="center">一剑，两次伤害？</h2>
 <p align="center">头上跳了两次 −18，是真扣了两次血，还是多画了一个数字？</p>
 
-<p align="center"><a href="docs/game-zh.mp4?raw=1"><img src="preview.webp" alt="一剑打出两次 −18。看板汇总 Codex、Antigravity 和 Claude Code 会话，展示 PMP 分工和放大的 Windows 托盘提示。" width="100%"></a></p>
+<p align="center"><a href="docs/game-zh.mp4?raw=1"><img src="preview.webp" alt="一剑打出两次 −18。看板汇总 Codex、Antigravity 和 Claude Code 会话，展示 DECI 分工和放大的 Windows 托盘提示。" width="100%"></a></p>
 <p align="center"><a href="docs/game-zh.mp4?raw=1"><strong>▶ 下载带音效的中文版</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 26 s</p>
 
-<p align="center">第 10 秒看三家会话怎么合到同一件事上，第 14 秒看 PMP 分工和父任务验收。第 21 秒放大展示 Windows 托盘的三行文字提示。</p>
+<p align="center">第 10 秒看三家会话怎么合到同一件事上，第 14 秒看 DECI 分工和父任务验收。第 21 秒放大展示 Windows 托盘的三行文字提示。</p>
 
 <a name="demo"></a>
 
 ## ⚡ 先试一局
 
+**[打开在线演示](https://xinqwq.github.io/DeciLatch/?lang=zh#demo)**　无需安装或登录。切换项目、搜索会话，或把鼠标移到卡片上看哪些任务一起高亮。演示只读，全部使用虚构数据，不连接你的本机看板。
+
 <p align="center"><a href="docs/board-zh.png?raw=1"><img src="docs/board-zh.png" alt="DeciLatch 四列看板，Codex 父任务已验收 1 个子任务，Antigravity 在核对伤害飘字，Claude Code 留下了复现存档。" width="100%"></a></p>
 <p align="center">从左边的「一剑怎么扣了两次血」看起。4 个子任务里，复现存档已验收，复测结果还在等确认。 <a href="docs/board-zh.png?raw=1">放大看板截图</a></p>
 
-装好 **Python 3.12**，在仓库根目录 `DeciLatch` 运行。演示只读，不需要 AI 账号或客户端，也不会读取你的会话。
+想在本机运行演示，装好 **Python 3.12** 后，在仓库根目录 `DeciLatch` 执行以下命令。本地演示只读，无需 AI 账号或客户端，也不会读取你的会话。
 
 ```powershell
 python -B board.py --demo
@@ -35,7 +37,7 @@ python -B board.py --demo
 
 浏览器会打开[本地演示](http://127.0.0.1:47632/)，用 <kbd>Ctrl</kbd> + <kbd>C</kbd> 停止。
 
-**切换语言。** 看板界面和演示会话支持简体中文、日语和英语。默认跟随 Windows 显示语言，其他语言回退到英语。点右上角的地球图标，选「简体中文」即可对照下文操作，也可选「跟随系统」。
+**切换语言。** 看板界面和演示会话支持简体中文、日语和英语。本机版默认跟随 Windows 显示语言，其他语言回退到英语。点右上角的地球图标，选「简体中文」即可对照下文操作，也可选「跟随系统」。
 
 当前浏览器用 `localStorage` 记住选择。切换语言会重新加载页面，保留当前项目和已隐藏的列。本机看板还会同步更新 Windows 托盘菜单和提示的语言。演示单独保存设置，不影响本机看板。
 
@@ -61,6 +63,19 @@ python -B board.py --demo
 | [Codex #71176](https://github.com/openai/codex/issues/71176) | 拆开 `/resume` 的环境筛选和目录筛选，检查云端与本机同名目录。 |
 | [Gemini CLI #31092](https://github.com/google-gemini/gemini-cli/issues/31092) | 检查两个终端压缩历史后，旧链接是否仍指向各自的完整输出。 |
 | [Google Gen AI SDK #3618](https://github.com/googleapis/python-genai/issues/3618) | 用两个字段复用同一份定义，检查 `$ref` 旁的说明是否丢失。 |
+
+<a name="roles"></a>
+
+## 角色与灵感来源
+
+看板采用 **D / E / C / I** 标识分工，灵感源自 **RACI** 职责矩阵。我们按多 Agent 协作的实际需要调整了角色。
+
+- **D（决定/控制）** 拍板、验收，决定何时锁定基线。
+- **E（专家）** 执行子任务或提供专业输出。
+- **C（询问）** 派发前或遇到卡点时，向这个角色征求意见。
+- **I（关心）** 跟进进度，查看快照留痕。
+
+> DECI 是本项目的约定，与标准 RACI 角色没有一一对应关系，也不代表官方项目管理规范。
 
 <a name="setup"></a>
 
@@ -248,7 +263,7 @@ python -B board.py --demo
 
 切到具体项目，点「＋ 派发」，填写标题、承接人、D/E、状态和回传说明。无需会话 ID，稍后可以补链接或绑定本项目的真实会话。
 
-**派发只在本机记账**，不会给承接人发消息或执行任务。PMP 角色为 D（决定/控制）、E（专家）、C（询问）、I（关心）。
+**派发只在本机记账**，不会给承接人发消息或执行任务。分工见 [DECI 角色](#roles)。
 
 <details>
 <summary>导入 JSON 或 Markdown 清单，先进入「待认领」</summary>
@@ -285,7 +300,7 @@ python -B board.py --demo
 - 尚未建卡时，直接认领，再到「全部会话」整理。
 - 已有派发卡时，从待认领条目点「认领并绑定已有派发卡」，也可以从派发卡点「绑定真实会话」。
 
-若两边都有父任务，须先处理冲突。绑定保留派发卡上的承接人、PMP、状态、回传和关系。
+若两边都有父任务，须先处理冲突。绑定保留派发卡上的承接人、DECI、状态、回传和关系。
 
 </details>
 
@@ -299,7 +314,7 @@ python -B board.py --demo
 
 1. 在「外部派发」点「导出快照」，选择当前项目。每台机器只写自己的文件，来源代号在首次导出后保存到本机。
 2. 通过 Git 更新快照。看板自动读取同一项目的其他来源，未认领条目只读展示，移除文件后不再出现。
-3. 需要跟进时在本机认领或绑定。后续快照的来源状态单独显示，不改变本机验收和 PMP 归属。
+3. 需要跟进时在本机认领或绑定。后续快照的来源状态单独显示，不改变本机验收和 DECI 归属。
 
 <details>
 <summary>快照目录、文件名和导出字段</summary>

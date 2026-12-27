@@ -7,27 +7,29 @@
 
 <p align="center">Organize Codex, Antigravity and Claude Code sessions by project on one Windows board.</p>
 
-Review subtasks individually or in bulk from the parent task. The board saves those decisions locally. **Baseline protection** keeps local PMP role assignments and review decisions intact when you reimport a list or read a newer Git snapshot. The board shows the source status from the snapshot separately.
+Review subtasks individually or in bulk from the parent task. The board saves those decisions locally. **Baseline protection** keeps local DECI role assignments and review decisions intact when you reimport a list or read a newer Git snapshot. The board shows the source status from the snapshot separately.
 
 <p align="center"><a href="LICENSE"><img src="docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
-<p align="center"><a href="#demo">Screenshot &amp; demo</a> &nbsp; / &nbsp; <a href="#setup">Setup</a> &nbsp; / &nbsp; <a href="#relations">Relationships</a> &nbsp; / &nbsp; <a href="#privacy">Privacy</a> &nbsp; / &nbsp; <a href="#license">License</a></p>
+<p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=en#demo"><strong>▶ Try the board online</strong></a> &nbsp; / &nbsp; <a href="#demo">Screenshot &amp; demo</a> &nbsp; / &nbsp; <a href="#roles">Roles</a> &nbsp; / &nbsp; <a href="#setup">Setup</a> &nbsp; / &nbsp; <a href="#relations">Relationships</a> &nbsp; / &nbsp; <a href="#privacy">Privacy</a> &nbsp; / &nbsp; <a href="#license">License</a></p>
 
 <h2 align="center">One swing. Two hits?</h2>
 <p align="center">Two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
 
-<p align="center"><a href="docs/game-en.mp4?raw=1"><img src="docs/game-en.webp" alt="One swing deals damage twice. The board brings together Codex, Antigravity and Claude Code sessions, shows PMP roles and zooms in on the Windows tray tooltip." width="100%"></a></p>
+<p align="center"><a href="docs/game-en.mp4?raw=1"><img src="docs/game-en.webp" alt="One swing deals damage twice. The board brings together Codex, Antigravity and Claude Code sessions, shows DECI roles and zooms in on the Windows tray tooltip." width="100%"></a></p>
 <p align="center"><a href="docs/game-en.mp4?raw=1"><strong>▶ Download the English clip with sound</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 26 s</p>
 
-<p align="center">At 10 seconds, sessions from three agents come together on one bug. At 14 seconds, follow the PMP roles through review in the parent task. At 21 seconds, see an enlarged illustration of the three-line Windows tray tooltip.</p>
+<p align="center">At 10 seconds, sessions from three agents come together on one bug. At 14 seconds, follow the DECI roles through review in the parent task. At 21 seconds, see an enlarged illustration of the three-line Windows tray tooltip.</p>
 
 <a name="demo"></a>
 
 ## ⚡ Try the demo
 
+**[Open the live demo](https://xinqwq.github.io/DeciLatch/?lang=en#demo)** No installation or sign-in required. Switch projects, search sessions or hover over a card to highlight related tasks. The read-only demo uses fictional data and never connects to your local board.
+
 <p align="center"><a href="docs/board-en.png?raw=1"><img src="docs/board-en.png" alt="DeciLatch demo with four status columns showing the Codex parent task, an Antigravity damage display check and a Claude Code save for reproducing the bug." width="100%"></a></p>
 <p align="center">Start with “Why did one swing deal damage twice?” on the left. Of the four subtasks, the save file is approved and the retest is still in review. <a href="docs/board-en.png?raw=1">View full-size screenshot</a></p>
 
-From the `DeciLatch` repository root, run this with **Python 3.12**. The read-only demo needs no AI account or client and never reads your own sessions.
+To try the demo locally, run this command from the `DeciLatch` repository root with **Python 3.12**. The read-only demo needs no AI account or client and never reads your own sessions.
 
 ```powershell
 python -B board.py --demo
@@ -35,7 +37,7 @@ python -B board.py --demo
 
 The [local demo](http://127.0.0.1:47632/) opens in your browser. Stop it with <kbd>Ctrl</kbd> + <kbd>C</kbd>.
 
-**Choose a language.** The interface and demo conversations are available in Simplified Chinese, Japanese and English. By default, the board follows the Windows display language and falls back to English for other languages. Click the globe at the top right to choose **English** or return to **Use system language**.
+**Choose a language.** The interface and demo conversations are available in Simplified Chinese, Japanese and English. By default, the local board follows the Windows display language and falls back to English for other languages. Click the globe at the top right to choose **English** or return to **Use system language**.
 
 Your browser saves the choice in `localStorage`. Changing languages reloads the page and keeps your current project and hidden columns. On the local board, the Windows tray menu and tooltip switch languages too. The demo has its own settings.
 
@@ -61,6 +63,19 @@ Search **All projects** for **INT4**. Why are the logits identical before and af
 | [Codex #71176](https://github.com/openai/codex/issues/71176) | Separate environment and directory filters in `/resume` when local and cloud folders share a name. |
 | [Gemini CLI #31092](https://github.com/google-gemini/gemini-cli/issues/31092) | Check whether output links still resolve to the right files after two terminals compress their histories. |
 | [Google Gen AI SDK #3618](https://github.com/googleapis/python-genai/issues/3618) | Check whether descriptions beside `$ref` survive when two properties share a definition. |
+
+<a name="roles"></a>
+
+## Roles and inspiration
+
+The **RACI** responsibility matrix inspired the **D / E / C / I** roles. We adapted them for teams working with multiple AI agents.
+
+- **D (Decision/Control)** makes the final call, accepts deliverables and decides when to lock the baseline.
+- **E (Expert)** carries out subtasks or contributes specialist work.
+- **C (Consulted)** offers advice before an assignment or when work stalls.
+- **I (Interested)** follows progress and checks the history in snapshots.
+
+> DECI roles do not map directly to RACI. DECI is not an official project management standard.
 
 <a name="setup"></a>
 
@@ -229,7 +244,7 @@ Disable the extension under **Automations** to turn off switching. Local transcr
 
 Choose a specific project, click **＋ Assign**, then enter the title, assignee, D/E roles, status and **Report back** instructions. Click **Save assignment**. You can add a link or bind a session from this project later. No session ID is required to create a card.
 
-Assignments are local records. Creating one sends no message and runs no task. The PMP roles are **D (Decision/Control)**, **E (Expert)**, **C (Consulted)** and **I (Interested)**.
+Assignments are local records. Creating one sends no message and runs no task. See [DECI roles](#roles) for the labels.
 
 ### Import and claim sessions
 
@@ -266,7 +281,7 @@ You can also paste a JSON array or a Markdown table. Include the project on each
 
 Imported IDs include the source to prevent collisions. The main project uses `ext:<source>:<session-id>`. Other projects also encode the project in the ID. Importing the list again leaves local records intact.
 
-Binding preserves the assignment's owner, PMP roles, status, report and relationships. If both cards have parents, detach one before binding.
+Binding preserves the assignment's owner, DECI roles, status, report and relationships. If both cards have parents, detach one before binding.
 
 </details>
 
@@ -282,7 +297,7 @@ Binding preserves the assignment's owner, PMP roles, status, report and relation
 
 Snapshots include the source, project and each top-level local Codex or Antigravity session's ID, title, client and work status. They exclude transcripts, reports, local path fields, command-line sessions, review records, contacts and external cards.
 
-Unclaimed snapshot entries are read-only and disappear when you remove the file. Claiming or binding saves a local record. The board displays later updates from the source separately, preserving local review decisions and PMP roles.
+Unclaimed snapshot entries are read-only and disappear when you remove the file. Claiming or binding saves a local record. The board displays later updates from the source separately, preserving local review decisions and DECI roles.
 
 </details>
 
