@@ -4,7 +4,16 @@ const copy = {
   try: ['ボードを試す', 'Try the board'],
   film: ['紹介動画', 'Video'],
   roles: ['DECI の役割', 'DECI roles'],
-  auto: ['システム設定', 'System'],
+  auto: ['自動', 'Auto'],
+  search: ['デモ内検索', 'Search demo'],
+  porcelain: ['白磁', 'Porcelain'],
+  celadon: ['汝窯の青磁', 'Celadon'],
+  cinnabar: ['和紙と朱色', 'Paper and cinnabar'],
+  sage: ['深緑', 'Forest'],
+  violet: ['炭黒と藤色', 'Carbon Violet'],
+  gold: ['黒曜石と金', 'Obsidian gold'],
+  frames: ['12・13 フレーム目の当たり判定を見る', 'Inspect hits in frames 12 and 13'],
+  compare: ['2 コマを並べて修正結果を確認', 'Compare both frames and check the fix'],
   agents: ['3 つの AI の', 'One board'],
   progress: ['進捗を', 'for all your'],
   board: ['1 枚のボードで。', 'AI agents.'],
@@ -22,8 +31,8 @@ const copy = {
   ],
   open: ['別のタブで開く', 'Open in a new tab'],
   privacy: [
-    '8 つのサンプルプロジェクトと 40 件の架空の会話。ログイン不要の読み取り専用デモです。ローカルのボードには接続しません。',
-    '8 sample projects, 40 fictional sessions. This read-only demo requires no sign-in and never connects to your local board.'
+    '8 つのプロジェクトに架空の会話 40 件と補助記録 2 件。ログイン不要の読み取り専用デモです。ローカルのボードには接続しません。',
+    '8 sample projects, 40 fictional sessions and 2 extra records. This read-only demo requires no sign-in and never connects to your local board.'
   ],
   bug: ['ひと振りで、なぜ 2 回ダメージが入る？', 'One swing. Two hits?'],
   story: [
@@ -57,7 +66,8 @@ const copy = {
   license: ['非商用ソースアベイラブルライセンス', 'Non-commercial source-available license']
 };
 
-const picker = document.querySelector('#lang');
+const languageGroup = document.querySelector('#lang');
+const picker = languageGroup.elements.locale;
 const frame = document.querySelector('#preview');
 const video = document.querySelector('video');
 const labels = document.querySelectorAll('[data-i]');
@@ -77,6 +87,7 @@ function setLanguage(pref) {
   for (const id of ['wide', 'narrow']) document.querySelector('#' + id).src = id + '-' + lang + '.webp';
   document.querySelector('#guide').href = 'https://github.com/Xinqwq/DeciLatch' +
     (lang === 'zh' ? '' : '/blob/main/README.' + lang + '.md') + '#setup';
+  for (const swatch of document.querySelectorAll('.swatch')) swatch.title = swatch.textContent;
   frame.title = 'DeciLatch · ' + copy.demo[column];
   const board = 'demo/?lang=' + pref;
   document.querySelector('#pop').href = board;
@@ -95,7 +106,7 @@ function changeLanguage(pref) {
   setLanguage(pref);
 }
 
-picker.onchange = () => changeLanguage(picker.value);
+languageGroup.onchange = () => changeLanguage(picker.value);
 window.addEventListener('message', e => {
   if (e.origin === location.origin && e.source === frame.contentWindow && e.data?.type === 'decilatch-language')
     changeLanguage(e.data.lang);
@@ -111,20 +122,5 @@ for (const button of document.querySelectorAll('[data-time]')) {
   button.onclick = () => {
     video.currentTime = Number(button.dataset.time);
     video.play().catch(() => video.focus());
-  };
-}
-
-for (const mark of document.querySelectorAll('.mark')) {
-  mark.onpointerdown = e => {
-    if (!e.isPrimary || e.button !== 0) return;
-    mark.setPointerCapture(e.pointerId);
-    mark.onpointermove = move => {
-      if (move.pointerId !== e.pointerId) return;
-      mark.style.transform = 'translate(' + (move.clientX - e.clientX) + 'px,' + (move.clientY - e.clientY) + 'px)';
-    };
-  };
-  mark.onlostpointercapture = () => {
-    mark.onpointermove = null;
-    mark.style.transform = '';
   };
 }

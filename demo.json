@@ -32,7 +32,7 @@
       "reply": "存了进门前的进度。推门就能试第一刀，武器和怪的位置都没动。"
     },
     {
-      "id": "sweep", "project": "星芽突围", "agent": "codex", "state": "interrupted",
+      "id": "sweep", "project": "星芽突围", "agent": "codex", "scope": "exec", "state": "interrupted",
       "title": "一剑能不能扫到两只怪",
       "ask": "别修完一刀只能打一个了啊，我要的是同一只怪别扣两遍",
       "reply": "两只并排时各掉了 18。前后叠在一起的那组测到一半断了。"
@@ -75,7 +75,7 @@
       "reply": "日志先按帧号排序，点一条就跳到对应画面。第 12 和 13 帧已经各导出一张图。"
     },
     {
-      "id": "cuts", "project": "逐帧回放器", "agent": "claude", "state": "done",
+      "id": "cuts", "project": "逐帧回放器", "agent": "claude", "scope": "agent", "state": "done",
       "title": "只截出剑前后这一小段",
       "ask": "别把从出生点一路跑过来的也录进去，谁有耐心等啊",
       "reply": "只留了出剑前半秒到收剑后半秒，打开就是这一刀。"
@@ -247,6 +247,18 @@
       "title": "默认值是 0 也得留下",
       "ask": "你再加一个默认值为 0 的字段，别用非零值测",
       "reply": "已经加到输入样例里了，转换后还没断言字段是否存在。"
+    }
+  ],
+  "records": [
+    {
+      "id": "swing-notes", "project": "星芽突围", "scope": "observer",
+      "title": "单次挥剑复测摘要",
+      "ask": "上次复测到哪儿了，哪组没跑完？",
+      "body": "单只怪剩 82 点血。两只怪并排时各掉了 18 点血。前后站成一排的那组中途停了，下次从这组开始。"
+    },
+    {
+      "id": "swing-empty", "project": "星芽突围", "scope": "empty",
+      "title": "两只怪前后站位 · 尚未写入的复测记录"
     }
   ],
   "contacts": [

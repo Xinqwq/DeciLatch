@@ -1,6 +1,7 @@
 """Fictional sessions for the read-only demo. No archive or agent access."""
 import json
 import time
+from collections import Counter
 from pathlib import Path
 
 def read_sample(name):
@@ -36,7 +37,8 @@ def build(translations):
             question, answer = text["earlier"]
             messages[sid][:0] = [dict(role="user", stamp=stamp-90000, body=question),
                                  dict(role=role, stamp=stamp-60000, body=answer)]
-        card = dict(id=sid, ids=[sid], scope=agent, project=project, title=text["title"],
+        scope = session.get("scope", "main" if agent == "claude" else agent)
+        card = dict(id=sid, ids=[sid], scope=scope, project=project, title=text["title"],
                     updated=stamp, state=state, preview=text["reply"], lastRole=role,
                     starred=False, cwd="", detail="", action="", note="", label="示例",
                     issue=sample["issues"].get(session["project"]))
@@ -49,16 +51,36 @@ def build(translations):
         elif agent == "ag":
             live["ag"][sid] = dict(card, steps=len(messages[sid]), agDesktop=False)
         else:
-            archive.append(dict(card, scope="main", label="有原回复", counts=dict(user=1, assistant=1)))
+            if scope == "agent":
+                card["parent"] = sample["tasks"][sid]
+            archive.append(dict(card, label="有原回复", counts=dict(user=1, assistant=1)))
         if sid in sample["tasks"]:
             live["tasks"][sid] = dict(parent=sample["tasks"][sid], title="", done=state=="done")
+
+    # Background notes and empty files are searchable records, not conversations.
+    for index, record in enumerate(sample["records"], start=len(sample["sessions"]) + 1):
+        sid, scope = record["id"], record["scope"]
+        text = translations["records"][sid] if translations else record
+        stamp = now - index * 60000
+        rows = []
+        if scope == "observer":
+            rows = [dict(role="input", stamp=stamp-30000, body=text["ask"]),
+                    dict(role="memory", stamp=stamp, body=text["body"])]
+        messages[sid] = rows
+        archive.append(dict(id=sid, ids=[sid], scope=scope, title=text["title"],
+                            project=projects.get(record["project"], record["project"]),
+                            updated=stamp, state="inbox", preview=text.get("body", ""),
+                            lastRole=rows[-1]["role"] if rows else "", counts=Counter(m["role"] for m in rows),
+                            label="输入和摘要" if rows else "空文件", issue=None,
+                            starred=False, cwd="", detail="", action="", note=""))
 
     for sender, recipient, count in sample["contacts"]:
         live["contacts"].append({"from":sender, "to":recipient, "count":count, "updated":messages[sender][-1]["stamp"]})
 
     live["projects"] = sorted(project_keys)
-    stats = dict(main=len(archive), prompts=len(archive), replies=len(archive), 有原回复=len(archive),
-                 输入和摘要=0, 仅有输入=0, agent=0, observer=0, empty=0, files=0, synced=now, invalid=0)
+    counts = Counter(card["scope"] for card in archive)
+    stats = dict(counts, prompts=counts["main"], replies=counts["main"], 有原回复=counts["main"],
+                 输入和摘要=0, 仅有输入=0, files=0, synced=now, invalid=0)
     main = sample["sessions"][0]["project"]
     cards = dict(project=projects.get(main, main), projectKeys=project_keys,
                  demo=True, cards=archive, script="", stats=stats)

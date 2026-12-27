@@ -25,8 +25,15 @@ assert not re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeaco
 assert not re.search(r'(?:localhost|127\.0\.0\.1|[a-z]:\\|file://|codex://|\.claude/projects|\.codex/)', html, re.I)
 assert not re.search(r'\b(?:src|href)="(?!#|data:image/svg\+xml;base64,)', html)
 assert set(re.findall(r"\bapi\('(\w+)'", script)) == {"cards", "find", "thread"}
+assert not re.search(r'id="(?:newDispatch|importList|exportList|organize|organizer|exchange|dispatchPanel|dispatchBar)"', html)
+assert not re.search(r'\b(?:openDispatch|commitDispatch|changeTask|saveRelations)\(', script)
+assert "if(scope==='external')return viewSession(a);" in script and "$('dispatchView')" not in script
 assert "decilatch.demo." in script and "'kanban." not in script
 assert "parent.postMessage({type:'decilatch-language',lang},location.origin)" in script
+assert 'id="language" role="radiogroup"' in html and '<select id="language"' not in html
+assert "picker.selectedOptions" not in script and "localStorage.setItem(uiPreferenceKey,picker.value)" in script
+assert "segments(languages,[['auto',''],['zh','中'],['ja','日'],['en','EN']],UI_PREF)" in script
+assert 'grid-template-areas:"brand brand quick" "themes language language"' in html
 assert "let keys=['resume','confirm','inbox','archived']" in script
 assert "$('scenes').hidden=true" in script
 jump = script.split("function jumpToCard(", 1)[1].split("function markRelation(", 1)[0]
@@ -34,22 +41,74 @@ assert "list.scrollTop" in jump and "rail.scrollLeft" in jump
 
 encoded = script.split("=JSON.parse(", 1)[1].split(",\n", 1)[0]
 views = json.loads(json.loads(encoded))
-assert views == build_demo.relative(build_demo.demo.views)
+baseline = build_demo.relative(build_demo.demo.views)
 assert set(views) == {"zh", "ja", "en"}
-ids = {item["id"] for item in build_demo.demo.sample["sessions"]}
-for cards, live, messages in views.values():
-    assert cards["demo"] and not cards["script"] and not live["external"]
+sample = build_demo.demo.sample
+ids = {item["id"] for item in sample["sessions"]}
+records = {row["id"]: row["scope"] for row in sample["records"]}
+for lang, (cards, live, messages) in views.items():
+    assert cards["demo"] and not cards["script"]
+    assert [cards, dict(live, external={}), messages] == baseline[lang]
+    assert not build_demo.demo.api("/live", {"lang": lang})["external"]
+    assert set(live["external"]) == {"verify"}
+    dispatch = live["external"]["verify"]
+    linked = live["native"]["verify"]
+    assert dispatch["session"] == dispatch["id"] == linked["codexThread"]
+    assert dispatch["D"] and dispatch["E"] and dispatch["assignee"] and not dispatch["pending"]
+    assert dispatch["status"] == live["scenes"]["verify"]["result"]
+    assert dispatch["report"] == messages["verify"][-1]["body"]
+    assert all(dispatch[key] == linked[key] for key in ("project", "title", "updated"))
     assert set(cards["projectKeys"].values()) == set(views["zh"][0]["projectKeys"])
     sessions = cards["cards"] + list(live["native"].values()) + list(live["ag"].values())
-    assert set(messages) == {card["id"] for card in sessions} == ids
+    assert set(messages) == {card["id"] for card in sessions} == ids | records.keys()
+    assert {card["id"]: card["scope"] for card in sessions if card["id"] not in ids} == records
+    for sid, scope in records.items():
+        assert bool(messages[sid]) == (scope == "observer")
+    for card in sessions:
+        if card["scope"] == "agent":
+            assert card["parent"] == live["tasks"][card["id"]]["parent"]
     assert all(not card["cwd"] and card["updated"] <= 0 for card in sessions)
     assert all(not card.get("agDesktop") for card in sessions)
     assert all(live["tasks"][key]["parent"] == parent for key, parent in build_demo.demo.sample["tasks"].items())
-print(f"Pages demo OK: {len(views)} languages, {len(ids)} fictional sessions each, network disabled")
+print(f"Pages demo OK: {len(views)} languages, {len(ids)} sessions + {len(records)} records each, network disabled")
+
+# Exercise the shipped tab loop with the actual fixture and counting rules, without a DOM.
+tab_check = r"""
+const assert = require('node:assert/strict');
+const tr = label => label, icon = id => id, inProject = () => true;
+const el = (tag, cls, label) => label;
+const tab = (label,count,active,click) => ({dataset:{},count,click,prepend(){}});
+let scope='all';
+const switchScope = key => { scope=key };
+const [cards,live] = example;
+const data=cards.cards.concat(Object.values(live.native),Object.values(live.ag)), activeRows=data;
+const captions=[], counts={}, tabs={append(item){
+  if(typeof item==='string'){captions.push(item);return}
+  const key=item.dataset.scope;
+  item.click();
+  assert.equal(scope,key);
+  counts[key]=item.count;
+}};
+"""
+tab_check += script[script.index("const scopes ="):script.index("const agStates =")]
+tab_check += script[script.index("function automatic("):script.index("function column(")]
+tab_check += script[script.index("function lookup("):script.index("function taskLabel(")]
+tab_check += script.split("tabs.replaceChildren();", 1)[1].split("const active=tabs.querySelector", 1)[0]
+tab_check += """
+assert.deepEqual(captions,['工作区','其他记录']);
+assert.deepEqual(counts,{all:40,codex:16,ag:14,main:8,external:1,tasks:28,exec:1,agent:1,observer:1,empty:1});
+assert.deepEqual(data.filter(a=>inScope(a,'external')).map(a=>a.id),['verify']);
+console.log('Pages tabs OK: all sessions, bound assignment, subtasks, CLI, subagents, background logs and empty files');
+"""
+subprocess.run(["node", "-"], input="const example=" + json.dumps(views["zh"]) + ";\n" + tab_check,
+               text=True, encoding="utf8", check=True)
 
 # Exercise the same language and media switching code as the landing page, without a browser.
 site = build_demo.source("docs/index.html")
 assert "connect-src 'none'" in site and "RACI" in site
+assert build_demo.source("docs/themes.css") == build_demo.source("themes.css")
+assert '<select' not in site and 'value="auto"' in site and site.count('data-palette="') == 6
+assert 'data-time="12.5"' in site and 'data-time="18.5"' in site and '44 s' in site
 for lang, name in (("zh", "README.md"), ("ja", "README.ja.md"), ("en", "README.en.md")):
     assert f"https://xinqwq.github.io/DeciLatch/?lang={lang}#demo" in build_demo.source(name)
     for media in (f"game-{lang}.mp4", f"poster-{lang}.jpg", f"wide-{lang}.webp", f"narrow-{lang}.webp"):
@@ -62,7 +121,7 @@ const assert = require('node:assert/strict');
 const nodes = Object.entries(chinese).map(([i,textContent]) => ({dataset:{i},textContent}));
 const location = new URL('https://example.org/DeciLatch/?lang=zh#demo');
 const child = {location:{replace(url){this.href = url.href}}};
-const elements = {'#wide':{},'#narrow':{},'#guide':{},'#preview':{contentWindow:child}, video:{setAttribute(){}}, '#lang':{}, '#pop':{}, '#play':{}};
+const elements = {'#wide':{},'#narrow':{},'#guide':{},'#preview':{contentWindow:child}, video:{setAttribute(){}}, '#lang':{elements:{locale:{}}}, '#pop':{}, '#play':{}};
 const document = {title:'DeciLatch', documentElement:{}, querySelector:s=>elements[s],
   querySelectorAll:s=>s==='[data-i]'?nodes:[]};
 const window = {addEventListener(name,fn){this[name]=fn}};

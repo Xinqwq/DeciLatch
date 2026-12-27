@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import threading
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -14,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 sys.argv[1:] = ["--demo"]
 source = json.loads((ROOT / "demo.json").read_text(encoding="utf8"))
 sessions = {row["id"]: row for row in source["sessions"]}
+records = {row["id"]: row for row in source["records"]}
 projects = {row["project"] for row in sessions.values()}
 groups = {owner for kind, owner, _ in source["relations"] if kind == "group"}
 queries = {"zh":"我就按了一下普攻", "en":"i tapped basic attack once", "ja":"通常攻撃を1回"}
@@ -26,13 +28,14 @@ def check_language(lang):
     translations = {}
     if lang != "zh":
         translations = json.loads((ROOT / f"demo.{lang}.json").read_text(encoding="utf8"))
-        assert translations.keys() == {"projects", "groups", "sessions"}
+        assert translations.keys() == {"projects", "groups", "sessions", "records"}
         assert translations["projects"].keys() == projects
         assert translations["groups"].keys() == groups
-        assert translations["sessions"].keys() == sessions.keys()
-        for sid, text in translations["sessions"].items():
-            assert text.keys() == sessions[sid].keys() & {"title", "ask", "reply", "earlier"}
-            assert all(text[k] and text[k] != sessions[sid][k] for k in text)
+        for section, original in (("sessions", sessions), ("records", records)):
+            assert translations[section].keys() == original.keys()
+            for sid, text in translations[section].items():
+                assert text.keys() == original[sid].keys() & {"title", "ask", "reply", "earlier", "body"}
+                assert all(text[k] and text[k] != original[sid][k] for k in text)
 
     items, live = request("/cards"), request("/live")
     names = translations.get("projects", {p:p for p in projects})
@@ -46,13 +49,31 @@ def check_language(lang):
         assert live[key] == baseline[key]
 
     archived = {card["id"]:card for card in items["cards"]}
-    assert len(archived) == items["stats"]["main"] == 9
+    counts = Counter(card["scope"] for card in archived.values())
+    assert counts == {"main":8, "agent":1, "observer":1, "empty":1}
+    assert all(items["stats"][key] == count for key, count in counts.items())
+    assert Counter(card["scope"] for card in live["native"].values()) == {"codex":16, "exec":1}
     assert {card["project"] for card in archived.values()} == set(live["projects"])
-    assert all(card["scope"] == "main" and card["lastRole"] == "assistant" for card in archived.values())
+    for sid, record in records.items():
+        card = archived[sid]
+        text = translations.get("records", records)[sid]
+        assert card["project"] == names[record["project"]] and card["title"] == text["title"]
+        assert card["scope"] == record["scope"] and sid not in live["tasks"]
+        thread = request("/thread", id=sid)
+        if card["scope"] == "empty":
+            assert thread == [] and not card["preview"] and not card["counts"]
+        else:
+            assert [m["role"] for m in thread] == ["input", "memory"]
+            assert [m["body"] for m in thread] == [text["ask"], text["body"]]
+            assert request("/find", q=text["body"]) == [sid]
     providers = {"claude":archived, "codex":live["native"], "ag":live["ag"]}
     for sid, row in sessions.items():
         text = translations.get("sessions", sessions)[sid]
         card = providers[row["agent"]][sid]
+        if row["agent"] == "claude":
+            assert card["lastRole"] == "assistant" and card["scope"] in ("main", "agent")
+            if card["scope"] == "agent":
+                assert card["parent"] == live["tasks"][sid]["parent"] == source["tasks"][sid]
         assert card["project"] == names[row["project"]]
         assert card["title"] == text["title"] and card["preview"] == text["reply"]
         assert card["state"] == row["state"] and card["issue"] == source["issues"].get(row["project"])
@@ -87,8 +108,10 @@ with TemporaryDirectory() as folder:
             items = post("/cards")
             baseline = live = post("/live")
             assert items["demo"] and not items["script"] and len(live["projects"]) >= 8
-            keys = {c["id"] for c in items["cards"]} | live["ag"].keys() | live["native"].keys()
-            assert len(keys) == len(items["cards"]) + len(live["ag"]) + len(live["native"]) >= 40
+            keys = {c["id"] for c in items["cards"] if c["scope"] in ("main", "agent")}
+            keys |= live["ag"].keys() | live["native"].keys()
+            assert keys == sessions.keys() and len(keys) == 40 and keys.isdisjoint(records)
+            assert len(keys) + len(records) == len(items["cards"]) + len(live["ag"]) + len(live["native"]) == 42
             assert {t["parent"] for t in live["tasks"].values()} | live["tasks"].keys() <= keys
             assert all(member in keys and (kind == "group" or owner in keys)
                        for kind, owner, member in live["relations"])
@@ -122,4 +145,4 @@ with TemporaryDirectory() as folder:
         finally:
             server.shutdown()
 print("OK read-only demo, zh/en/ja,", len(live["projects"]), "projects,", len(keys),
-      "sessions including Claude Code archives, contacts, no local data writes")
+      "sessions,", len(records), "auxiliary records, contacts, no local data writes")

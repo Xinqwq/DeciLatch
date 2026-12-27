@@ -14,6 +14,16 @@
     "实验运行清单": "Run manifest",
     "会话筛选": "Session filters"
   },
+  "records": {
+    "swing-notes": {
+      "title": "Single swing retest notes",
+      "ask": "Where did we leave off? Which test didn’t finish?",
+      "body": "One enemy had 82 HP left. Two standing side by side lost 18 HP each. The run stopped with one enemy behind the other. Start there next time."
+    },
+    "swing-empty": {
+      "title": "One enemy behind the other · Empty retest log"
+    }
+  },
   "sessions": {
     "strike": {
       "title": "Why did one swing deal damage twice?",

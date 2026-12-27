@@ -16,15 +16,15 @@ Review subtasks individually or in bulk from the parent task. The board saves th
 <p align="center">Two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
 
 <p align="center"><a href="docs/game-en.mp4?raw=1"><img src="docs/game-en.webp" alt="One swing deals damage twice. The board brings together Codex, Antigravity and Claude Code sessions, shows DECI roles and zooms in on the Windows tray tooltip." width="100%"></a></p>
-<p align="center"><a href="docs/game-en.mp4?raw=1"><strong>▶ Download the English clip with sound</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 26 s</p>
+<p align="center"><a href="docs/game-en.mp4?raw=1"><strong>▶ Download the English clip with sound</strong></a> &nbsp; · &nbsp; MP4 &nbsp; / &nbsp; 1080p &nbsp; / &nbsp; 44 s</p>
 
-<p align="center">At 10 seconds, sessions from three agents come together on one bug. At 14 seconds, follow the DECI roles through review in the parent task. At 21 seconds, see an enlarged illustration of the three-line Windows tray tooltip.</p>
+<p align="center">Follow the contacts and groups behind the bug. At 12.5 s, a 10.5-second replay compares frames 12 and 13 and shows the fix. See all three agents on one board at 23 s, DECI roles at 27.5 s and the Windows tray tooltip at 35 s.</p>
 
 <a name="demo"></a>
 
 ## ⚡ Try the demo
 
-**[Open the live demo](https://xinqwq.github.io/DeciLatch/?lang=en#demo)** No installation or sign-in required. Switch projects, search sessions or hover over a card to highlight related tasks. The read-only demo uses fictional data and never connects to your local board.
+**[Open the live demo](https://xinqwq.github.io/DeciLatch/?lang=en#demo)** No installation or sign-in required. The site header offers six themes and a row of language buttons for System, Chinese, Japanese and English. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the public examples or hover over a card to highlight related tasks. The read-only demo never connects to your local board.
 
 <p align="center"><a href="docs/board-en.png?raw=1"><img src="docs/board-en.png" alt="DeciLatch demo with four status columns showing the Codex parent task, an Antigravity damage display check and a Claude Code save for reproducing the bug." width="100%"></a></p>
 <p align="center">Start with “Why did one swing deal damage twice?” on the left. Of the four subtasks, the save file is approved and the retest is still in review. <a href="docs/board-en.png?raw=1">View full-size screenshot</a></p>
@@ -37,7 +37,7 @@ python -B board.py --demo
 
 The [local demo](http://127.0.0.1:47632/) opens in your browser. Stop it with <kbd>Ctrl</kbd> + <kbd>C</kbd>.
 
-**Choose a language.** The interface and demo conversations are available in Simplified Chinese, Japanese and English. By default, the local board follows the Windows display language and falls back to English for other languages. Click the globe at the top right to choose **English** or return to **Use system language**.
+**Language on the local board.** Click the globe at the top right to choose English, Simplified Chinese, Japanese or **Use system language**. By default, the board follows the Windows display language and falls back to English for other languages.
 
 Your browser saves the choice in `localStorage`. Changing languages reloads the page and keeps your current project and hidden columns. On the local board, the Windows tray menu and tooltip switch languages too. The demo has its own settings.
 
@@ -47,13 +47,15 @@ Choose **All projects** and search **All sessions** for **Why did one swing deal
 
 Clear the search, switch to **Groups** and expand **Single swing**. In **Frame Inspector**, compare frames 12 and 13. Both show the same attack hitting the same enemy. After the fix, the enemy has 82 HP left. Return to **Board**, search for **Keep a save that reproduces the bug** and click **View example** to see where the Claude Code session saved the game for the retest.
 
+With **All projects** selected, look under **Other records**. Open **Codex CLI** to find “Can one swing still hit two enemies?” Under **Subagents**, “Trim the replay to the swing” belongs to the parent session “Check the hits frame by frame.” **Background logs** holds the retest notes, and **Empty files** shows a retest log with no entries yet.
+
 ### 🧪 Investigate an LLM experiment
 
 Search **All projects** for **INT4**. Why are the logits identical before and after quantization? Compare both run orders in one process with results from separate processes. Clear the search and expand **Run manifest** in **Groups** to see how the vision team records the same experimental controls.
 
 ### Where the examples came from
 
-[All 40 sessions across 8 projects](demo.json) are simulated. The [English sample data](demo.en.json) includes translated conversations, project names and groups. The game and replay tool are original examples. Six more cases draw on the public issues below. The conversations, experiments and fixes illustrate possible investigations. They do not describe work performed by the upstream teams. Click **View example**, then the issue number to open the original discussion.
+[All 40 sessions across 8 projects](demo.json) are fictional. That count includes Codex CLI and subagent sessions. The background log and empty file are two additional records. See the [English sample data](demo.en.json) for the translated examples. The game and replay tool are original examples. Six more cases draw on the public issues below. The simulated investigations and fixes do not represent the upstream teams’ findings. Click **View example**, then the issue number to open the original discussion.
 
 | Public issue | What to investigate |
 | --- | --- |

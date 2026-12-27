@@ -209,8 +209,8 @@ main{display:flex;min-height:0;min-width:0;gap:12px;overflow:auto;flex:1;scroll-
 .card:focus-within{border-color:var(--border-accent)}
 .card.manager{border-color:var(--border-accent)}
 @media(hover:hover){
-  .card:hover:not(:has(.subcard:hover)):not(.drag){transform:translateY(-4px);box-shadow:var(--shadow-lift);border-color:var(--border-accent);background:var(--bg-panel)}
-  .card.subcard:hover{transform:translateY(-2px)}
+  .card:hover:not(:has(.subcard:hover)):not(.drag){transform:translateY(var(--lift,-4px));box-shadow:var(--shadow-lift);border-color:var(--border-accent);background:var(--bg-panel)}
+  .card.subcard{--lift:-2px}
 }
 .card.drag{opacity:.56}
 .cardtop{margin:-2px -4px 9px 0;gap:7px;min-height:24px}
@@ -565,10 +565,11 @@ main.overview{display:block;overflow-y:auto;scroll-snap-type:none;padding:2px 5p
 .family-title small,.session-info{font-size:12px;color:var(--mute)}
 .family summary .original,.session .foot .original:last-child,#relatedNow .remove{color:var(--ink);flex:none}
 .session-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(238px,100%),1fr));gap:10px;align-items:stretch}
-.family .session-grid{padding:3px 12px 12px;max-height:48dvh;overflow:auto}
+.family .session-grid{padding:8px 12px 12px;max-height:48dvh;overflow:auto}
 .unlinked{font-size:14px;color:var(--text-secondary);padding:10px 4px}
 .session{display:flex;flex-direction:column;padding:11px 13px 9px;content-visibility:auto;contain-intrinsic-size:auto 145px}
 .session .cardtop{margin:0 -3px 6px 0;gap:5px}
+.session-grid,.list,.subgrid{scroll-padding-block:8px}
 .relpick{width:16px;height:16px;flex:none;cursor:pointer;margin:0 3px 0 0}
 .session:has(.relpick:checked),tr:has(.relpick:checked){border-color:var(--border-accent);background:color-mix(in srgb,var(--bg-panel) 88%,var(--accent))}
 .session .source{display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--text-secondary);font-weight:620;font-size:12px;min-width:0;overflow:hidden}
@@ -609,7 +610,7 @@ main.overview{display:block;overflow-y:auto;scroll-snap-type:none;padding:2px 5p
   main.overview{margin-top:0;padding-right:1px}
   .session-grid{grid-template-columns:repeat(auto-fill,minmax(min(222px,100%),1fr))}
   .family summary{gap:7px;padding:10px}
-  .family .session-grid{padding:3px 8px 9px}
+  .family .session-grid{padding:8px 8px 9px}
   #allView{margin-left:auto}
   #organizer{padding:15px}
 }
@@ -662,7 +663,7 @@ button.outline-row{
 .outline-row .doing{color:var(--ink);font-weight:700}
 .outline-row .waiting,.outline-row .resume{color:var(--amber)}
 button.outline-row :is(img.brand-icon,svg){width:14px;height:14px}
-.contact-list{max-height:130px;padding:2px 4px;margin:4px 0 8px;background:var(--wash);border-radius:9px}
+.contact-list{max-height:150px;padding:2px 4px;margin:4px 0 8px;background:var(--wash);border-radius:9px}
 button.contact-row{grid-template-columns:auto 15px minmax(0,1fr) auto;font-weight:500}
 button.contact-row:first-child{border-top:0}
 button.contact-row:hover,button.contact-row:focus-visible{background:var(--accent-soft)}
@@ -704,10 +705,10 @@ img.brand-icon{width:18px;height:18px;object-fit:contain;flex:none;pointer-event
 #board.tracing .card[data-id]:not(.lit){opacity:.34}
 #board .card.lit{
   background:var(--bg-panel);border-color:var(--accent);
-  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent),var(--shadow-xs);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 65%,transparent),var(--shadow-xs);
 }
 #board .card.origin,#board .card.jump-target{
-  opacity:1;outline:3px solid var(--accent);outline-offset:1px;
+  opacity:1;outline:3px solid var(--accent);outline-offset:-3px;
   box-shadow:0 3px 18px var(--glow);
 }
 #board.tracing .card[data-id].jump-target{opacity:1}

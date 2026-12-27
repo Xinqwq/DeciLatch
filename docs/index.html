@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="linear">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,25 +9,37 @@
   <meta name="description" content="DeciLatch 按项目汇总 Codex、Antigravity 和 Claude Code 的会话。在父任务下逐项验收，重新导入清单或读取快照时，保留本机已确认的分工和验收结果。">
   <title>DeciLatch · 德西拉奇</title>
   <link rel="icon" href="kanban.svg">
+  <script src="palette.js"></script>
+  <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="site.css">
+  <script defer src="marks.js"></script>
   <script defer src="site.js"></script>
 </head>
 <body>
   <header>
     <nav class="wrap">
       <a class="brand" href="#top"><img alt="" width="31" height="31" src="kanban.svg">DeciLatch</a>
-      <label class="language">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>
-        <select id="lang" aria-label="语言 / 言語 / Language">
-          <option value="auto" data-i="auto">跟随系统</option>
-          <option lang="zh-CN" value="zh">简体中文</option>
-          <option lang="ja" value="ja">日本語</option>
-          <option lang="en" value="en">English</option>
-        </select>
-      </label>
       <a class="jump" href="#demo" data-i="try">在线体验</a>
       <a class="jump" href="#film" data-i="film">短片</a>
       <a class="jump" href="#roles" data-i="roles">DECI 分工</a>
+      <button id="find" aria-keyshortcuts="Control+k Meta+k">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
+        <span data-i="search">搜示例</span><kbd>Ctrl K</kbd>
+      </button>
+      <div class="strip" id="colors" role="radiogroup" aria-label="主题 / テーマ / Theme">
+        <label class="swatch" data-palette="apple"><input type="radio" name="theme" value="apple"><span class="sr" data-i="porcelain">瓷白极简</span></label>
+        <label class="swatch" data-palette="celadon"><input type="radio" name="theme" value="celadon"><span class="sr" data-i="celadon">汝窑天青</span></label>
+        <label class="swatch" data-palette="ming"><input type="radio" name="theme" value="ming"><span class="sr" data-i="cinnabar">宣纸朱砂</span></label>
+        <label class="swatch" data-palette="sage"><input type="radio" name="theme" value="sage"><span class="sr" data-i="sage">青林护眼</span></label>
+        <label class="swatch" data-palette="linear"><input type="radio" name="theme" value="linear"><span class="sr" data-i="violet">纯炭星紫</span></label>
+        <label class="swatch" data-palette="obsidian"><input type="radio" name="theme" value="obsidian"><span class="sr" data-i="gold">黑金曜石</span></label>
+      </div>
+      <form class="strip" id="lang" aria-label="语言 / 言語 / Language">
+        <label><input type="radio" name="locale" value="auto"><span data-i="auto">系统</span></label>
+        <label><input type="radio" name="locale" value="zh" aria-label="简体中文">中</label>
+        <label><input type="radio" name="locale" value="ja" aria-label="日本語">日</label>
+        <label><input type="radio" name="locale" value="en" aria-label="English">EN</label>
+      </form>
       <a href="https://github.com/Xinqwq/DeciLatch">GitHub ↗</a>
     </nav>
   </header>
@@ -38,7 +50,7 @@
         <p data-i="lead">按项目汇总 Codex、Antigravity 和 Claude Code 的会话。在父任务下逐项验收，重新导入清单或读取快照时保留本机的验收结果。</p>
         <div class="actions">
           <a class="primary" href="#demo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="16" height="14" rx="3"/><path d="M7.4 3v14M12.6 3v14"/></svg><span data-i="start">打开演示</span></a>
-          <a href="#film" id="play"><span aria-hidden="true">▶</span> <span data-i="watch">看短片</span> · 26 s</a>
+          <a href="#film" id="play"><span aria-hidden="true">▶</span> <span data-i="watch">看短片</span> · 44 s</a>
           <a id="guide" href="https://github.com/Xinqwq/DeciLatch#setup"><span data-i="guide">本机安装</span> ↗</a>
         </div>
         <a class="legend" href="#roles">
@@ -65,7 +77,7 @@
         <a href="demo/" target="_blank" rel="noopener" id="pop"><span data-i="open">单独打开</span> ↗</a>
       </div>
       <iframe id="preview" title="DeciLatch" allow="fullscreen"></iframe>
-      <p class="wrap note" data-i="privacy">8 个示例项目，40 条虚构会话。演示只读，无需登录，不会连接你的本机看板。</p>
+      <p class="wrap note" data-i="privacy">8 个示例项目、40 条虚构会话，另有 2 条辅助记录。演示只读，无需登录，不会连接你的本机看板。</p>
       <noscript><a href="demo/">DeciLatch demo</a> · JavaScript required</noscript>
     </section>
     <section id="film" class="wrap">
@@ -73,9 +85,11 @@
       <div>
         <h2 data-i="bug">一剑扣了两次血？</h2>
         <p data-i="story">挥一次剑，屏幕上跳出两个 −18。是命中判定触发了两次，还是同一个数字画了两遍？</p>
-        <button type="button" data-time="10"><b>00:10</b> <span data-i="merge">合看三个助手的排查记录</span></button>
-        <button type="button" data-time="14"><b>00:14</b> <span data-i="review">按 DECI 分工，在父任务下验收</span></button>
-        <button type="button" data-time="21"><b>00:21</b> <span data-i="tray">从 Windows 托盘查看进度</span></button>
+        <button type="button" data-time="12.5"><b>00:12.5</b> <span data-i="frames">逐帧看第 12、13 帧如何命中</span></button>
+        <button type="button" data-time="18.5"><b>00:18.5</b> <span data-i="compare">并排对照，确认修复结果</span></button>
+        <button type="button" data-time="23"><b>00:23</b> <span data-i="merge">合看三个助手的排查记录</span></button>
+        <button type="button" data-time="27.5"><b>00:27.5</b> <span data-i="review">按 DECI 分工，在父任务下验收</span></button>
+        <button type="button" data-time="35"><b>00:35</b> <span data-i="tray">从 Windows 托盘查看进度</span></button>
       </div>
     </section>
     <section id="roles" class="wrap">

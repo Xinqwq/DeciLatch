@@ -10,6 +10,10 @@
 !/docs/.nojekyll
 !/docs/index.html
 !/docs/site.css
+!/docs/themes.css
+!/docs/marks.js
+!/docs/palette.js
+!/tests/check_marks.js
 !/docs/site.js
 !/docs/kanban.svg
 !/docs/claude.svg
