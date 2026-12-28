@@ -11,9 +11,9 @@
   <link rel="icon" href="kanban.svg">
   <script src="palette.js"></script>
   <link rel="stylesheet" href="themes.css?v=8">
-  <link rel="stylesheet" href="site.css?v=9">
+  <link rel="stylesheet" href="site.css?v=10">
   <script defer src="marks.js?v=6"></script>
-  <script defer src="site.js?v=9"></script>
+  <script defer src="site.js?v=10"></script>
 </head>
 <body>
   <header>
@@ -101,12 +101,37 @@
         <button type="button" data-time="26.4"><b>00:26.4</b> <span data-i="tray">从 Windows 托盘查看进度</span></button>
       </div>
     </section>
+    <section id="collaboration" class="wrap" aria-labelledby="collaboration-title">
+      <h2 id="collaboration-title" data-i="why">为什么要协作？</h2>
+      <p data-i="whyStory">一剑只该扣 18 点血。只藏掉第二个 −18，怪物的血量可能还是从 100 掉到 64。可以让三个助手分头查，把代码、血量记录和回放放在同一个父任务下，验收时逐项核对。</p>
+      <div class="cases">
+        <article>
+          <div><img src="claude.svg" alt="">Claude Code</div>
+          <h3 data-i="traceTitle">三段斩别跟着改掉了</h3>
+          <p data-i="traceWork">从命中判定一路追到扣血和飘字，弄清普攻为什么重复触发，也标出三段斩必须保留的三次命中。</p>
+        </article>
+        <article>
+          <div><img src="codex.svg" alt="">Codex</div>
+          <h3 data-i="testTitle">复测后还剩 82 点血</h3>
+          <p data-i="testWork">先写回归测试复现重复扣血，再修复普攻判定。用同一存档、同一把木剑复测，确认血量从 100 降到 82。</p>
+        </article>
+        <article>
+          <div><img src="antigravity.svg" alt="">Antigravity</div>
+          <h3 data-i="replayTitle">两个飘字从哪儿来的</h3>
+          <p data-i="replayWork">对照修复前后的第 12、13 帧，把画面和伤害事件一一对上。修复后只扣一次血，屏幕也只跳一次 −18。</p>
+        </article>
+      </div>
+    </section>
     <section id="hitl" class="wrap" aria-labelledby="hitl-title">
       <div class="learning">
         <div class="eyebrow" data-i="hitl">HITL · 人机协同学习</div>
         <h2 id="hitl-title" data-i="grouping">按你的习惯分组</h2>
         <p data-i="feedback">你确认过的分组、纠正过的错误，都会影响下一次推荐。DeciLatch 自动归类相似的会话，拿不准的留在「待确认」，最多推荐三个组。手动分好的会话不会被改动。</p>
-        <p class="local-only"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span data-i="localOnly">本机分类，无需 API Key，不消耗大模型 Token。</span></p>
+        <ul class="local-only">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8M9 10l2 2 4-4"/></svg><span data-i="localOnly">本机分类</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="8.5" r="5.5"/><circle cx="17" cy="7" r=".8"/><path d="M11.5 12.5 3 21m2-2 2 2m1-5 2 2"/></svg><span data-i="noKey">无需 API Key</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><circle cx="12" cy="12" r="4"/><path d="M9 15l6-6"/></svg><span data-i="noTokens">不消耗大模型 Token</span></li>
+        </ul>
         <details>
           <summary data-i="how">它是怎么学的？</summary>
           <p data-i="method">看板用 TF-IDF 和余弦相似度，把标题、开头和最近的提问与已确认的会话作比较，再参考组名、项目和工作目录。你改过的分类会影响相似会话的排序，自动猜测不会成为学习样例。</p>
@@ -136,10 +161,16 @@
             <strong data-i="popups">伤害飘字</strong>
           </button>
         </div>
+        <p class="next-label" data-i="nextCase">相似会话的推荐分组</p>
         <div class="sample-next">
-          <div class="sample-source"><img src="antigravity.svg" alt="Antigravity"><span data-i="nextCase">下一条相似会话的推荐分组</span></div>
+          <div class="sample-source"><img src="antigravity.svg" alt="">Antigravity</div>
           <strong data-i="followCase">换成重剑，砍一刀还是跳出两个 −18。</strong>
           <output aria-live="polite" data-i="pending">待确认</output>
+        </div>
+        <div class="sample-next">
+          <div class="sample-source"><img src="claude.svg" alt="">Claude Code</div>
+          <strong data-i="claudeCase">读档后第一刀也会跳出两个 −18 吗？</strong>
+          <output aria-live="off" data-i="pending">待确认</output>
         </div>
       </div>
     </section>

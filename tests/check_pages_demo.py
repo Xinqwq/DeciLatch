@@ -148,6 +148,12 @@ stage = site.split('<div class="stage"', 1)[1].split('</section>', 1)[0]
 assert '<span class="mark knot"></span>' in stage
 assert 'class="mark latch"><img src="kanban.svg"' in stage
 assert stage.count('class="mark') == 5 and '<b>' not in stage
+collaboration = site.split('<section id="collaboration"', 1)[1].split('</section>', 1)[0]
+hitl = site.split('<section id="hitl"', 1)[1].split('</section>', 1)[0]
+for logo in ('claude.svg', 'codex.svg', 'antigravity.svg'):
+    assert logo in collaboration and logo in hitl
+assert hitl.split('<ul class="local-only">', 1)[1].split('</ul>', 1)[0].count('<li>') == 3
+assert hitl.count('<output ') == 2 and 'data-i="claudeCase"' in hitl
 assert re.findall(r'data-time="([\d.]+)"', site) == ["10", "13.6", "16.4", "20", "26.4"] and "33 s" in site
 readmes = {"zh": "README.md", "ja": "i18n/README.ja.md", "en": "i18n/README.en.md"}
 for lang, name in readmes.items():
@@ -251,6 +257,8 @@ for (const lang of ['ja','en','zh']) {
   assert(nodes.every(n=>n.textContent && (lang==='zh')===(n.textContent===chinese[n.dataset.i])));
 }
 const result = nodes.find(n => n.dataset.i==='pending'), card = mockButton(), reset = mockButton();
+const other = {dataset:{i:'pending'},textContent:chinese.pending};
+nodes.push(other);
 const buckets = ['hits','popups'].map((key,i) => Object.assign(mockButton(), {
   querySelector:()=>nodes.find(n=>n.dataset.i===key),
   getBoundingClientRect:()=>({left:i*100,right:i*100+90,top:100,bottom:160}),
@@ -259,8 +267,8 @@ const buckets = ['hits','popups'].map((key,i) => Object.assign(mockButton(), {
 const matchMedia = ()=>({matches:true});
 Object.assign(card,{style:{},classList:{add(){},remove(){}},setPointerCapture(){},hasPointerCapture:()=>false});
 groupingExample({
-  querySelector:key=>({'.sample-card':card,'.sample-reset':reset,output:result})[key],
-  querySelectorAll:()=>buckets
+  querySelector:key=>({'.sample-card':card,'.sample-reset':reset})[key],
+  querySelectorAll:key=>key==='output'?[result,other]:buckets
 });
 const pointer = {pointerId:42,isPrimary:true,button:0,clientX:40,clientY:120};
 card.onpointerdown(pointer);
@@ -274,9 +282,11 @@ message('ja');
 assert.equal(result.textContent,copy.hits[0]);
 buckets[1].onclick();
 assert.equal(result.textContent,copy.popups[0]);
+assert.equal(other.textContent,copy.popups[0]);
 assert.deepEqual(buckets.map(b=>b['aria-pressed']),['false','true']);
 reset.onclick();
 assert.equal(result.textContent,copy.pending[0]);
+assert.equal(other.textContent,copy.pending[0]);
 assert(buckets.every(b=>b['aria-pressed']==='false'));
 console.log('Pages site OK: HITL examples, language switch, trusted frame, video, poster and README links');
 """

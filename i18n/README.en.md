@@ -56,11 +56,13 @@ Clear the search, switch to **Groups** and expand **Single swing**. In **Frame I
 
 With **All projects** selected, look under **Other records**. Open **Codex CLI** to find “Can one swing still hit two enemies?” Under **Subagents**, “Trim the replay to the swing” belongs to the parent session “Check the hits frame by frame.” **Background logs** holds the retest notes, and **Empty files** shows a retest log with no entries yet.
 
+[Why work together?](https://xinqwq.github.io/DeciLatch/?lang=en#collaboration) Hiding the second −18 could still leave the enemy at 64 HP. Claude Code traces the hit logic, Codex writes a regression test for 82 HP, and Antigravity checks the replay frame by frame. Review all three results under one parent task.
+
 <a name="hitl"></a>
 
 ### 🧩 HITL · Human-in-the-Loop Learning
 
-**[Try grouping a card](https://xinqwq.github.io/DeciLatch/?lang=en#hitl)** One swing, two −18s. Where would you look first? Drag the fictional session to **Hit detection** or **Damage popups** and see how the suggestion changes for the next similar session. The demo leaves your local board untouched.
+**[Try grouping a card](https://xinqwq.github.io/DeciLatch/?lang=en#hitl)** One swing, two −18s. Where would you look first? Drag the fictional session to **Hit detection** or **Damage popups** and see how the suggested groups change for the Antigravity and Claude Code sessions. The demo leaves your local board untouched.
 
 On your PC, DeciLatch uses your confirmations and corrections to group new sessions and reassess pending cards. It compares text using **TF-IDF** and **cosine similarity**. Only assignments you confirm count as examples. Grouping runs locally and uses no LLM calls or extra tokens.
 

@@ -42,13 +42,35 @@ const copy = {
   merge: ['3 つの AI で一つの不具合を追う', 'Three agents trace the same bug'],
   review: ['DECI の役割と親タスクでの承認', 'DECI roles and parent-task review'],
   tray: ['Windows のトレイで進捗を確認', 'Check progress in the Windows tray'],
+  why: ['なぜ分担するの？', 'Why work together?'],
+  whyStory: [
+    '一振りで与えるダメージは 18。2 つ目の「−18」を隠しても、敵の HP は 100 から 64 に減っているかもしれません。たとえば 3 つの AI で調査を分担し、親タスクでコード、HP の記録、リプレイを照合してから承認します。',
+    'One swing should deal 18 damage. Hide the second −18 and the enemy’s HP might still drop from 100 to 64. Here’s one way to split the investigation. Bring the code, HP log and replay together under one parent task to check the fix.'
+  ],
+  traceTitle: ['三段斬りまで変えないで', 'Leave Triple Slash alone'],
+  traceWork: [
+    '当たり判定からダメージ計算、画面表示までを追い、通常攻撃が二重に入る原因と、三段斬りで残すべき 3 回の判定を特定します。',
+    'Trace the code from hit detection to damage and popups. Find what makes a basic swing hit twice and which three hits Triple Slash needs to keep.'
+  ],
+  testTitle: ['再テスト後の残りHPは82', '82 HP left on the retest'],
+  testWork: [
+    '回帰テストで二重ダメージを再現し、通常攻撃の判定を修正。同じセーブデータと木の剣で、HP が 100 から 82 に減ることを確認します。',
+    'Reproduce the double hit in a regression test, then fix the basic attack. Retest with the same save and wooden sword. HP should drop from 100 to 82.'
+  ],
+  replayTitle: ['「−18」が二つ出た理由は？', 'Why two damage popups?'],
+  replayWork: [
+    '修正前後の 12、13 フレーム目をダメージ記録と照合します。修正後は HP が 1 回だけ減り、「−18」の表示も 1 回だけです。',
+    'Compare frames 12 and 13 before and after the fix. Match each popup to the damage log and verify that one hit now shows a single −18.'
+  ],
   hitl: ['HITL · 人と AI の協調学習', 'HITL · Human-in-the-Loop Learning'],
   grouping: ['いつもの分け方で', 'Group sessions your way'],
   feedback: [
     'グループを確定したり修正したりすると、次の振り分けに反映されます。判断が難しい会話は「確認待ち」に残し、候補を最大 3 件表示します。手動で決めたグループは変わりません。',
     'DeciLatch uses your choices and corrections to group similar sessions. When the match is unclear, it offers up to three suggestions under “Needs input”. Your manual assignments stay put.'
   ],
-  localOnly: ['端末内で分類。API キーは不要で、LLM のトークンも消費しません。', 'Runs on your device. No API key or LLM tokens needed.'],
+  localOnly: ['端末内で分類', 'On-device grouping'],
+  noKey: ['API キー不要', 'No API key'],
+  noTokens: ['LLM トークン消費なし', 'No LLM tokens'],
   how: ['どうやって学習するの？', 'How does it learn?'],
   method: [
     'TF-IDF とコサイン類似度を使い、タイトルや冒頭と直近の質問を、確定済みの会話と照合します。グループ名、プロジェクト、作業フォルダ、過去の修正も考慮します。自動判定の結果は、確認するまで学習例に使いません。',
@@ -60,7 +82,8 @@ const copy = {
   firstCase: ['一振りなのに「−18」が 2 回出るのはなぜ？', 'One swing. Why does −18 pop up twice?'],
   hits: ['当たり判定', 'Hit detection'],
   popups: ['ダメージ表示', 'Damage popups'],
-  nextCase: ['次の似た会話への提案', 'Suggested group for a similar session'],
+  nextCase: ['似た会話のグループ候補', 'Suggested groups for similar sessions'],
+  claudeCase: ['ロード後の最初の一振りでも「−18」が 2 回出る？', 'Does −18 pop up twice on the first swing after loading a save?'],
   followCase: ['大剣でも一振りで「−18」が 2 回出ます。', 'Even with the greatsword, −18 pops up twice per swing.'],
   pending: ['確認待ち', 'Needs input'],
   inspiration: ['役割とその背景', 'Roles and inspiration'],
@@ -175,18 +198,21 @@ if (!supported.includes(pref)) {
 }
 setLanguage(supported.includes(pref) ? pref : 'auto');
 
-// A fixed pair of fictional sessions illustrates both choices without reading a board.
+// Fictional sessions illustrate both choices without reading a board.
 function groupingExample(section) {
   const card = section.querySelector('.sample-card');
   const groups = [...section.querySelectorAll('.bucket')];
-  const result = section.querySelector('output');
+  const results = section.querySelectorAll('output');
   const reset = section.querySelector('.sample-reset');
   function choose(group) {
     for (const button of groups) button.setAttribute('aria-pressed', button === group);
-    result.dataset.i = group ? group.querySelector('strong').dataset.i : 'pending';
-    result.textContent = copy[result.dataset.i][column];
-    if (group && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      result.animate([{opacity: 0, translate: '0 6px'}, {opacity: 1, translate: 'none'}], {duration: 220});
+    const label = group ? group.querySelector('strong').dataset.i : 'pending';
+    for (const result of results) {
+      result.dataset.i = label;
+      result.textContent = copy[label][column];
+      if (group && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        result.animate([{opacity: 0, translate: '0 6px'}, {opacity: 1, translate: 'none'}], {duration: 220});
+      }
     }
   }
   for (const group of groups) group.onclick = () => choose(group);
