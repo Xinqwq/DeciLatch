@@ -11,9 +11,9 @@
   <link rel="icon" href="kanban.svg">
   <script src="palette.js"></script>
   <link rel="stylesheet" href="themes.css?v=8">
-  <link rel="stylesheet" href="site.css?v=8">
+  <link rel="stylesheet" href="site.css?v=9">
   <script defer src="marks.js?v=6"></script>
-  <script defer src="site.js?v=8"></script>
+  <script defer src="site.js?v=9"></script>
 </head>
 <body>
   <header>
@@ -21,6 +21,7 @@
       <a class="brand" href="#top"><img alt="" width="31" height="31" src="kanban.svg">DeciLatch</a>
       <a class="jump" href="#demo" data-i="try">在线体验</a>
       <a class="jump" href="#film" data-i="film">短片</a>
+      <a class="jump" href="#hitl">HITL</a>
       <a class="jump" href="#roles" data-i="roles">DECI 分工</a>
       <button id="find" aria-keyshortcuts="Control+k Meta+k">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
@@ -34,15 +35,18 @@
         <label class="swatch" data-palette="linear"><input type="radio" name="theme" value="linear"><span class="sr" data-i="violet">纯炭星紫</span></label>
         <label class="swatch" data-palette="obsidian"><input type="radio" name="theme" value="obsidian"><span class="sr" data-i="gold">黑金曜石</span></label>
       </div>
-      <label class="locale">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg>
-        <select id="lang" aria-label="语言 / 言語 / Language">
-          <option value="auto" data-i="auto">跟随系统</option>
-          <option value="zh" lang="zh-CN">简体中文</option>
-          <option value="ja" lang="ja">日本語</option>
-          <option value="en" lang="en">English</option>
-        </select>
-      </label>
+      <div class="locale">
+        <button id="lang" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="langChoices" data-code="中">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg>
+          <span>跟随系统</span>
+        </button>
+        <div id="langChoices" role="listbox" aria-label="语言 / 言語 / Language" hidden>
+          <button type="button" role="option" tabindex="-1" value="auto" data-i="auto">跟随系统</button>
+          <button type="button" role="option" tabindex="-1" value="zh" lang="zh-CN">简体中文</button>
+          <button type="button" role="option" tabindex="-1" value="ja" lang="ja">日本語</button>
+          <button type="button" role="option" tabindex="-1" value="en" lang="en">English</button>
+        </div>
+      </div>
       <a class="github" href="https://github.com/Xinqwq/DeciLatch">GitHub ↗</a>
     </nav>
   </header>
@@ -95,6 +99,48 @@
         <button type="button" data-time="16.4"><b>00:16.4</b> <span data-i="merge">合看三个助手的排查记录</span></button>
         <button type="button" data-time="20"><b>00:20</b> <span data-i="review">按 DECI 分工，在父任务下验收</span></button>
         <button type="button" data-time="26.4"><b>00:26.4</b> <span data-i="tray">从 Windows 托盘查看进度</span></button>
+      </div>
+    </section>
+    <section id="hitl" class="wrap" aria-labelledby="hitl-title">
+      <div class="learning">
+        <div class="eyebrow" data-i="hitl">HITL · 人机协同学习</div>
+        <h2 id="hitl-title" data-i="grouping">按你的习惯分组</h2>
+        <p data-i="feedback">你确认过的分组、纠正过的错误，都会影响下一次推荐。DeciLatch 自动归类相似的会话，拿不准的留在「待确认」，最多推荐三个组。手动分好的会话不会被改动。</p>
+        <p class="local-only"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span data-i="localOnly">本机分类，无需 API Key，不消耗大模型 Token。</span></p>
+        <details>
+          <summary data-i="how">它是怎么学的？</summary>
+          <p data-i="method">看板用 TF-IDF 和余弦相似度，把标题、开头和最近的提问与已确认的会话作比较，再参考组名、项目和工作目录。你改过的分类会影响相似会话的排序，自动猜测不会成为学习样例。</p>
+        </details>
+      </div>
+      <div class="experiment">
+        <div class="sample-head">
+          <span data-i="example">分组演示</span>
+          <button type="button" class="sample-reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 2 8"/></svg><span data-i="reset">重置</span></button>
+        </div>
+        <p class="sample-hint" data-i="dropHint">拖动卡片到下方分组，也可以直接点组名。</p>
+        <div class="sample-card">
+          <div class="sample-source"><img src="codex.svg" draggable="false" alt="">Codex<span class="grip" aria-hidden="true"></span></div>
+          <strong data-i="firstCase">只砍了一刀，怎么跳出两个 −18？</strong>
+        </div>
+        <svg class="branches" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M50 0v8q0 10-4 10H29q-4 0-4 10v8"/>
+          <path d="M50 0v8q0 10 4 10h17q4 0 4 10v8"/>
+        </svg>
+        <div class="buckets">
+          <button type="button" class="bucket" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>
+            <strong data-i="hits">命中判定</strong>
+          </button>
+          <button type="button" class="bucket" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 15V4m-4 4 4-4 4 4M4 19h12m-9 3h6m6-13v6m-3-3h6"/></svg>
+            <strong data-i="popups">伤害飘字</strong>
+          </button>
+        </div>
+        <div class="sample-next">
+          <div class="sample-source"><img src="antigravity.svg" alt="Antigravity"><span data-i="nextCase">下一条相似会话的推荐分组</span></div>
+          <strong data-i="followCase">换成重剑，砍一刀还是跳出两个 −18。</strong>
+          <output aria-live="polite" data-i="pending">待确认</output>
+        </div>
       </div>
     </section>
     <section id="roles" class="wrap">

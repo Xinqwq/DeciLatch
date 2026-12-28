@@ -137,7 +137,10 @@ assert "connect-src 'none'" in site and "RACI" in site
 assert re.findall(r'<b>([DECI])</b>', site) == list("DECIDECI")
 assert 'data-i="retention"' in site and 'data-i="caveat"' not in site
 assert build_demo.source("docs/themes.css") == build_demo.source("themes.css")
-assert '<select id="lang"' in site and 'value="auto"' in site and site.count('data-palette="') == 6
+assert '<select' not in site and site.count('data-palette="') == 6
+assert '<button id="lang"' in site and 'aria-controls="langChoices"' in site
+choices = site.split('<div id="langChoices" role="listbox"', 1)[1].split("</div>", 1)[0]
+assert re.findall(r'role="option"[^>]+value="(\w+)"', choices) == ["auto", "zh", "ja", "en"]
 assert 'data-theme="linear"' in site and site.count('class="github"') == 2
 assert (build_demo.ROOT / "docs/github.svg").is_file()
 assert (build_demo.ROOT / "docs/openai.svg").is_file()
@@ -164,6 +167,7 @@ for lang, name in readmes.items():
             assert target.read_text("utf-8").count(f'name="{anchor}"') == 1, (name, link)
     pages = "https://xinqwq.github.io/DeciLatch/"
     assert f"{pages}?lang={lang}#demo" in readme
+    assert f"{pages}?lang={lang}#hitl" in readme and 'id="hitl"' in site and 'href="#hitl"' in site
     assert f'href="{pages}?lang={lang}#film"' in readme and 'id="film"' in site
     assert len(re.findall(r'\n\nhttps://github\.com/user-attachments/assets/[0-9a-f-]{36}\n\n', readme)) == 1
     assert f'href="{pages}game-{lang}.mp4"' not in readme
@@ -180,6 +184,13 @@ const nodes = Object.entries(chinese).map(([i,textContent]) => ({dataset:{i},tex
 const location = new URL('https://example.org/DeciLatch/?lang=zh#demo');
 const child = {location:{replace(url){this.href = url.href}}};
 const elements = {'#wide':{},'#narrow':{},'#guide':{},'#preview':{contentWindow:child}, video:{setAttribute(){}}, '#lang':{}, '#pop':{}, '#play':{}};
+const trigger = elements['#lang'], caption = {};
+function mockButton(value, textContent) {
+  return {value,textContent,dataset:{},setAttribute(k,v){this[k]=String(v)},focus(){document.activeElement=this}};
+}
+Object.assign(trigger,mockButton(),{querySelector:()=>caption,parentElement:{contains:t=>t===trigger || choices.includes(t)}});
+const choices = ['auto','zh','ja','en'].map((value,i)=>mockButton(value,['Auto','简体中文','日本語','English'][i]));
+elements['#langChoices']={hidden:true,children:choices};
 const document = {title:'DeciLatch', documentElement:{}, querySelector:s=>elements[s],
   querySelectorAll:s=>s==='[data-i]'?nodes:s==='.legend>span, #roles dt'?roles:[]};
 const roles = Array.from({length:8},()=>({classList:{toggle(name,value){this[name]=value}}}));
@@ -205,9 +216,33 @@ message('ja','https://example.com');
 message('en',location.origin,{});
 message('../bad');
 assert.equal(picker.value,'zh');
+const press = key => trigger.parentElement.onkeydown({key, target:document.activeElement, preventDefault(){}});
+trigger.onclick();
+assert.equal(trigger['aria-expanded'],'true');
+assert.equal(document.activeElement,choices[1]);
+press('ArrowDown');
+assert.equal(document.activeElement,choices[2]);
+press('Escape');
+assert.equal(document.activeElement,trigger);
+assert.equal(trigger.value,'zh');
+press('ArrowUp');
+press('ArrowUp');
+document.activeElement.onclick();
+assert.equal(trigger.value,'auto');
+assert.equal(trigger['aria-expanded'],'false');
+assert.equal(location.searchParams.get('lang'),'auto');
+assert.equal(localStorage[key],'auto');
+assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang=auto');
+trigger.onclick();
+window.pointerdown({target:child});
+assert.equal(trigger['aria-expanded'],'false');
 for (const lang of ['ja','en','zh']) {
   message(lang);
   assert.equal(location.hash,'#demo');
+  assert.equal(trigger.value,lang);
+  assert.equal(location.searchParams.get('lang'),lang);
+  assert.deepEqual(choices.filter(b=>b['aria-selected']==='true').map(b=>b.value),[lang]);
+  assert.equal(caption.textContent,choices.find(b=>b.value===lang).textContent);
   assert.equal(localStorage[key],lang);
   assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang='+lang);
   assert.equal(video.poster,'poster-'+lang+'.jpg');
@@ -215,7 +250,35 @@ for (const lang of ['ja','en','zh']) {
   assert.equal(elements['#guide'].href,'https://github.com/Xinqwq/DeciLatch'+(lang==='zh'?'':'/blob/main/i18n/README.'+lang+'.md')+'#setup');
   assert(nodes.every(n=>n.textContent && (lang==='zh')===(n.textContent===chinese[n.dataset.i])));
 }
-console.log('Pages site OK: language switch, trusted frame, video, poster and README links');
+const result = nodes.find(n => n.dataset.i==='pending'), card = mockButton(), reset = mockButton();
+const buckets = ['hits','popups'].map((key,i) => Object.assign(mockButton(), {
+  querySelector:()=>nodes.find(n=>n.dataset.i===key),
+  getBoundingClientRect:()=>({left:i*100,right:i*100+90,top:100,bottom:160}),
+  classList:{remove(){}}
+}));
+const matchMedia = ()=>({matches:true});
+Object.assign(card,{style:{},classList:{add(){},remove(){}},setPointerCapture(){},hasPointerCapture:()=>false});
+groupingExample({
+  querySelector:key=>({'.sample-card':card,'.sample-reset':reset,output:result})[key],
+  querySelectorAll:()=>buckets
+});
+const pointer = {pointerId:42,isPrimary:true,button:0,clientX:40,clientY:120};
+card.onpointerdown(pointer);
+window.keydown({key:'Escape'});
+card.onpointerup({...pointer,type:'pointerup'});
+assert.equal(result.textContent,chinese.pending);
+card.onpointerdown(pointer);
+card.onpointerup({...pointer,type:'pointerup'});
+assert.equal(result.textContent,chinese.hits);
+message('ja');
+assert.equal(result.textContent,copy.hits[0]);
+buckets[1].onclick();
+assert.equal(result.textContent,copy.popups[0]);
+assert.deepEqual(buckets.map(b=>b['aria-pressed']),['false','true']);
+reset.onclick();
+assert.equal(result.textContent,copy.pending[0]);
+assert(buckets.every(b=>b['aria-pressed']==='false'));
+console.log('Pages site OK: HITL examples, language switch, trusted frame, video, poster and README links');
 """
 subprocess.run(["node", "-"], input="const chinese=" + json.dumps(labels) + ";\n" + check
                + build_demo.source("docs/site.js") + verify, text=True, encoding="utf8", check=True)

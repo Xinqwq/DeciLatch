@@ -42,6 +42,27 @@ const copy = {
   merge: ['3 つの AI で一つの不具合を追う', 'Three agents trace the same bug'],
   review: ['DECI の役割と親タスクでの承認', 'DECI roles and parent-task review'],
   tray: ['Windows のトレイで進捗を確認', 'Check progress in the Windows tray'],
+  hitl: ['HITL · 人と AI の協調学習', 'HITL · Human-in-the-Loop Learning'],
+  grouping: ['いつもの分け方で', 'Group sessions your way'],
+  feedback: [
+    'グループを確定したり修正したりすると、次の振り分けに反映されます。判断が難しい会話は「確認待ち」に残し、候補を最大 3 件表示します。手動で決めたグループは変わりません。',
+    'DeciLatch uses your choices and corrections to group similar sessions. When the match is unclear, it offers up to three suggestions under “Needs input”. Your manual assignments stay put.'
+  ],
+  localOnly: ['端末内で分類。API キーは不要で、LLM のトークンも消費しません。', 'Runs on your device. No API key or LLM tokens needed.'],
+  how: ['どうやって学習するの？', 'How does it learn?'],
+  method: [
+    'TF-IDF とコサイン類似度を使い、タイトルや冒頭と直近の質問を、確定済みの会話と照合します。グループ名、プロジェクト、作業フォルダ、過去の修正も考慮します。自動判定の結果は、確認するまで学習例に使いません。',
+    'DeciLatch compares each session’s title and its first and latest prompts with examples you confirmed, using TF-IDF and cosine similarity. Group names, projects, working folders and corrections also affect the ranking. Only confirmed choices become examples.'
+  ],
+  example: ['グループ分けを試す', 'Try grouping a session'],
+  reset: ['リセット', 'Reset'],
+  dropHint: ['カードをドラッグするか、グループ名を選んでください。', 'Drag the card to a group or select a group below.'],
+  firstCase: ['一振りなのに「−18」が 2 回出るのはなぜ？', 'One swing. Why does −18 pop up twice?'],
+  hits: ['当たり判定', 'Hit detection'],
+  popups: ['ダメージ表示', 'Damage popups'],
+  nextCase: ['次の似た会話への提案', 'Suggested group for a similar session'],
+  followCase: ['大剣でも一振りで「−18」が 2 回出ます。', 'Even with the greatsword, −18 pops up twice per swing.'],
+  pending: ['確認待ち', 'Needs input'],
   inspiration: ['役割とその背景', 'Roles and inspiration'],
   origin: [
     'D / E / C / I の役割分担は、RACI の責任分担マトリクスを参考に、複数の AI エージェントとの共同作業に合わせて決めました。',
@@ -70,6 +91,8 @@ if ('IntersectionObserver' in window) {
 }
 
 const picker = document.querySelector('#lang');
+const langChoices = document.querySelector('#langChoices');
+const languages = [...langChoices.children];
 const frame = document.querySelector('#preview');
 const video = document.querySelector('video');
 const labels = document.querySelectorAll('[data-i]');
@@ -78,14 +101,20 @@ const key = 'decilatch.demo.language';
 const defaultTitle = document.title;
 for (const node of labels) copy[node.dataset.i][2] = node.textContent;
 
+let column;
 function setLanguage(pref) {
   const system = navigator.language.split('-')[0].toLowerCase();
   const lang = pref === 'auto' ? (['zh', 'ja'].includes(system) ? system : 'en') : pref;
-  const column = ['ja', 'en', 'zh'].indexOf(lang);
-  picker.value = pref;
+  column = ['ja', 'en', 'zh'].indexOf(lang);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   document.title = lang === 'zh' ? defaultTitle : 'DeciLatch · ' + [copy.agents, copy.progress, copy.board].map(row => row[column]).join(lang === 'ja' ? '' : ' ');
   for (const node of labels) node.textContent = copy[node.dataset.i][column];
+  picker.value = pref;
+  picker.dataset.code = (pref === 'auto' ? ['自動', 'Auto', '自动'] : ['日', 'EN', '中'])[column];
+  for (const choice of languages) choice.setAttribute('aria-selected', choice.value === pref);
+  const current = languages.find(choice => choice.value === pref).textContent;
+  picker.querySelector('span').textContent = current;
+  picker.setAttribute('aria-label', ['言語', 'Language', '语言'][column] + ' · ' + current);
   for (const id of ['wide', 'narrow']) document.querySelector('#' + id).src = id + '-' + lang + '.webp';
   document.querySelector('#guide').href = 'https://github.com/Xinqwq/DeciLatch' +
     (lang === 'zh' ? '' : '/blob/main/i18n/README.' + lang + '.md') + '#setup';
@@ -108,7 +137,34 @@ function changeLanguage(pref) {
   setLanguage(pref);
 }
 
-picker.onchange = () => changeLanguage(picker.value);
+function showLanguages(open) {
+  langChoices.hidden = !open;
+  picker.setAttribute('aria-expanded', open);
+  if (open) languages.find(choice => choice.value === picker.value).focus();
+}
+picker.onclick = () => showLanguages(langChoices.hidden);
+for (const choice of languages) choice.onclick = () => {
+  showLanguages(false);
+  picker.focus();
+  if (choice.value !== picker.value) changeLanguage(choice.value);
+};
+picker.parentElement.onkeydown = e => {
+  if (e.key === 'Escape' && !langChoices.hidden) {
+    e.preventDefault();
+    showLanguages(false);
+    picker.focus();
+  } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+    e.preventDefault();
+    if (langChoices.hidden) return showLanguages(true);
+    const step = e.key === 'ArrowUp' ? -1 : 1;
+    const next = (languages.indexOf(e.target) + step + languages.length) % languages.length;
+    languages[e.key === 'Home' ? 0 : e.key === 'End' ? languages.length - 1 : next].focus();
+  }
+};
+for (const name of ['pointerdown', 'focusin']) window.addEventListener(name, e => {
+  if (!langChoices.hidden && !picker.parentElement.contains(e.target)) showLanguages(false);
+});
+window.addEventListener('blur', () => showLanguages(false));
 window.addEventListener('message', e => {
   if (e.origin === location.origin && e.source === frame.contentWindow && e.data?.type === 'decilatch-language')
     changeLanguage(e.data.lang);
@@ -118,6 +174,59 @@ if (!supported.includes(pref)) {
   try { pref = localStorage.getItem(key); } catch {}
 }
 setLanguage(supported.includes(pref) ? pref : 'auto');
+
+// A fixed pair of fictional sessions illustrates both choices without reading a board.
+function groupingExample(section) {
+  const card = section.querySelector('.sample-card');
+  const groups = [...section.querySelectorAll('.bucket')];
+  const result = section.querySelector('output');
+  const reset = section.querySelector('.sample-reset');
+  function choose(group) {
+    for (const button of groups) button.setAttribute('aria-pressed', button === group);
+    result.dataset.i = group ? group.querySelector('strong').dataset.i : 'pending';
+    result.textContent = copy[result.dataset.i][column];
+    if (group && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      result.animate([{opacity: 0, translate: '0 6px'}, {opacity: 1, translate: 'none'}], {duration: 220});
+    }
+  }
+  for (const group of groups) group.onclick = () => choose(group);
+  reset.onclick = () => choose(null);
+
+  let drag;
+  function over(e) {
+    return groups.find(button => {
+      const r = button.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+  }
+  function finish(e) {
+    if (!drag || (e?.pointerId != null && e.pointerId !== drag.pointerId)) return;
+    const target = e?.type === 'pointerup' && over(e);
+    const {pointerId} = drag;
+    drag = null;
+    if (card.hasPointerCapture(pointerId)) card.releasePointerCapture(pointerId);
+    card.classList.remove('dragging');
+    card.style.translate = '';
+    for (const group of groups) group.classList.remove('receiving');
+    if (target) choose(target);
+  }
+  card.onpointerdown = e => {
+    if (drag || !e.isPrimary || e.button !== 0) return;
+    drag = e;
+    card.setPointerCapture(e.pointerId);
+    card.classList.add('dragging');
+  };
+  card.onpointermove = e => {
+    if (e.pointerId !== drag?.pointerId) return;
+    card.style.translate = (e.clientX - drag.clientX) + 'px ' + (e.clientY - drag.clientY) + 'px';
+    const target = over(e);
+    for (const group of groups) group.classList.toggle('receiving', group === target);
+  };
+  card.onpointerup = card.onpointercancel = card.onlostpointercapture = finish;
+  window.addEventListener('blur', finish);
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') finish(); });
+}
+window.addEventListener('DOMContentLoaded', () => groupingExample(document.querySelector('#hitl')));
 
 document.querySelector('#play').onclick = () => video.play().catch(() => video.focus());
 for (const button of document.querySelectorAll('[data-time]')) {

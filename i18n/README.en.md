@@ -10,7 +10,7 @@
 Review subtasks individually or in bulk from the parent task. When you reimport a list or load a new Git snapshot, the board keeps the role assignments and review decisions you confirmed locally. The board shows the source status from the snapshot separately.
 
 <p align="center"><a href="../LICENSE"><img src="../docs/badges.svg" width="580" alt="Windows · Python 3.12 · SQLite · Non-commercial"></a></p>
-<p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=en#demo"><strong>▶ Try the board online</strong></a> &nbsp; / &nbsp; <a href="#demo">Screenshot &amp; demo</a> &nbsp; / &nbsp; <a href="#roles">Roles</a> &nbsp; / &nbsp; <a href="#setup">Setup</a> &nbsp; / &nbsp; <a href="#relations">Relationships</a> &nbsp; / &nbsp; <a href="#privacy">Privacy</a> &nbsp; / &nbsp; <a href="#license">License</a></p>
+<p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=en#demo"><strong>▶ Try the board online</strong></a> &nbsp; / &nbsp; <a href="#demo">Screenshot &amp; demo</a> &nbsp; / &nbsp; <a href="#hitl">HITL</a> &nbsp; / &nbsp; <a href="#roles">Roles</a> &nbsp; / &nbsp; <a href="#setup">Setup</a> &nbsp; / &nbsp; <a href="#relations">Relationships</a> &nbsp; / &nbsp; <a href="#privacy">Privacy</a> &nbsp; / &nbsp; <a href="#license">License</a></p>
 
 <h2 align="center">One swing. Two hits?</h2>
 <p align="center">Two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
@@ -55,6 +55,14 @@ Choose **All projects** and search **All sessions** for **Why did one swing deal
 Clear the search, switch to **Groups** and expand **Single swing**. In **Frame Inspector**, compare frames 12 and 13. Both show the same attack hitting the same enemy. After the fix, the enemy has 82 HP left. Return to **Board**, search for **Keep a save that reproduces the bug** and click **View example** to see where the Claude Code session saved the game for the retest.
 
 With **All projects** selected, look under **Other records**. Open **Codex CLI** to find “Can one swing still hit two enemies?” Under **Subagents**, “Trim the replay to the swing” belongs to the parent session “Check the hits frame by frame.” **Background logs** holds the retest notes, and **Empty files** shows a retest log with no entries yet.
+
+<a name="hitl"></a>
+
+### 🧩 HITL · Human-in-the-Loop Learning
+
+**[Try grouping a card](https://xinqwq.github.io/DeciLatch/?lang=en#hitl)** One swing, two −18s. Where would you look first? Drag the fictional session to **Hit detection** or **Damage popups** and see how the suggestion changes for the next similar session. The demo leaves your local board untouched.
+
+On your PC, DeciLatch uses your confirmations and corrections to group new sessions and reassess pending cards. It compares text using **TF-IDF** and **cosine similarity**. Only assignments you confirm count as examples. Grouping runs locally and uses no LLM calls or extra tokens.
 
 ### 🧪 Investigate an LLM experiment
 
@@ -219,7 +227,7 @@ Select cards and click **Organize selected**. You can also open **Organize**, pa
 | **Same group** | Give related sessions a shared group name, even across projects. |
 | **Related** | Creates a two-way link between the first session and each of the others. |
 
-**Auto-grouping.** Every 30 seconds, the board compares titles, early and recent prompts, projects and working folders with group names and your manual examples on this PC. In **Groups → Needs input**, cards with the same top choice appear together. Click one of up to three group names on a card to confirm it. When the text gives no clues, the board labels frequent project groups separately. You can also choose a group yourself. Confirming or correcting a match triggers a new check of other pending cards. Manual choices stick even after removing the last group. Automatic guesses never become training examples.
+**Auto-grouping.** Every 30 seconds, the board compares titles, early and recent prompts, projects and working folders with group names and your manual examples. In **Groups → Needs input**, cards with the same top choice appear together. Click one of up to three group names on a card to confirm it. When the text gives no clues, the board labels frequent project groups separately. You can also choose a group yourself. Manual choices take priority, even when you remove a session from its last group.
 
 **Group several cards.** Check cards or click **Select all** next to a heading, then click **Choose group** at the bottom. With **Keep originals** selected, pick an existing group or create one. To move cards, choose **Move out**, select the groups to leave, then pick the destination. Other manual groups stay intact. **Confirm top choices** sends each card to its first suggested group. Only visible, checked cards are affected. Undo the batch in **History**.
 

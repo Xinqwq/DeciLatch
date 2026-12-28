@@ -55,12 +55,45 @@ kbd { color: inherit; font-family: inherit; font-size: 12px; border: 1px solid v
   mask: url(github.svg) center / contain no-repeat;
 }
 .locale { position: relative; color: var(--text-primary) }
-.locale svg { position: absolute; left: 11px; pointer-events: none }
+.locale button { display: flex; align-items: center; gap: 7px; font: inherit; color: inherit; cursor: pointer }
 #lang {
-  font: inherit; font-size: 13px; height: 36px; padding: 0 6px 0 31px; cursor: pointer;
-  color: inherit; border: 1px solid transparent; border-radius: 99px; background: var(--bg-track);
+  font-size: 13px; height: 36px; padding: 0 13px 0 10px;
+  border: 1px solid transparent; border-radius: 99px; background: var(--bg-track);
 }
 #lang:hover { border-color: var(--rule) }
+#lang[aria-expanded=true] { background: var(--accent-soft); color: var(--accent-strong) }
+#lang::after {
+  content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#lang[aria-expanded=true]::after { transform: translateY(1px) rotate(225deg) }
+#langChoices {
+  position: absolute; z-index: 1; right: 0; top: calc(100% + 17px); padding: 6px; width: 164px;
+  max-height: calc(100dvh - 130px); overflow: auto; border-radius: 17px; border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-glass-strong) 35%, var(--bg-panel));
+  box-shadow: var(--shadow-lift), inset 0 1px #ffffff16;
+  -webkit-backdrop-filter: blur(25px) saturate(180%); backdrop-filter: blur(25px) saturate(180%);
+}
+#langChoices button {
+  justify-content: space-between; width: 100%; min-height: 40px; padding: 0 12px;
+  border: 0; border-radius: 11px; background: transparent; outline-offset: -2px;
+}
+#langChoices button:hover { background: var(--bg-hover) }
+#langChoices [aria-selected=true] { color: var(--accent-strong); background: var(--accent-soft); font-weight: 600 }
+#langChoices [aria-selected=true]::after {
+  content: ""; width: 5px; height: 10px; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #lang::after { transition: transform .22s var(--spring) }
+  #langChoices { transform-origin: top right; animation: locale-open .18s var(--spring) }
+  @keyframes locale-open { from { opacity: 0; transform: translateY(-4px) scale(.96) } }
+}
+@media (max-width: 930px) {
+  #lang span { display: none }
+  #lang::before { content: attr(data-code) }
+  #lang svg { order: -1 }
+}
 main { overflow: clip }
 .hero { container-type: inline-size; position: relative; isolation: isolate }
 .pitch { position: relative; padding-top: 5cqw; padding-bottom: 14cqw; min-height: 82cqw; width: 51% }
@@ -135,7 +168,82 @@ button { font: inherit; cursor: pointer }
 #film button { display: flex; align-items: baseline; width: 100%; text-align: left; padding: 15px 0; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--text-secondary); font-weight: 500 }
 button b { flex: none; width: 55px; color: var(--accent-strong); font-size: 14px; font-variant-numeric: tabular-nums; margin-right: 18px }
 button:hover b { color: var(--text-primary) }
-#roles { border-top: 1px solid var(--rule); padding-block: 7vw }
+#hitl, #roles { border-top: 1px solid var(--rule); padding-block: 7vw }
+#hitl { display: grid; position: relative; grid-template-columns: 1fr 1.14fr; gap: 7%; align-items: center }
+#hitl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.eyebrow, .sample-head, .sample-source, .sample-reset, .local-only, .bucket { display: flex; align-items: center; gap: 8px }
+.eyebrow { color: var(--accent-strong); font-size: 15px; font-weight: 650; margin-bottom: 21px }
+.eyebrow::before { content: ""; width: 25px; height: 2px; background: currentColor }
+#hitl h2 { font-size: clamp(32px, 3.8vw, 58px) }
+.local-only { margin: 20px 0; font-weight: 550; font-size: 15px; color: var(--text-primary) }
+.local-only svg { color: var(--accent-strong) }
+.learning summary { width: fit-content; cursor: pointer; color: var(--accent-strong); font-weight: 600; font-size: 15px }
+.learning details p { margin-top: 10px; font-size: 15px }
+.experiment {
+  position: relative; min-width: 0; padding: clamp(18px, 2.15vw, 32px); border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 40%, var(--accent-soft), transparent 72%), var(--bg-glass);
+  border: 1px solid var(--border-strong); box-shadow: var(--shadow-card), inset 0 1px 1px #ffffff14;
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+}
+.sample-head { font-size: 18px; font-weight: 650; justify-content: space-between }
+.sample-reset { font-size: 14px; font-weight: 500; color: var(--muted); border: none; background: var(--bg-track); border-radius: 10px; padding: 7px 11px }
+.sample-reset:hover { background: var(--bg-hover); color: var(--text-primary) }
+.sample-hint { margin: 4px 0 18px; font-size: 15px }
+.sample-source { font-size: 13px; font-weight: 500; color: var(--muted) }
+.sample-source img { width: 19px; height: 19px }
+.sample-card {
+  width: 88%; margin-inline: auto; padding: 15px 18px 17px; position: relative; z-index: 1;
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  border-radius: 16px; background: var(--bg-glass-strong); border: 1px solid var(--border-accent);
+  box-shadow: var(--shadow-card), inset 0 1px #ffffff20; transition: box-shadow .18s, translate .23s var(--spring), scale .18s;
+}
+.grip { width: 12px; height: 18px; margin-left: auto; background: radial-gradient(circle, currentColor 1.2px, transparent 1.5px) 0 0 / 6px 6px }
+.sample-card strong { display: block; margin-top: 8px; line-height: 1.4; font-size: 17px; font-weight: 600 }
+.sample-card.dragging { cursor: grabbing; scale: .85; opacity: .7; transition: scale .16s; box-shadow: var(--shadow-lift) }
+#hitl .branches { display: block; width: 100%; height: 36px; stroke: var(--rule) }
+.branches path { vector-effect: non-scaling-stroke }
+.experiment:has(.bucket:first-child[aria-pressed=true]) .branches path:first-child,
+.experiment:has(.bucket:last-child[aria-pressed=true]) .branches path:last-child { stroke: var(--accent) }
+.bucket[aria-pressed=true]::after { content: ""; width: 5px; height: 10px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; flex: none }
+.buckets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+.bucket {
+  justify-content: center; color: var(--text-primary); background: var(--bg-glass); border: 1px dashed var(--rule);
+  border-radius: 14px; padding: 13px 8px; min-height: 64px; font-size: 16px; line-height: 1.3;
+}
+.bucket strong { font-weight: 600 }
+#hitl .bucket svg { width: 23px; height: 23px; color: var(--accent-strong) }
+.bucket:hover, .bucket.receiving, .bucket[aria-pressed=true] {
+  border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong);
+}
+.bucket[aria-pressed=true], .bucket.receiving { border-style: solid; box-shadow: inset 0 0 0 1px var(--accent) }
+.bucket.receiving { scale: 1.025 }
+.sample-next {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px;
+  margin-top: 23px; border-top: 1px solid var(--border-subtle); padding-top: 20px;
+}
+.sample-next .sample-source { grid-column: 1/-1 }
+.sample-next strong { font-size: 15px; font-weight: 500; line-height: 1.45 }
+.sample-next output { color: var(--accent-strong); background: var(--accent-soft); border-radius: 9px; padding: 7px 11px; font-size: 14px; font-weight: 600 }
+.sample-next output[data-i=pending] { color: var(--muted); background: var(--bg-track) }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sample-card:hover:not(.dragging) { translate: 0 -4px; box-shadow: var(--shadow-lift) }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hitl .sample-card, #hitl .bucket { transition: none; scale: none }
+}
+@media (max-width: 930px) {
+  #hitl { grid-template-columns: 1fr; gap: 28px }
+  .learning { max-width: 660px }
+  .experiment { width: min(100%, 600px); justify-self: center }
+}
+@media (max-width: 560px) {
+  .sample-card { width: 100%; padding: 12px }
+  .sample-head, .sample-card strong { font-size: 16px }
+  .sample-hint, .bucket { font-size: 14px }
+  .bucket { flex-direction: column; position: relative; padding: 12px 4px }
+  .bucket[aria-pressed=true]::after { position: absolute; top: 10px; right: 10px }
+  .sample-next { grid-template-columns: 1fr; justify-items: start }
+}
 dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; margin: 52px 0 }
 dt { gap: 15px; font-size: 21px; font-weight: 650; margin-bottom: 12px }
 dt b { font-size: 42px }
@@ -200,7 +308,7 @@ footer .wrap { padding-block: 38px; flex-wrap: wrap }
   iframe { width: 100%; height: 82svh; min-height: 540px; border-radius: 0; border-inline: 0 }
   #film { display: block; padding-block: 46px 60px }
   video { margin-bottom: 26px }
-  #roles { padding-block: 42px }
+  #hitl, #roles { padding-block: 42px }
   dl { gap: 24px; margin-block: 32px }
   footer .wrap { flex-direction: column; align-items: start }
 }
@@ -242,6 +350,6 @@ footer .wrap { padding-block: 38px; flex-wrap: wrap }
   nav.wrap { padding-inline: 8px; gap: 6px }
   .swatch { width: 22px; height: 22px }
   .swatch::after { width: 16px; height: 16px }
-  #lang { font-size: 12px; padding-left: 25px; padding-right: 2px }
-  .locale svg { left: 7px; width: 14px }
+  #lang { font-size: 12px; padding-inline: 8px 10px; gap: 5px }
+  .locale svg { width: 14px }
 }
