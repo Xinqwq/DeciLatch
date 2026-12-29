@@ -155,8 +155,9 @@ for logo in ('claude.svg', 'openai.svg', 'antigravity.svg'):
 assert re.findall(r'<img [^>]*alt="([^"]+)"', hitl) == ['Codex', 'Antigravity', 'Claude']
 assert hitl.split('<ul class="local-only">', 1)[1].split('</ul>', 1)[0].count('<li>') == 3
 assert hitl.count('<output ') == 2 and 'data-i="claudeCase"' in hitl
-assert re.findall(r'data-time="([\d.]+)"', site) == ["10", "13.6", "16.4", "20", "26.4"] and "33 s" in site
+assert re.findall(r'data-time="([\d.]+)"', site) == ["6", "10", "13.6", "16.4", "20", "26.4"] and "33 s" in site
 readmes = {"zh": "README.md", "ja": "i18n/README.ja.md", "en": "i18n/README.en.md"}
+players = set()
 for lang, name in readmes.items():
     readme = build_demo.source(name)
     assert views[lang][0]["project"] in readme
@@ -177,7 +178,9 @@ for lang, name in readmes.items():
     assert f"{pages}?lang={lang}#demo" in readme
     assert f"{pages}?lang={lang}#hitl" in readme and 'id="hitl"' in site and 'href="#hitl"' in site
     assert f'href="{pages}?lang={lang}#film"' in readme and 'id="film"' in site
-    assert len(re.findall(r'\n\nhttps://github\.com/user-attachments/assets/[0-9a-f-]{36}\n\n', readme)) == 1
+    [player] = re.findall(r'\n\nhttps://github\.com/user-attachments/assets/[0-9a-f-]{36}\n\n', readme)
+    assert player not in players, f"{lang} must have its own localized video"
+    players.add(player)
     assert f'href="{pages}game-{lang}.mp4"' not in readme
     assert f'href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-{lang}.mp4"' in readme
     assert 'name="setup"' in readme
@@ -254,8 +257,9 @@ for (const lang of ['ja','en','zh']) {
   assert.equal(localStorage[key],lang);
   assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang='+lang+'&v=12');
   assert(nodes.find(n=>n.dataset.i==='hint').textContent.includes(projectNames[lang]));
-  assert.equal(video.poster,'poster-'+lang+'.jpg?v=12');
-  assert.equal(video.src,'game-'+lang+'.mp4?v=12');
+  assert(nodes.find(n=>n.dataset.i==='sixCards').textContent);
+  assert.equal(video.poster,'poster-'+lang+'.jpg?v=13');
+  assert.equal(video.src,'game-'+lang+'.mp4?v=13');
   assert.equal(elements['#guide'].href,'https://github.com/Xinqwq/DeciLatch'+(lang==='zh'?'':'/blob/main/i18n/README.'+lang+'.md')+'#setup');
   assert(nodes.every(n=>n.textContent && (lang==='zh')===(n.textContent===chinese[n.dataset.i])));
 }

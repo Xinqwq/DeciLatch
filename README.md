@@ -15,11 +15,11 @@
 <h2 align="center">一剑，两次伤害？</h2>
 <p align="center">在示例项目「动作游戏开发」里，玩家只挥了一剑，怪物头上却跳出两个 −18。是真扣了两次血，还是多画了一个数字？</p>
 
-https://github.com/user-attachments/assets/2298e0de-0c57-494d-8ef3-d8de563707fc
+https://github.com/user-attachments/assets/5d7ca97f-45f7-4af0-9c51-d2f7a831fbcc
 
-<p align="center">初版短片 · 点音量图标开启声音 &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=zh#film">分段看新版</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-zh.mp4">下载 MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+<p align="center">点音量图标开启声音 &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=zh#film">按章节观看</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-zh.mp4">下载 MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
-<p align="center">顺着联络和分组追查这一剑。第 10 秒起，第 12、13 帧的两次命中各停留 1.8 秒，接着用 2.8 秒并排对照，看看修复结果。后半段看三家会话汇总、DECI 分工和 Windows 托盘提示。</p>
+<p align="center">第 6 秒，Codex、Antigravity 和 Claude Code 各有两张会话卡。第 10 秒起，跟着回放查第 12、13 帧，看看修复后怪物还剩多少血。后半段演示 DECI 分工、父任务验收和 Windows 托盘提示。</p>
 
 <a name="demo"></a>
 
@@ -56,7 +56,7 @@ python -B board.py --demo
 
 选「全部项目」，在侧栏找到 **其他记录**。「Codex 命令行」里有「一剑能不能扫到两只怪」。「子代理」里的「只截出剑前后这一小段」归在父会话「逐帧看命中记录」下。「后台记录」可查复测摘要，「空文件」里有一份尚未写入的复测记录。
 
-[为什么要协作？](https://xinqwq.github.io/DeciLatch/?lang=zh#collaboration) 屏幕上只跳一次 −18，怪物却可能只剩 64 点血。让 Claude Code 追查命中逻辑，Codex 用回归测试确认还剩 82 点血，Antigravity 逐帧核对飘字。三份结果放在同一个父任务下，一起验收。
+[为什么要协作？](https://xinqwq.github.io/DeciLatch/?lang=zh#collaboration) 只藏掉第二个 −18，怪物可能还是只剩 64 点血。Claude Code 留好存档、剪出挥剑片段，Antigravity 对照日志修正命中判定，Codex 用同一存档逐帧复测。打开跨项目的「单次挥剑」组，就能核对第 13 帧的血量是否仍是 82。
 
 <a name="hitl"></a>
 

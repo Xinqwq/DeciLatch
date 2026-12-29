@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="themes.css?v=8">
   <link rel="stylesheet" href="site.css?v=11">
   <script defer src="marks.js?v=6"></script>
-  <script defer src="site.js?v=12"></script>
+  <script defer src="site.js?v=13"></script>
 </head>
 <body>
   <header>
@@ -93,32 +93,33 @@
       <video controls playsinline preload="none" width="960" height="540"></video>
       <div>
         <h2 data-i="bug">一剑扣了两次血？</h2>
-        <p data-i="story">挥一次剑，屏幕上跳出两个 −18。是命中判定触发了两次，还是同一个数字画了两遍？</p>
-        <button type="button" data-time="10"><b>00:10</b> <span data-i="frames">逐帧看第 12、13 帧如何命中</span></button>
-        <button type="button" data-time="13.6"><b>00:13.6</b> <span data-i="compare">并排对照，确认修复结果</span></button>
-        <button type="button" data-time="16.4"><b>00:16.4</b> <span data-i="merge">合看三个助手的排查记录</span></button>
+        <p data-i="story">只挥了一剑，怪物头上却跳出两个 −18。是同一剑算了两次，还是数字多画了一遍？</p>
+        <button type="button" data-time="6"><b>00:06</b> <span data-i="sixCards">三个助手，各两张会话卡</span></button>
+        <button type="button" data-time="10"><b>00:10</b> <span data-i="frames">查看第 12、13 帧的命中记录</span></button>
+        <button type="button" data-time="13.6"><b>00:13.6</b> <span data-i="compare">并排看两帧，检查修复后的血量</span></button>
+        <button type="button" data-time="16.4"><b>00:16.4</b> <span data-i="merge">把存档、命中日志和回放对起来</span></button>
         <button type="button" data-time="20"><b>00:20</b> <span data-i="review">按 DECI 分工，在父任务下验收</span></button>
         <button type="button" data-time="26.4"><b>00:26.4</b> <span data-i="tray">从 Windows 托盘查看进度</span></button>
       </div>
     </section>
     <section id="collaboration" class="wrap" aria-labelledby="collaboration-title">
       <h2 id="collaboration-title" data-i="why">为什么要协作？</h2>
-      <p data-i="whyStory">一剑只该扣 18 点血。只藏掉第二个 −18，怪物的血量可能还是从 100 掉到 64。可以让三个助手分头查，把代码、血量记录和回放放在同一个父任务下，验收时逐项核对。</p>
+      <p data-i="whyStory">藏掉第二个 −18，怪物可能还是只剩 64 点血。把「动作游戏开发」和「逐帧回放器」里的相关会话放进「单次挥剑」组，就能对着回放查日志，看看血到底扣了几次。</p>
       <div class="cases">
         <article>
           <div><img src="claude.svg" alt="">Claude Code</div>
-          <h3 data-i="traceTitle">三段斩别跟着改掉了</h3>
-          <p data-i="traceWork">从命中判定一路追到扣血和飘字，弄清普攻为什么重复触发，也标出三段斩必须保留的三次命中。</p>
+          <h3 data-i="traceTitle">读档就能试第一刀</h3>
+          <p data-i="traceWork">在进门前存档，木剑没换，怪物也没挪。剪出挥剑的片段，前后各留半秒，点开就能看这一刀。</p>
         </article>
         <article>
           <div><img src="openai.svg" alt="">Codex</div>
           <h3 data-i="testTitle">复测后还剩 82 点血</h3>
-          <p data-i="testWork">先写回归测试复现重复扣血，再修复普攻判定。用同一存档、同一把木剑复测，确认血量从 100 降到 82。</p>
+          <p data-i="testWork">逐帧看血量，第 12、13 帧各扣了 18。修复后用同一存档再试，第 12 帧掉到 82，第 13 帧还是 82。</p>
         </article>
         <article>
           <div><img src="antigravity.svg" alt="">Antigravity</div>
           <h3 data-i="replayTitle">两个飘字从哪儿来的</h3>
-          <p data-i="replayWork">对照修复前后的第 12、13 帧，把画面和伤害事件一一对上。修复后只扣一次血，屏幕也只跳一次 −18。</p>
+          <p data-i="replayWork">日志里确实有两条伤害记录。剑连续两帧碰到怪物，判定就触发了两次。改完后，每次挥剑对同一只怪只算一次命中。</p>
         </article>
       </div>
     </section>

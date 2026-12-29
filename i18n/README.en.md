@@ -15,11 +15,11 @@ Review subtasks individually or in bulk from the parent task. When you reimport 
 <h2 align="center">One swing. Two hits?</h2>
 <p align="center">In the Action Game Dev sample project, one sword swing makes two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
 
-https://github.com/user-attachments/assets/85e6cc71-61c2-480f-ab06-a9a129ed2955
+https://github.com/user-attachments/assets/40e4a5d5-6221-4490-a880-68ae13ee2cbd
 
-<p align="center">Original video · Use the volume icon to unmute &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=en#film">Updated video with chapters</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-en.mp4">Download MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+<p align="center">Use the volume icon to unmute &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=en#film">Watch by chapter</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-en.mp4">Download MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
-<p align="center">Follow the bug across linked sessions and groups. At 10 s, the replay holds each hit in frames 12 and 13 for 1.8 seconds, then shows both frames side by side with the fix for 2.8 seconds. The second half brings all three agents onto one board and shows DECI roles and the Windows tray tooltip.</p>
+<p align="center">At 0:06, the board shows two sessions each from Codex, Antigravity and Claude Code. At 0:10, follow the hits in frames 12 and 13, then check HP after the fix. The clip ends with DECI roles, review and a progress check in the Windows tray.</p>
 
 <a name="demo"></a>
 
@@ -56,7 +56,7 @@ Clear the search, switch to **Groups** and expand **Single swing**. In **Frame I
 
 With **All projects** selected, look under **Other records**. Open **Codex CLI** to find “Can one swing still hit two enemies?” Under **Subagents**, “Trim the replay to the swing” belongs to the parent session “Check the hits frame by frame.” **Background logs** holds the retest notes, and **Empty files** shows a retest log with no entries yet.
 
-[Why work together?](https://xinqwq.github.io/DeciLatch/?lang=en#collaboration) Hiding the second −18 could still leave the enemy at 64 HP. Claude Code traces the hit logic, Codex writes a regression test for 82 HP, and Antigravity checks the replay frame by frame. Review all three results under one parent task.
+[Why work together?](https://xinqwq.github.io/DeciLatch/?lang=en#collaboration) Hiding the second −18 could still leave the enemy at 64 HP. Claude Code keeps a save and trims the replay to the swing. Antigravity checks the log and fixes hit detection. Codex reloads the save and checks HP frame by frame. Open **Single swing** to check the replay against the log. Does HP stay at 82 on frame 13?
 
 <a name="hitl"></a>
 

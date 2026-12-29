@@ -12,8 +12,9 @@ const copy = {
   sage: ['深緑', 'Forest'],
   violet: ['炭黒と藤色', 'Carbon Violet'],
   gold: ['黒曜石と金', 'Obsidian gold'],
-  frames: ['12・13 フレーム目の当たり判定を見る', 'Inspect hits in frames 12 and 13'],
-  compare: ['2 コマを並べて修正結果を確認', 'Compare both frames and check the fix'],
+  sixCards: ['3 つの AI の会話カードを 2 枚ずつ表示', 'Three agents, two cards each'],
+  frames: ['12・13 フレーム目のヒットを確認', 'Check the hits in frames 12 and 13'],
+  compare: ['2 コマを並べて修正後の HP を確認', 'Compare the frames and check HP after the fix'],
   agents: ['3 つの AI の', 'One board'],
   progress: ['進捗を', 'for all your'],
   board: ['1 枚のボードで。', 'AI agents.'],
@@ -36,31 +37,31 @@ const copy = {
   ],
   bug: ['ひと振りで、なぜ 2 回ダメージが入る？', 'One swing. Two hits?'],
   story: [
-    '剣を一度振ると「−18」が二つ。判定が二重なのか、表示だけなのか。3 つの会話をたどって修正を確認します。',
-    'A single sword swing shows −18 twice. Did the hit register twice, or did the game draw the number twice? Follow three sessions from bug report to sign-off.'
+    '剣を一度振ると「−18」が二つ。敵の HP が 2 回減ったのか、表示だけが重複したのか。',
+    'One swing, two −18s. Did the enemy take damage twice, or did the game draw the same number twice?'
   ],
-  merge: ['3 つの AI で一つの不具合を追う', 'Three agents trace the same bug'],
+  merge: ['セーブデータ、ヒットログ、リプレイを照合', 'Check the save, hit log and replay together'],
   review: ['DECI の役割と親タスクでの承認', 'DECI roles and parent-task review'],
   tray: ['Windows のトレイで進捗を確認', 'Check progress in the Windows tray'],
   why: ['なぜ分担するの？', 'Why work together?'],
   whyStory: [
-    '一振りで与えるダメージは 18。2 つ目の「−18」を隠しても、敵の HP は 100 から 64 に減っているかもしれません。たとえば 3 つの AI で調査を分担し、親タスクでコード、HP の記録、リプレイを照合してから承認します。',
-    'One swing should deal 18 damage. Hide the second −18 and the enemy’s HP might still drop from 100 to 64. Here’s one way to split the investigation. Bring the code, HP log and replay together under one parent task to check the fix.'
+    '2 つ目の「−18」を隠しても、敵の残り HP は 64 のままかもしれません。「剣の一振り」グループには「アクションゲーム開発」と「リプレイ解析」の関連する会話が集まります。リプレイとログを見比べれば、実際に何回ダメージが入ったか分かります。',
+    'Hide the second −18 and the enemy might still have only 64 HP left. The Single swing group brings together sessions from Action Game Dev and Frame Inspector so you can match the replay to the log and count the actual hits.'
   ],
-  traceTitle: ['三段斬りまで変えないで', 'Leave Triple Slash alone'],
+  traceTitle: ['ロードしてすぐに再現', 'Replay the first swing'],
   traceWork: [
-    '当たり判定からダメージ計算、画面表示までを追い、通常攻撃が二重に入る原因と、三段斬りで残すべき 3 回の判定を特定します。',
-    'Trace the code from hit detection to damage and popups. Find what makes a basic swing hit twice and which three hits Triple Slash needs to keep.'
+    '扉の手前でセーブし、木の剣も敵の位置もそのままに。リプレイは剣を振る前後を 0.5 秒ずつ残して切り出し、すぐに見返せるようにします。',
+    'Save just outside the door with the same wooden sword and enemy position. Trim the replay to the swing with half a second on either side.'
   ],
-  testTitle: ['再テスト後の残りHPは82', '82 HP left on the retest'],
+  testTitle: ['再テスト後の残り HP は 82', '82 HP left on the retest'],
   testWork: [
-    '回帰テストで二重ダメージを再現し、通常攻撃の判定を修正。同じセーブデータと木の剣で、HP が 100 から 82 に減ることを確認します。',
-    'Reproduce the double hit in a regression test, then fix the basic attack. Retest with the same save and wooden sword. HP should drop from 100 to 82.'
+    '修正前は 12・13 フレーム目で HP が 18 ずつ減りました。修正後に同じセーブデータで試すと、12 フレーム目で 82 に減り、次のコマでも 82 のままです。',
+    'Check HP frame by frame. Before the fix, frames 12 and 13 each cost 18 HP. Retest with the same save and HP drops to 82 on frame 12, then stays there.'
   ],
-  replayTitle: ['「−18」が二つ出た理由は？', 'Why two damage popups?'],
+  replayTitle: ['「−18」が二つ出た理由', 'Why two damage popups?'],
   replayWork: [
-    '修正前後の 12、13 フレーム目をダメージ記録と照合します。修正後は HP が 1 回だけ減り、「−18」の表示も 1 回だけです。',
-    'Compare frames 12 and 13 before and after the fix. Match each popup to the damage log and verify that one hit now shows a single −18.'
+    'ログにもダメージの記録が 2 件ありました。剣が 2 フレーム続けて敵に触れても、一振りにつき同じ敵へのヒットは 1 回だけに修正します。',
+    'The log shows two hits because the sword touched the enemy for two frames. Update hit detection to count each enemy only once per swing.'
   ],
   hitl: ['HITL · 人と AI の協調学習', 'HITL · Human-in-the-Loop Learning'],
   grouping: ['いつもの分け方で', 'Group sessions your way'],
@@ -147,8 +148,8 @@ function setLanguage(pref) {
   document.querySelector('#pop').href = board;
   frame.contentWindow.location.replace(new URL(board, location.href));
   video.setAttribute('aria-label', copy.bug[column]);
-  video.poster = 'poster-' + lang + '.jpg?v=12';
-  video.src = 'game-' + lang + '.mp4?v=12';
+  video.poster = 'poster-' + lang + '.jpg?v=13';
+  video.src = 'game-' + lang + '.mp4?v=13';
 }
 
 function changeLanguage(pref) {

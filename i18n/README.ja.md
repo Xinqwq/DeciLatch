@@ -15,11 +15,11 @@
 <h2 align="center">ひと振りでダメージが 2 回？</h2>
 <p align="center">サンプルプロジェクト「アクションゲーム開発」では、剣を一度振ると「−18」が 2 つ。敵の HP が 2 回減ったのか、表示だけが重複したのか。</p>
 
-https://github.com/user-attachments/assets/c43e9716-0a5f-4cc0-ae5b-801c633294c7
+https://github.com/user-attachments/assets/98466beb-9e8d-422f-ad0b-a9fac55b0ff2
 
-<p align="center">初版の動画 · 音量アイコンで音声をオンにできます &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=ja#film">新版をチャプター別に見る</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-ja.mp4">MP4 をダウンロード</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+<p align="center">音量アイコンで音声をオンにできます &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=ja#film">チャプター別に見る</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-ja.mp4">MP4 をダウンロード</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
-<p align="center">会話のやり取りとグループをたどって、二重ダメージの原因を探ります。10 秒からは 12・13 フレーム目のヒットを各 1.8 秒ずつ表示。続く 2.8 秒で両方を並べて修正結果を確認します。後半は 3 つの AI の会話をまとめたボード、DECI の役割分担、Windows のトレイ表示を紹介します。</p>
+<p align="center">6 秒からは Codex、Antigravity、Claude Code の会話カードが 2 枚ずつ並びます。10 秒からのコマ送りで、12・13 フレーム目の HP が修正前後でどう変わるか見てみましょう。後半は DECI の役割分担と承認、Windows のトレイでの進捗確認を紹介します。</p>
 
 <a name="demo"></a>
 
@@ -56,7 +56,7 @@ python -B board.py --demo
 
 「すべてのプロジェクト」で **その他のログ** を確認してみましょう。「Codex CLI」には「一振りで2体まとめて斬れる？」があります。「サブエージェント」の「剣を振る前後だけ切り出す」は、親セッション「コマ送りでヒットを確認」のサブタスクです。「バックグラウンドログ」には再テストのメモ、「空のファイル」には未記入のテスト記録があります。
 
-[なぜ分担するの？](https://xinqwq.github.io/DeciLatch/?lang=ja#collaboration) −18 の表示が一つになっても、残り HP は 64 のままかもしれません。Claude Code が当たり判定の処理を追い、Codex が回帰テストで残り HP が 82 になることを確かめ、Antigravity が表示をコマ送りで確認します。親タスクに三つの結果を集めて照合できます。
+[なぜ分担するの？](https://xinqwq.github.io/DeciLatch/?lang=ja#collaboration) 2 つ目の「−18」を隠しても、敵の残り HP は 64 のままかもしれません。Claude Code がセーブデータを残して一振りを切り出し、Antigravity がログを調べて当たり判定を修正。Codex は同じセーブデータで HP を 1 コマずつ確認します。2 つのプロジェクトをまたぐ「剣の一振り」グループで、13 フレーム目でも HP が 82 のままか確かめてみましょう。
 
 <a name="hitl"></a>
 
