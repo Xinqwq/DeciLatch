@@ -42,6 +42,7 @@ function icon(name){
   const brand={main:'claude',codex:'codex',exec:'codex',ag:'antigravity'}[name];
   if(brand){
     const img=el('img','brand-icon');
+    if(brand==='codex')img.classList.add('codex-mark');
     img.src='/icons/'+brand+'.svg';img.alt='';img.draggable=false;img.width=img.height=18;
     return img;
   }
@@ -244,6 +245,14 @@ function sessionLabel(a){
   if(demo)return tr('查看示例');
   return a.agDesktop?tr('打开 Antigravity ↗'):a.codexThread?tr('打开 Codex ↗'):tr('查看原文');
 }
+function sessionAction(a){
+  const label=sessionLabel(a),launch=!demo && (a.agDesktop || a.codexThread);
+  const open=action(launch?tr('打开'):demo?label:tr('原文'),()=>viewSession(a),'original open-session');
+  if(launch)open.append(icon('up-right'));
+  open.title=label+' · '+a.title;
+  open.setAttribute('aria-label',open.title);
+  return open;
+}
 function viewSession(a){
   if(!a)return;
   if(a.scope==='external')return openDispatch(live.external[a.id]);
@@ -323,7 +332,7 @@ function subtaskCard(t,root,pick){
   check.hidden=root!==$('taskList');
   check.setAttribute('aria-label',tr('选择「{0}」',name));
   check.onchange=()=>pick(t.id,check.checked);
-  top.append(check,el('span','project',child?taskSource(child):t.title?tr('待办'):tr('未找到会话')),
+  top.append(check,child?agentMark(child):el('span','project',t.title?tr('待办'):tr('未找到会话')),
     el('span','push'),el('span','taskstatus',t.done?tr('已验收'):tr('待验收')));
   const subject=el('h3','subject',name);
   subject.title=name;
@@ -516,7 +525,7 @@ function taskCard(a){
   const box=el('article','card taskcard');
   box.dataset.id=a.id;
   const top=el('div','cardtop');
-  top.append(el('span','project',projectText(a.project)+' · '+taskSource(a)),el('span','push'));
+  top.append(agentMark(a),el('span','project',projectText(a.project)),el('span','push'));
   bindHide(box,a,top);
   box.append(top,action(a.title,()=>openTasks(a.id),'subject'),taskButtons(a));
   contactRows(box,a);
@@ -570,7 +579,8 @@ function card(item){
       original.onclick=()=>openThread(item);
       foot.append(original);
     }
-    const open=el('span','linked',tr('打开 Codex'));open.append(icon('up-right'));
+    const open=el('span','linked',tr('打开'));open.append(icon('up-right'));
+    open.title=sessionLabel(item);
     foot.append(el('span','push'),open);
   }else if(ag){
     box.classList.add('codex-card');
@@ -580,7 +590,7 @@ function card(item){
     copy.onclick=()=>copyId(item);
     foot.append(copy,el('span','push'));
     if(item.agDesktop)foot.append(action(tr('查看原文'),()=>openThread(item)));
-    foot.append(action(sessionLabel(item),()=>viewSession(item),'original open-session'));
+    foot.append(sessionAction(item));
   }else{
     const cnt=item.counts;
     const tag=item.interrupted?tr('订阅中断'):item.label!=='有原回复'?statusText(item.label):item.archived?tr('已归档'):
@@ -601,9 +611,10 @@ function card(item){
   if(tid){
     const status=progress[work?.status] || tr('进度未知');
     if(!automatic() || !['inProgress','completed','imported'].includes(work?.status))
-      box.append(el('div','activity','Codex · '+status+(!automatic() && work?.updated?' · '+date(work.updated):'')));
+      box.append(el('div','activity',status+(!automatic() && work?.updated?' · '+date(work.updated):'')));
     if(scene){
-      const review=el('div','verdict'+(scene.result==='PASS'?' pass':''),'Antigravity');
+      const review=el('div','verdict'+(scene.result==='PASS'?' pass':''));
+      review.append(icon('ag'));
       review.append(el('b','',[scene.result?statusText(scene.result):tr('未读取'),scene.score?scene.score+'/10':''].filter(Boolean).join(' · ')));
       review.title=scene.detail || tr('未读到总表对应行');
       box.append(review);
@@ -965,6 +976,18 @@ $('allView').onchange=()=>{
 function sourceName(a){
   if(a.scope==='external')return live.external[a.id]?.provider || tr('外部派发');
   return a.scope==='exec'?tr('Codex 命令行'):a.scope==='ag'?'Antigravity':a.codexThread?'Codex':'Claude Code';
+}
+function agentMark(a){
+  const brand=a.scope==='ag'?'ag':a.codexThread?'codex':a.scope!=='external'?'main':
+    ({codex:'codex',antigravity:'ag',claude:'main',claudecode:'main'}[sourceName(a).toLowerCase().replaceAll(' ','')] || 'external');
+  const src=el('span','source',brand==='external'?sourceName(a):'');
+  if(brand==='external')src.classList.add('custom-source');
+  src.prepend(icon(brand));
+  src.title=sourceName(a);
+  src.setAttribute('role','img');
+  src.setAttribute('aria-label',src.title);
+  src.tabIndex=0;
+  return src;
 }
 function externalId(a){return a.codexThread || a.ids?.[0] || (a.scope==='external'?'':a.id)}
 function relationIndex(){
@@ -1462,6 +1485,7 @@ function pickBox(a){
 function relationButton(a){
   const n=relationsOf(a.id).length;
   const b=action(n?tr('关系')+' '+n:tr('＋ 关系'),()=>organize(a.id));
+  b.classList.add('relations');
   b.title=tr('管理「{0}」的关联',a.title);
   return b;
 }
@@ -1574,23 +1598,34 @@ function overviewCard(a,kind,waiting=false){
 function fillSession(item,a,kind,waiting){
   const r=live.external[a.id],pending=r?.pending;
   const key=scope==='external'?(pending?'pending':r.status):column(a),scene=live.scenes[a.codexThread],task=live.tasks[a.id];
-  const top=el('div','cardtop');
-  const src=el('span','source',sourceName(a));
-  const brand=a.scope==='ag'?'ag':a.codexThread?'codex':a.scope!=='external'?'main':
-    ({codex:'codex',antigravity:'ag',claude:'main',claudecode:'main'}[r.provider.toLowerCase().replaceAll(' ','')] || 'external');
-  src.prepend(icon(brand));
+  const top=el('div','cardtop session-meta'),info=el('div','row session-info');
+  const src=agentMark(a);
   let caption=key==='waiting' && !a.codexThread?tr('待确认'):allStates[key] || statusText(a.label);
   if(task && scope!=='external' && key!=='doing' && key!=='进行中'){
     if(task.done)caption=tr('已验收');
     else if(key==='done')caption=tr('待验收');
   }
-  const status=el('span','badge '+key,caption);
-  top.append(src,el('span','push'),status);
+  const state=scope==='external'?key:unifiedLane(a);
+  const status=el('span','badge '+state);
+  const detail=scene?statusText(scene.result):r?statusText(r.status):relationLabels[kind];
+  status.title=detail && detail!==caption?caption+' · '+detail:caption;
+  status.setAttribute('role','img');
+  status.setAttribute('aria-label',status.title);
+  status.tabIndex=0;
+  status.append(icon(laneIcons[state] || 'info'));
+  top.append(src,status);
+  if(scene?.score)top.append(el('span','session-score',scene.score+'/10'));
+  if(!currentProject || !inProject(a) || kind==='group' || kind==='related'){
+    const project=el('div','session-project',projectText(a.project));
+    project.title=projectText(a.project);top.append(project);
+  }
+  if(!pending)top.append(relationButton(a));
+  info.append(el('time','',updated(a)?date(updated(a)):''));
   if(!pending){
     const fav=el('button','icon');fav.append(icon('star'));favorite(fav,a);
-    top.append(fav);
+    info.append(fav);
   }
-  bindHide(item,a,top);
+  bindHide(item,a,top,false,info);
   const children=childrenOf(a.id,true),parent=lookup(task?.parent);
   const primaryAction=()=>{
     if(scope==='external')return openDispatch(r);
@@ -1598,17 +1633,15 @@ function fillSession(item,a,kind,waiting){
     if(children.length)return openTasks(a.id);
     viewSession(a);
   };
-  const subject=action(scope==='external'?r.title:a.title,primaryAction,'subject');
+  const name=scope==='external'?r.title:a.title;
+  const subject=action(name,primaryAction,'subject');
+  const phrase=name?.match(/^(.*\s)(\S+·\S+)$/);
+  if(phrase)subject.replaceChildren(phrase[1],el('span','phrase',phrase[2]));
   subject.title=scope==='external'?r.title:parent?tr('定位父任务')+' · '+parent.title:
     children.length?tr('管理子任务')+' · '+a.title:a.title;
-  item.append(top);
-  if(!currentProject || !inProject(a) || kind==='group' || kind==='related'){
-    const project=el('div','session-project',projectText(a.project));
-    project.title=projectText(a.project);item.append(project);
-  }
+  item.append(top,subject);
   const onBoard=scope==='all' && $('allView').value==='flat';
   if(onBoard || (scope==='all' && (task || !waiting && live.autoGroups?.[a.id])))relationNotes(item,a);
-  item.append(subject);
   if(!demo && (waiting || onBoard && relationsOf(a.id).some(link=>link.group.waiting)))item.append(suggestionChips(a));
   if(r)dispatchInfo(item,r);
   contactRows(item,a);
@@ -1620,32 +1653,25 @@ function fillSession(item,a,kind,waiting){
     }
     if(children.length)item.append(taskOutline(a,children));
   }
-  const info=el('div','row session-info');
-  const label=kind==='task'?(task.done?tr('已验收'):tr('待验收'))+(scene?.score?' · '+scene.score+'/10':''):
-    scene?[statusText(scene.result),scene.score?scene.score+'/10':''].filter(Boolean).join(' · ') || tr('待验收'):
-    r?(scope==='external'?projectText(a.project):statusText(r.status)):relationLabels[kind] || (a.scope==='ag'?statusText(a.label):currentProject?projectText(a.project):'');
-  info.append(el('span',(kind==='task'?task.done:scene?.result==='PASS')?'passed':'',label),
-    el('time','',updated(a)?date(updated(a)):''));
   const foot=el('div','foot');
   if(externalId(a)){
-    const code=action(externalId(a).slice(0,8),()=>copyId(a));
-    code.title=tr('复制 ID')+' · '+externalId(a);code.prepend(icon('copy'));foot.append(code);
+    const code=action('',()=>copyId(a),'original copy-id');
+    code.title=tr('复制 ID')+' · '+externalId(a);
+    code.setAttribute('aria-label',code.title);
+    code.append(icon('copy'),el('span','',externalId(a).slice(0,8)));
+    foot.append(code);
   }
   foot.append(el('span','push'));
   if(r)foot.append(action(pending?tr('认领'):tr('派发详情'),()=>openDispatch(r)));
-  if(scope==='all' && a.scope!=='external'){
-    if(a.agDesktop && !demo)foot.append(action(tr('查看原文'),()=>openThread(a)));
-    const label=sessionLabel(a);
-    const open=action(label,()=>viewSession(a),'original open-session');
-    open.title=label+' · '+a.title;
-    foot.append(open);
-  }
   if(scope==='external' && a.scope!=='external')foot.append(action(tr('原会话 ↗'),()=>viewSession(a)));
   if(!kind && relationsOf(a.id).length && !onBoard)foot.append(action(tr('查看分组'),()=>showFamily(relationsOf(a.id)[0].group.key)));
   if((!kind || kind==='task') && parent)foot.append(action(tr('验收'),()=>openTasks(task.parent)));
   if(children.length)foot.append(action(onBoard?tr('管理验收'):tr('子任务')+' '+children.length,()=>openTasks(a.id)));
   if(a.codexThread && a.scope==='main' && !kind && !demo)foot.append(action(tr('原文'),()=>openThread(a)));
-  if(!pending)foot.append(relationButton(a));
+  if(scope==='all' && a.scope!=='external'){
+    if(a.agDesktop && !demo)foot.append(action(tr('原文'),()=>openThread(a)));
+    foot.append(sessionAction(a));
+  }
   if(scope==='all')orderControls(item,info,a.id,a.title);
   item.append(info,foot);
   item.onclick=e=>{
@@ -2028,7 +2054,8 @@ async function saveRelations(payload,dropped=false){
 }
 
 const laneIcons={doing:'play',resume:'resume',waiting:'clock',reply:'chat',done:'done',imported:'import',
-  desktop:'ag',audit:'shield',terminal:'ag',new:'plus',inbox:'folder',unknown:'info'};
+  desktop:'ag',audit:'shield',terminal:'ag',new:'plus',inbox:'folder',unknown:'info',archived:'folder',confirm:'info',
+  进行中:'play',待派发:'clock',已派发:'external',待验收:'clock',返工:'resume',已完成:'done'};
 function countResults(n){
   const label=$('resultCount'),value=String(n);
   if(value!==label.textContent && !reduced.matches)
@@ -2304,14 +2331,14 @@ function stopDrag(){
   $('hideCount').textContent=hiddenIds.size;
   document.querySelectorAll('.drag,.drop').forEach(n=>n.classList.remove('drag','drop'));
 }
-function bindHide(box,a,top,canMove=false){
+function bindHide(box,a,top,canMove=false,actions=top){
   if(a.scope==='external' && live.external[a.id]?.snapshot)return;
   top.prepend(pickBox(a));
   const button=action('',e=>{e.stopPropagation();setHidden([a.id],true)},'icon hide-action');
   button.title=tr('隐藏「{0}」',a.title);
   button.setAttribute('aria-label',button.title);
   button.append(icon('hide'));
-  top.append(button);
+  actions.append(button);
   box.draggable=true;
   box.ondragstart=e=>{
     if(arranging)return e.preventDefault();

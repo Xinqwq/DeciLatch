@@ -25,7 +25,7 @@ https://github.com/user-attachments/assets/85e6cc71-61c2-480f-ab06-a9a129ed2955
 
 ## ⚡ Try the demo
 
-**[Open the live demo](https://xinqwq.github.io/DeciLatch/?lang=en#demo)** No installation or sign-in required. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the public examples or hover over a card to highlight related tasks. The read-only demo never connects to your local board.
+**[Open the live demo](https://xinqwq.github.io/DeciLatch/?lang=en#demo)** No installation or sign-in required. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the public examples or hover over a card to highlight related tasks. Click **View example** to read the conversation. The demo is read-only and never connects to your local board.
 
 The site and live demo start in Carbon Violet, a black and purple theme. Your browser remembers which of the six themes you choose. Use the language dropdown to follow your system settings or pick Simplified Chinese, Japanese or English. Scroll down or back up to watch the five icons fall. Fling one into the others, or return to the top to reset them.
 
@@ -148,7 +148,7 @@ At your next sign-in, the board starts in the background without opening a brows
 
 Every 30 seconds, the local service checks `%USERPROFILE%\.claude\projects` for new or modified JSONL files from main sessions and subagents. If you set `CLAUDE_CONFIG_DIR`, it checks the `projects` subfolder there. Sync continues with the browser closed.
 
-- **Read a transcript.** Click **View transcript** to read a conversation saved on this PC, even after a subscription lapses. Sync and browsing leave Claude Code files intact. The board never calls the Claude CLI, opens the Claude client or runs past commands.
+- **Read a transcript.** In **All sessions**, click **Transcript** to read a conversation saved on this PC, even after a subscription lapses. Sync and browsing leave Claude Code files intact. The board never calls the Claude CLI, opens the Claude client or runs past commands.
 - **Remove unwanted entries.** Open a standalone prompts-only or empty entry and review the local log named in the deletion dialog. Without an individual log, the board only removes the entry and prevents reimport. Deletion is permanent. Shared history, backups and cloud records stay untouched. Choose **Hide** to keep the original.
 - **Fill in gaps.** Click **Sync local data** to also check desktop session metadata, `history.jsonl` and prompts and summaries retained by `claude-mem`. A summary alone cannot recover a missing reply.
 - **Organize the archive.** Subagents appear under their original session. Sessions interrupted by a subscription error start in **To resume**. Stars, notes, relationships and manual edits stay on the local board.
@@ -204,6 +204,8 @@ Choose **All projects** for an overview or **Unassigned** for sessions with no c
 
 ### Find related work on the board
 
+On the local board, select **All projects**. The top row of each card shows the agent and status icons, project name and link count. Hover over an icon or focus it with <kbd>Tab</kbd> to see its label. Next to the timestamp, you can star, hide or pin the card. Choose **Manual** to drag it by the six-dot handle.
+
 Cards in the same column sit together by relationship. Manually organized relationships take priority, and recent activity helps order groups. Parents precede their subtasks. Cards in different states keep their own columns.
 
 - Hover over a card or focus it with <kbd>Tab</kbd> to highlight its parent, subtasks, group members and direct links. Column headers show matching counts. Move the pointer or focus away to clear the highlight.
@@ -216,8 +218,8 @@ Cards in the same column sit together by relationship. Manually organized relati
 | A subtask in the parent's list | Child card in its status column |
 | Parent card's title | Subtask manager |
 | **Review** | Review panel |
-| **Open in Codex ↗** or **Open Antigravity ↗** | Original session in the desktop client |
-| **View transcript** | Locally saved transcript |
+| **Open ↗** | Original session in Codex or Antigravity |
+| **Transcript** | Locally saved conversation, shown on the board |
 
 ### Set up relationships
 
@@ -257,13 +259,13 @@ To migrate manually, stop the service and run `python -B migrate.py`. The first 
 <details>
 <summary>🛰️ <strong>Open Antigravity desktop sessions</strong></summary>
 
-To enable **Open Antigravity ↗**, use the default Windows installation of Antigravity Desktop and its bundled `sidecar_sdk`.
+To open desktop sessions from the board, use the default Windows installation of Antigravity Desktop and its bundled `sidecar_sdk`.
 
 1. Copy the [decilatch](../decilatch) folder to `%USERPROFILE%\.gemini\config\sidecars\decilatch`. Update both extension files when upgrading.
 2. Enable **DeciLatch** under **Automations** in Antigravity. No credentials are required.
-3. Click **Open Antigravity ↗** on the board, a card in the Antigravity view or a title in the table. **Scene lead** opens the lead review session. For command-line sessions, use **View transcript**.
+3. In **All sessions**, click **Open ↗** on an Antigravity card. You can also click a card in the Antigravity view or a title in the table. **Scene lead** opens the lead review session. For command-line sessions, click **Transcript** in **All sessions**.
 
-The extension fetches a short-lived session ID from the local board and calls `sidecar.ui.toggleConversation`. Switching sessions sends no message and starts no work. The board confirms the switch request once the extension responds. If it times out, try again or open **View transcript**.
+The extension fetches a short-lived session ID from the local board and calls `sidecar.ui.toggleConversation`. Switching sessions sends no message and starts no work. The board confirms the switch request once the extension responds. If it times out, try again or click **Transcript** in **All sessions**.
 
 Disable the extension under **Automations** to turn off switching. Local transcripts remain available. Snapshots from other machines can't trigger a local switch.
 

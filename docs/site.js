@@ -26,8 +26,8 @@ const copy = {
   watch: ['動画を見る', 'Watch clip'],
   demo: ['バグを追ってみる', 'Trace a bug'],
   hint: [
-    '「一振りでなんで2回もダメージが入るの？」を開いて、3 つの AI の調査結果を確認できます。量子化の実験を探すには「INT4」で検索してください。',
-    'Open “Why did one swing deal damage twice?” to see what each agent found. Or search for INT4 to explore a quantization experiment.'
+    'カード左上のアイコンは AI と進捗を示します。「一振りでなんで2回もダメージが入るの？」で「⇄ やり取り」を押すと判定記録へ、「サンプルを見る」で会話を読めます。量子化の実験は「INT4」で検索できます。',
+    'The icons at the top left show the agent and status. On “Why did one swing deal damage twice?”, select “⇄ Both ways” to trace the hits or “View example” to read the conversation. Search for INT4 to explore a quantization experiment.'
   ],
   open: ['別のタブで開く', 'Open in a new tab'],
   privacy: [
@@ -138,12 +138,12 @@ function setLanguage(pref) {
   const current = languages.find(choice => choice.value === pref).textContent;
   picker.querySelector('span').textContent = current;
   picker.setAttribute('aria-label', ['言語', 'Language', '语言'][column] + ' · ' + current);
-  for (const id of ['wide', 'narrow']) document.querySelector('#' + id).src = id + '-' + lang + '.webp';
+  for (const id of ['wide', 'narrow']) document.querySelector('#' + id).src = id + '-' + lang + '.webp?v=11';
   document.querySelector('#guide').href = 'https://github.com/Xinqwq/DeciLatch' +
     (lang === 'zh' ? '' : '/blob/main/i18n/README.' + lang + '.md') + '#setup';
   for (const swatch of document.querySelectorAll('.swatch')) swatch.title = swatch.textContent;
   frame.title = 'DeciLatch · ' + copy.demo[column];
-  const board = 'demo/?lang=' + pref;
+  const board = 'demo/?lang=' + pref + '&v=11';
   document.querySelector('#pop').href = board;
   frame.contentWindow.location.replace(new URL(board, location.href));
   video.setAttribute('aria-label', copy.bug[column]);

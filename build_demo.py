@@ -178,7 +178,12 @@ def board_script(icons):
         ("(scope!=='external' || !!live.external[a.id].pending===($('dispatchView').value==='pending')) && ", ""),
         ("live.external[a.id]?.assignee,live.external[a.id]?.source,live.external[a.id]?.title", "...assignmentFields(a)"),
         ("a.project,a.note,statusText(a.label)].join", "a.project,a.note,statusText(a.label),...assignmentFields(a)].join"),
-        ("if(!pending)foot.append(relationButton(a));", ""),
+        ("if(!pending)top.append(relationButton(a));", """const links=relationsOf(a.id);
+  if(links.length){
+    const related=action(tr('关系')+' '+links.length,()=>showFamily(links[0].group.key),'original relations');
+    related.title=tr('查看分组');
+    top.append(related);
+  }"""),
         ("name.append(relationButton(a));", ""),
         ("name.append(action(children.length?", "if(children.length)name.append(action(children.length?"),
         (",action(tr('管理'),()=>organize(lead.id))", ""),

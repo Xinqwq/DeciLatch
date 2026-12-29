@@ -150,8 +150,9 @@ assert 'class="mark latch"><img src="kanban.svg"' in stage
 assert stage.count('class="mark') == 5 and '<b>' not in stage
 collaboration = site.split('<section id="collaboration"', 1)[1].split('</section>', 1)[0]
 hitl = site.split('<section id="hitl"', 1)[1].split('</section>', 1)[0]
-for logo in ('claude.svg', 'codex.svg', 'antigravity.svg'):
+for logo in ('claude.svg', 'openai.svg', 'antigravity.svg'):
     assert logo in collaboration and logo in hitl
+assert re.findall(r'<img [^>]*alt="([^"]+)"', hitl) == ['Codex', 'Antigravity', 'Claude']
 assert hitl.split('<ul class="local-only">', 1)[1].split('</ul>', 1)[0].count('<li>') == 3
 assert hitl.count('<output ') == 2 and 'data-i="claudeCase"' in hitl
 assert re.findall(r'data-time="([\d.]+)"', site) == ["10", "13.6", "16.4", "20", "26.4"] and "33 s" in site
@@ -238,7 +239,7 @@ assert.equal(trigger.value,'auto');
 assert.equal(trigger['aria-expanded'],'false');
 assert.equal(location.searchParams.get('lang'),'auto');
 assert.equal(localStorage[key],'auto');
-assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang=auto');
+assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang=auto&v=11');
 trigger.onclick();
 window.pointerdown({target:child});
 assert.equal(trigger['aria-expanded'],'false');
@@ -250,7 +251,7 @@ for (const lang of ['ja','en','zh']) {
   assert.deepEqual(choices.filter(b=>b['aria-selected']==='true').map(b=>b.value),[lang]);
   assert.equal(caption.textContent,choices.find(b=>b.value===lang).textContent);
   assert.equal(localStorage[key],lang);
-  assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang='+lang);
+  assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang='+lang+'&v=11');
   assert.equal(video.poster,'poster-'+lang+'.jpg');
   assert.equal(video.src,'game-'+lang+'.mp4');
   assert.equal(elements['#guide'].href,'https://github.com/Xinqwq/DeciLatch'+(lang==='zh'?'':'/blob/main/i18n/README.'+lang+'.md')+'#setup');

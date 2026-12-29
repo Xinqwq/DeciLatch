@@ -84,6 +84,7 @@ if node := shutil.which("node"):
     subprocess.run([node, '--check', board.ROOT / 'decilatch/main.mjs'], check=True)
     order = js[js.index("const contactIndex="):js.index("const boardRoot=")]
     sessions = js[js.index("function sessionLabel("):js.index("let taskId,")]
+    sessions += js[js.index("function sourceName("):js.index("function externalId(")]
     subprocess.run([node, "-"], check=True, text=True, encoding="utf8", input=order+sessions+r'''
 const tr=s=>s;
 const assert=require("node:assert/strict");
@@ -91,6 +92,21 @@ let demo=false;
 const calls=[];
 const api=async(path,body)=>calls.push([path,body]),toast=()=>{};
 const $=()=>({close(){}}),openThread=a=>calls.push(["read",a.id]);
+const icon=name=>name;
+const el=(tag,cls,text)=>({text,prepend(mark){this.mark=mark},setAttribute(k,v){this[k]=v}});
+const action=text=>({text,append(mark){this.mark=mark},setAttribute(k,v){this[k]=v}});
+for(const [card,mark,label] of [
+  [{scope:"codex",codexThread:"cx"},"codex","Codex"],
+  [{scope:"ag",agDesktop:true},"ag","Antigravity"],
+  [{scope:"main"},"main","Claude Code"]
+]){
+  const src=agentMark(card),button=sessionAction(card);
+  assert.equal(src.text,"");
+  assert.equal(src.mark,mark);
+  assert.equal(src["aria-label"],label);
+  assert.equal(button.text,mark==="main"?"原文":"打开");
+  assert.equal(button.mark,mark==="main"?undefined:"up-right");
+}
 viewSession({id:"ag-desktop",scope:"ag",agDesktop:true});
 viewSession({id:"ag-cli",scope:"ag",agDesktop:false});
 viewSession({scope:"codex",codexThread:"original"});
@@ -100,6 +116,7 @@ viewSession({id:"ag-example",scope:"ag",agDesktop:true});
 viewSession({id:"cx-example",scope:"codex",codexThread:"example"});
 assert.deepEqual(calls.slice(-2),[["read","ag-example"],["read","cx-example"]]);
 assert.equal(sessionLabel({codexThread:"example"}),"查看示例");
+assert.equal(sessionAction({codexThread:"example"}).text,"查看示例");
 const live={tasks:{c:{parent:"p"},d:{parent:"c"}}}, links={};
 const relationsOf=id=>links[id] || [];
 const childrenOf=id=>Object.keys(live.tasks).filter(k=>live.tasks[k].parent===id).map(id=>({id}));

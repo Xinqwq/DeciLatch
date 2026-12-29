@@ -240,9 +240,9 @@ aside{width:196px;flex:none;display:flex;flex-direction:column;padding:12px 10px
 #project .number{margin-left:auto;font-size:12px;background:none}
 #crossOption{display:flex;align-items:center;gap:7px;font-size:13px;margin:8px 0}
 #crossOption input{accent-color:var(--accent)}
-.session-project{font-size:11.5px;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin:0 0 5px}
+.session-project{font-size:11.5px;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .session .session-project:empty{display:none}
-#board.unified .lane{flex-basis:245px}
+#board.unified .lane{flex-basis:238px}
 #board.unified .lanehead{padding-inline:12px}
 #board.unified .session{margin-bottom:10px}
 #switches{display:none;flex:none}
@@ -743,13 +743,14 @@ main.overview{display:block;overflow-y:auto;scroll-snap-type:none;padding:2px 5p
 .family-title strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .family-title small,.session-info{font-size:12px;color:var(--mute)}
 .family summary .original,.session .foot .original:last-child,#relatedNow .remove{color:var(--ink);flex:none}
-.session-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(238px,100%),1fr));gap:10px;align-items:stretch}
+.session-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(212px,100%),1fr));gap:10px;align-items:stretch}
 .family .session-grid{padding:8px 12px 12px}
 .session-grid .session.deferred{min-height:205px}
 #board.scrolling .card{transition:none;transform:none}
 .unlinked{font-size:14px;color:var(--text-secondary);padding:10px 4px}
-.session{display:flex;flex-direction:column;padding:11px 13px 9px;content-visibility:auto;contain-intrinsic-size:auto 145px}
-.session .cardtop{margin:0 -3px 6px 0;gap:5px}
+.session{display:flex;flex-direction:column;padding:9px 11px 7px;content-visibility:auto;contain-intrinsic-size:auto 145px}
+.session .cardtop{margin:0 0 6px;gap:5px}
+.session .cardtop .relpick{margin:0 1px 0 0}
 .session-grid,.list,.subgrid{scroll-padding-block:8px}
 .relpick{width:16px;height:16px;flex:none;cursor:pointer;margin:0 3px 0 0}
 .card:has(> .cardtop > .relpick:checked),tr:has(.relpick:checked){border-color:var(--border-accent);background:color-mix(in srgb,var(--bg-panel) 88%,var(--accent))}
@@ -773,16 +774,23 @@ main.overview{display:block;overflow-y:auto;scroll-snap-type:none;padding:2px 5p
 #hideDrop.hungry #hideCount{background:var(--accent);color:var(--button-text)}
 body:has(#hideDrop.hungry) #feedBar{visibility:hidden}
 @media(any-pointer:coarse){.relpick{width:20px;height:20px}}
-.session .source{display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--text-secondary);font-weight:620;font-size:12px;min-width:0;overflow:hidden}
-.session .source svg{color:var(--ink);width:15px;height:15px}
-.session .badge{font-size:11px;flex:none;padding:0 6px}
-.cardtop:has(.hide-action){gap:3px}
-@container(max-width:238px){
-  .session .cardtop:has(.hide-action){display:grid;grid-template-columns:auto minmax(0,1fr) auto auto}
-  .session .cardtop:has(.hide-action) .push{display:none}
-  .session .cardtop:has(.hide-action) .source{grid-column:2}
-  .session .cardtop:has(.hide-action) .badge{grid-area:2/1/3/-1}
+.cardtop .source{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--text-secondary);font-size:12px;min-width:18px;border-radius:5px}
+.cardtop .source svg{color:var(--ink)}
+.cardtop .custom-source{max-width:40%;overflow:hidden}
+.session-meta .badge{justify-content:center;flex:none;padding:0;width:21px;height:21px}
+.session-meta .badge svg{stroke-width:2}
+.session-meta :is(.waiting,.待验收,.confirm){--tone:var(--amber)}
+.session-meta :is(.doing,.进行中){--tone:var(--violet)}
+.session-meta :is(.done,.已完成){--tone:var(--emerald)}
+.session-meta .reply{--tone:var(--ink)}
+.session-meta .relations{font-size:11.5px;color:var(--ink);flex:none;margin-inline-start:auto}
+.session-score{font-size:11px;color:var(--mute);white-space:nowrap}
+.cardtop :is(.source,.badge):focus-visible::after{
+  content:attr(aria-label);position:absolute;inset:38px auto auto 8px;z-index:2;
+  padding:4px 7px;border-radius:6px;background:var(--text-primary);color:var(--bg-panel);
+  font:12px/1.5 "Segoe UI",sans-serif;max-width:calc(100% - 16px);white-space:normal;overflow-wrap:anywhere;pointer-events:none;
 }
+.cardtop:has(.hide-action){gap:3px}
 .suggestion-heading,.suggestions{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
 .suggestion-heading{grid-column:1/-1;min-width:0;padding:2px 0;gap:9px}
 .suggestion-heading strong{font-size:13px;color:var(--text-primary);min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -794,12 +802,19 @@ body:has(#hideDrop.hungry) #feedBar{visibility:hidden}
 .suggestion span{overflow:hidden;text-overflow:ellipsis}
 .suggestion:first-of-type,.suggestion:hover:not(:disabled){color:var(--ink);background:var(--accent-soft);border-color:var(--border-accent)}
 .suggestion:hover:not(:disabled){box-shadow:0 0 0 1px var(--border-accent)}
-.session .subject{font-size:14px;margin:0 0 7px;min-height:1.5em}
-.session-info{font-size:11.5px;margin-top:auto;gap:4px}
-.session-info span,.chosen-title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.session-info time{flex:none;font-variant-numeric:tabular-nums}
-.session-info .passed{color:var(--emerald);font-weight:600}
-.session-info .pin{margin-inline-start:auto}
+.session .subject{font-size:14px;margin:0 0 7px;min-height:1.5em;text-wrap:balance}
+.session .subject:has(.phrase){text-wrap:wrap}
+.session .subject .phrase{display:inline-block;max-width:100%;vertical-align:top}
+.session-info{font-size:11.5px;margin-top:auto;gap:2px}
+.session-info time,.chosen-title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.session-info time{margin-inline-end:auto;font-variant-numeric:tabular-nums}
+.session-info button.icon{height:25px;width:25px;border-radius:7px}
+.session-info .icon svg{width:16px;height:16px}
+.session-info .icon[aria-pressed=true]{background:none}
+@media(hover:hover) and (pointer:fine){
+  .session:not(:hover,:focus-within) .session-info :is(.hide-action,.grip,.pin[aria-pressed=false]){opacity:.78}
+}
+@media(any-pointer:coarse){.session-info button.icon{height:30px;width:30px}}
 button.icon:is(.pin,.pin-bottom,.grip){width:25px;height:25px;border-radius:8px}
 button.icon:is(.pin,.pin-bottom)[aria-pressed=true]{background:var(--accent-soft);color:var(--ink)}
 button.icon.pin[aria-pressed=true] svg{stroke:currentColor;fill:var(--accent-soft)}
@@ -820,7 +835,13 @@ button.grip:active{cursor:grabbing}
 #board .ordering{opacity:.58;outline:2px solid var(--ink);outline-offset:-2px}
 #board .insert-before{box-shadow:inset 0 4px var(--ink)}
 #board .insert-after{box-shadow:inset 0 -4px var(--ink)}
-.session .foot{margin-top:7px;padding-top:5px;gap:4px;flex-wrap:wrap}
+.session .foot{margin-top:4px;padding-top:5px;gap:4px 6px}
+.session .foot .open-session{gap:2px;color:var(--ink)}
+.session .foot :is(.copy-id,.open-session) svg{display:block;width:13px;height:13px}
+.session .foot:has(.copy-id){justify-content:space-between}
+.session .foot:has(.copy-id) .push{display:none}
+.session .foot button.copy-id{container-type:inline-size;flex:1;min-width:23px;max-width:75px;justify-content:start}
+@container(max-width:69px){.copy-id span{display:none}}
 .session .foot button{font-size:11.5px}
 .session .foot button:first-child{font-variant-numeric:tabular-nums}
 #organizer{width:760px}
@@ -866,7 +887,7 @@ button.grip:active{cursor:grabbing}
 #relatedNow:empty{display:none}
 #relatedNow .chosen-title{display:block;text-align:left;color:var(--ink);font-size:13px}
 #relatedNow .remove{color:var(--crimson)}
-.session .foot button.original{flex:none}
+.session .foot button.original:not(.copy-id){flex:none}
 #tabs [data-scope=all]{font-weight:650}
 @media(max-width:799px){
   main.overview{margin-top:0;padding-right:1px}
@@ -934,7 +955,8 @@ button.contact-row:hover,button.contact-row:focus-visible{background:var(--accen
 
 /* Brand artwork is self-contained and never inherits palette colors. */
 img.brand-icon{width:18px;height:18px;object-fit:contain;flex:none;pointer-events:none}
-.source .brand-icon,.tag .brand-icon,.original .brand-icon,.project .brand-icon{width:15px;height:15px}
+.tag .brand-icon,.original .brand-icon,.project .brand-icon{width:15px;height:15px}
+:is([data-theme=linear],[data-theme=obsidian]) .codex-mark{filter:invert(1)}
 .project .brand-icon{vertical-align:-3px;margin-right:5px}
 #dispatchBar{gap:7px;flex-wrap:wrap}
 #dispatchBar button{font-size:12.5px}

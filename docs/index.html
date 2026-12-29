@@ -11,9 +11,9 @@
   <link rel="icon" href="kanban.svg">
   <script src="palette.js"></script>
   <link rel="stylesheet" href="themes.css?v=8">
-  <link rel="stylesheet" href="site.css?v=10">
+  <link rel="stylesheet" href="site.css?v=11">
   <script defer src="marks.js?v=6"></script>
-  <script defer src="site.js?v=10"></script>
+  <script defer src="site.js?v=11"></script>
 </head>
 <body>
   <header>
@@ -81,7 +81,7 @@
       <div class="wrap intro">
         <div>
           <h2 data-i="demo">动手排查一个 Bug</h2>
-          <p data-i="hint">打开「一剑怎么扣了两次血」，看看三个助手分别查到了什么。也可以搜 INT4，换到量化实验。</p>
+          <p data-i="hint">卡片左上角的两个图标分别表示来源和状态。找到「一剑怎么扣了两次血」，点「⇄ 往来」追查命中记录，点「查看示例」读对话。也可以搜 INT4，换到量化实验。</p>
         </div>
         <a href="demo/" target="_blank" rel="noopener" id="pop"><span data-i="open">单独打开</span> ↗</a>
       </div>
@@ -111,7 +111,7 @@
           <p data-i="traceWork">从命中判定一路追到扣血和飘字，弄清普攻为什么重复触发，也标出三段斩必须保留的三次命中。</p>
         </article>
         <article>
-          <div><img src="codex.svg" alt="">Codex</div>
+          <div><img src="openai.svg" alt="">Codex</div>
           <h3 data-i="testTitle">复测后还剩 82 点血</h3>
           <p data-i="testWork">先写回归测试复现重复扣血，再修复普攻判定。用同一存档、同一把木剑复测，确认血量从 100 降到 82。</p>
         </article>
@@ -144,8 +144,9 @@
         </div>
         <p class="sample-hint" data-i="dropHint">拖动卡片到下方分组，也可以直接点组名。</p>
         <div class="sample-card">
-          <div class="sample-source"><img src="codex.svg" draggable="false" alt="">Codex<span class="grip" aria-hidden="true"></span></div>
+          <img src="openai.svg" draggable="false" alt="Codex" title="Codex">
           <strong data-i="firstCase">只砍了一刀，怎么跳出两个 −18？</strong>
+          <span class="grip" aria-hidden="true"></span>
         </div>
         <svg class="branches" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true">
           <path d="M50 0v8q0 10-4 10H29q-4 0-4 10v8"/>
@@ -163,12 +164,12 @@
         </div>
         <p class="next-label" data-i="nextCase">相似会话的推荐分组</p>
         <div class="sample-next">
-          <div class="sample-source"><img src="antigravity.svg" alt="">Antigravity</div>
+          <img src="antigravity.svg" alt="Antigravity" title="Antigravity">
           <strong data-i="followCase">换成重剑，砍一刀还是跳出两个 −18。</strong>
           <output aria-live="polite" data-i="pending">待确认</output>
         </div>
         <div class="sample-next">
-          <div class="sample-source"><img src="claude.svg" alt="">Claude Code</div>
+          <img src="claude.svg" alt="Claude" title="Claude">
           <strong data-i="claudeCase">读档后第一刀也会跳出两个 −18 吗？</strong>
           <output aria-live="off" data-i="pending">待确认</output>
         </div>
