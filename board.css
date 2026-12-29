@@ -241,7 +241,7 @@ aside{width:196px;flex:none;display:flex;flex-direction:column;padding:12px 10px
 #crossOption{display:flex;align-items:center;gap:7px;font-size:13px;margin:8px 0}
 #crossOption input{accent-color:var(--accent)}
 .session-project{font-size:11.5px;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.session .session-project:empty{display:none}
+.session-project svg{width:13px;height:13px;vertical-align:-2px;margin-inline-end:3px}
 #board.unified .lane{flex-basis:238px}
 #board.unified .lanehead{padding-inline:12px}
 #board.unified .session{margin-bottom:10px}

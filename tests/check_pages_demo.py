@@ -159,6 +159,7 @@ assert re.findall(r'data-time="([\d.]+)"', site) == ["10", "13.6", "16.4", "20",
 readmes = {"zh": "README.md", "ja": "i18n/README.ja.md", "en": "i18n/README.en.md"}
 for lang, name in readmes.items():
     readme = build_demo.source(name)
+    assert views[lang][0]["project"] in readme
     directory = (build_demo.ROOT / name).parent
     nav = re.findall(r'href="([^"]+)"', readme.splitlines()[1])
     assert {(directory / link).resolve() for link in nav} == {
@@ -239,7 +240,7 @@ assert.equal(trigger.value,'auto');
 assert.equal(trigger['aria-expanded'],'false');
 assert.equal(location.searchParams.get('lang'),'auto');
 assert.equal(localStorage[key],'auto');
-assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang=auto&v=11');
+assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang=auto&v=12');
 trigger.onclick();
 window.pointerdown({target:child});
 assert.equal(trigger['aria-expanded'],'false');
@@ -251,9 +252,10 @@ for (const lang of ['ja','en','zh']) {
   assert.deepEqual(choices.filter(b=>b['aria-selected']==='true').map(b=>b.value),[lang]);
   assert.equal(caption.textContent,choices.find(b=>b.value===lang).textContent);
   assert.equal(localStorage[key],lang);
-  assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang='+lang+'&v=11');
-  assert.equal(video.poster,'poster-'+lang+'.jpg');
-  assert.equal(video.src,'game-'+lang+'.mp4');
+  assert.equal(child.location.href,location.origin+'/DeciLatch/demo/?lang='+lang+'&v=12');
+  assert(nodes.find(n=>n.dataset.i==='hint').textContent.includes(projectNames[lang]));
+  assert.equal(video.poster,'poster-'+lang+'.jpg?v=12');
+  assert.equal(video.src,'game-'+lang+'.mp4?v=12');
   assert.equal(elements['#guide'].href,'https://github.com/Xinqwq/DeciLatch'+(lang==='zh'?'':'/blob/main/i18n/README.'+lang+'.md')+'#setup');
   assert(nodes.every(n=>n.textContent && (lang==='zh')===(n.textContent===chinese[n.dataset.i])));
 }
@@ -291,5 +293,6 @@ assert.equal(other.textContent,copy.pending[0]);
 assert(buckets.every(b=>b['aria-pressed']==='false'));
 console.log('Pages site OK: HITL examples, language switch, trusted frame, video, poster and README links');
 """
-subprocess.run(["node", "-"], input="const chinese=" + json.dumps(labels) + ";\n" + check
+subprocess.run(["node", "-"], input="const chinese=" + json.dumps(labels) + ", projectNames="
+               + json.dumps({lang: data[0]["project"] for lang, data in views.items()}) + ";\n" + check
                + build_demo.source("docs/site.js") + verify, text=True, encoding="utf8", check=True)

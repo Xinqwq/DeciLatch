@@ -1,50 +1,50 @@
 {
   "sessions": [
     {
-      "id": "strike", "project": "星芽突围", "agent": "codex", "state": "inProgress",
+      "id": "strike", "project": "动作游戏开发", "agent": "codex", "state": "inProgress",
       "title": "一剑怎么扣了两次血",
       "ask": "你让做命中判定的和做飘字的各自查一下，别俩人一起改，回头我都不知道哪边出的问题",
       "reply": "两条伤害都是真的，同一剑在第 12、13 帧各扣了 18。单只怪修完复测还剩 82 血，飘字不用改。还得等横扫两只怪的结果。",
       "earlier": ["我就按了一下普攻，怎么冒出来两个 18","我看了慢放，剑只挥了一次。先看血条是不是真掉了两次。"]
     },
     {
-      "id": "hitbox", "project": "星芽突围", "agent": "ag", "state": "doing",
+      "id": "hitbox", "project": "动作游戏开发", "agent": "ag", "state": "doing",
       "title": "同一剑打了同一只怪两次",
       "ask": "你这个判定是不是剑还没离开它，下一帧又给人家算了一次",
       "reply": "是，剑在怪身上停了两帧。我把命中记录留到这一剑结束。单只怪过了，正在试两只挨着站。"
     },
     {
-      "id": "popup", "project": "星芽突围", "agent": "ag", "state": "desktop",
+      "id": "popup", "project": "动作游戏开发", "agent": "ag", "state": "desktop",
       "title": "两个飘字从哪儿来的",
       "ask": "先别把第二个数字藏了，你告诉我到底收到了几条伤害消息",
       "reply": "两条消息，每条 18。血量从 100 到 82 又到 64。飘字没有重复订阅，先不动 UI，复测就盯这两条记录。"
     },
     {
-      "id": "verify", "project": "星芽突围", "agent": "codex", "state": "waiting",
+      "id": "verify", "project": "动作游戏开发", "agent": "codex", "state": "waiting",
       "title": "复测后还剩 82 点血",
       "ask": "你拿原来那个存档再砍一刀，别换武器",
       "reply": "还是那把木剑，怪物从 100 血掉到 82，头上只跳了一次 18。修之前和修之后的回放放在一起了。"
     },
     {
-      "id": "baseline", "project": "星芽突围", "agent": "claude", "state": "done",
+      "id": "baseline", "project": "动作游戏开发", "agent": "claude", "state": "done",
       "title": "留一份能复现的存档",
       "ask": "这只怪先别打死了，我每次跑到这儿要好久",
       "reply": "存了进门前的进度。推门就能试第一刀，武器和怪的位置都没动。"
     },
     {
-      "id": "sweep", "project": "星芽突围", "agent": "codex", "scope": "exec", "state": "interrupted",
+      "id": "sweep", "project": "动作游戏开发", "agent": "codex", "scope": "exec", "state": "interrupted",
       "title": "一剑能不能扫到两只怪",
       "ask": "别修完一刀只能打一个了啊，我要的是同一只怪别扣两遍",
       "reply": "两只并排时各掉了 18。前后叠在一起的那组测到一半断了。"
     },
     {
-      "id": "nextswing", "project": "星芽突围", "agent": "ag", "state": "desktop",
+      "id": "nextswing", "project": "动作游戏开发", "agent": "ag", "state": "desktop",
       "title": "连按第二刀还算不算",
       "ask": "我第二刀也打中它了，第二刀总得给我算吧",
       "reply": "第二次出剑会重新记命中。连砍两刀，血量从 100 到 82 再到 64，跟判定那边对上了。"
     },
     {
-      "id": "multihit", "project": "星芽突围", "agent": "claude", "state": "waiting",
+      "id": "multihit", "project": "动作游戏开发", "agent": "claude", "state": "waiting",
       "title": "三段斩别跟着改掉了",
       "ask": "那个转三圈的技能本来就要打三下，你还记得吧",
       "reply": "三段斩按每一段分别结算。现在只改了普攻，你要不要把这招也加到每次必测的清单里？"
@@ -251,13 +251,13 @@
   ],
   "records": [
     {
-      "id": "swing-notes", "project": "星芽突围", "scope": "observer",
+      "id": "swing-notes", "project": "动作游戏开发", "scope": "observer",
       "title": "单次挥剑复测摘要",
       "ask": "上次复测到哪儿了，哪组没跑完？",
       "body": "单只怪剩 82 点血。两只怪并排时各掉了 18 点血。前后站成一排的那组中途停了，下次从这组开始。"
     },
     {
-      "id": "swing-empty", "project": "星芽突围", "scope": "empty",
+      "id": "swing-empty", "project": "动作游戏开发", "scope": "empty",
       "title": "两只怪前后站位 · 尚未写入的复测记录"
     }
   ],

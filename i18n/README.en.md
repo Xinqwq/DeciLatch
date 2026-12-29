@@ -13,11 +13,11 @@ Review subtasks individually or in bulk from the parent task. When you reimport 
 <p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=en#demo"><strong>▶ Try the board online</strong></a> &nbsp; / &nbsp; <a href="#demo">Screenshot &amp; demo</a> &nbsp; / &nbsp; <a href="#hitl">HITL</a> &nbsp; / &nbsp; <a href="#roles">Roles</a> &nbsp; / &nbsp; <a href="#setup">Setup</a> &nbsp; / &nbsp; <a href="#relations">Relationships</a> &nbsp; / &nbsp; <a href="#privacy">Privacy</a> &nbsp; / &nbsp; <a href="#license">License</a></p>
 
 <h2 align="center">One swing. Two hits?</h2>
-<p align="center">Two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
+<p align="center">In the Action Game Dev sample project, one sword swing makes two −18s pop up. Did the enemy lose health twice, or did the UI draw the same number twice?</p>
 
 https://github.com/user-attachments/assets/85e6cc71-61c2-480f-ab06-a9a129ed2955
 
-<p align="center">Use the volume icon to unmute &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=en#film">Chapters</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-en.mp4">Download MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+<p align="center">Original video · Use the volume icon to unmute &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=en#film">Updated video with chapters</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-en.mp4">Download MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
 <p align="center">Follow the bug across linked sessions and groups. At 10 s, the replay holds each hit in frames 12 and 13 for 1.8 seconds, then shows both frames side by side with the fix for 2.8 seconds. The second half brings all three agents onto one board and shows DECI roles and the Windows tray tooltip.</p>
 
@@ -34,7 +34,7 @@ The site and live demo start in Carbon Violet, a black and purple theme. Your br
 Open **History** in the bottom right to review the last 50 changes. Even after the notification disappears or the page reloads, you can undo a batch, edit, review, assignment or other recorded change. Undo newer changes to the same item first. Board history stays in the local database. Display preferences and demo history stay in this browser. Undoing an export only affects the unchanged local snapshot. Copies already shared stay with their recipients.
 
 <p align="center"><a href="../docs/board-en.png?raw=1"><img src="../docs/board-en.png" alt="DeciLatch demo with four status columns showing the Codex parent task, an Antigravity damage display check and a Claude Code save for reproducing the bug." width="100%"></a></p>
-<p align="center">Start with “Why did one swing deal damage twice?” on the left. Of the four subtasks, the save file is approved and the retest is still in review. <a href="../docs/board-en.png?raw=1">View full-size screenshot</a></p>
+<p align="center">The cube icon marks the project name. Start with “Why did one swing deal damage twice?” in Action Game Dev. Of the four subtasks, the save file is approved and the retest is still in review. <a href="../docs/board-en.png?raw=1">View full-size screenshot</a></p>
 
 To try the demo locally, run this command from the `DeciLatch` repository root with **Python 3.12**. The read-only demo needs no AI account or client and never reads your own sessions.
 
@@ -72,7 +72,7 @@ Search **All projects** for **INT4**. Why are the logits identical before and af
 
 ### Where the examples came from
 
-[All 40 sessions across 8 projects](../demo.json) are fictional. That count includes Codex CLI and subagent sessions. The background log and empty file are two additional records. See the [English sample data](../demo.en.json) for the translated examples. The game and replay tool are original examples. Six more cases draw on the public issues below. The simulated investigations and fixes do not represent the upstream teams’ findings. Click **View example**, then the issue number to open the original discussion.
+[All 40 sessions across 8 projects](../demo.json) are fictional. That count includes Codex CLI and subagent sessions. The background log and empty file are two additional records. See the [English sample data](../demo.en.json) for the translated examples. Action Game Dev and Frame Inspector are original sample projects. Six more cases draw on the public issues below. The simulated investigations and fixes do not represent the upstream teams’ findings. Click **View example**, then the issue number to open the original discussion.
 
 | Public issue | What to investigate |
 | --- | --- |

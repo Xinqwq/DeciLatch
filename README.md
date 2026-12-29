@@ -13,11 +13,11 @@
 <p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=zh#demo"><strong>▶ 在线体验看板</strong></a> &nbsp; / &nbsp; <a href="#demo">看板截图与演示</a> &nbsp; / &nbsp; <a href="#hitl">HITL</a> &nbsp; / &nbsp; <a href="#roles">角色分工</a> &nbsp; / &nbsp; <a href="#setup">接入本机</a> &nbsp; / &nbsp; <a href="#relations">会话关系</a> &nbsp; / &nbsp; <a href="#privacy">隐私</a> &nbsp; / &nbsp; <a href="#license">许可</a></p>
 
 <h2 align="center">一剑，两次伤害？</h2>
-<p align="center">头上跳了两次 −18，是真扣了两次血，还是多画了一个数字？</p>
+<p align="center">在示例项目「动作游戏开发」里，玩家只挥了一剑，怪物头上却跳出两个 −18。是真扣了两次血，还是多画了一个数字？</p>
 
 https://github.com/user-attachments/assets/2298e0de-0c57-494d-8ef3-d8de563707fc
 
-<p align="center">点音量图标开启声音 &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=zh#film">分段观看</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-zh.mp4">下载 MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+<p align="center">初版短片 · 点音量图标开启声音 &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=zh#film">分段看新版</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-zh.mp4">下载 MP4</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
 <p align="center">顺着联络和分组追查这一剑。第 10 秒起，第 12、13 帧的两次命中各停留 1.8 秒，接着用 2.8 秒并排对照，看看修复结果。后半段看三家会话汇总、DECI 分工和 Windows 托盘提示。</p>
 
@@ -34,7 +34,7 @@ https://github.com/user-attachments/assets/2298e0de-0c57-494d-8ef3-d8de563707fc
 右下角的「操作记录」可查看最近 50 条变更。即使提示消失或页面刷新，也可以撤销一次隐藏、恢复、编辑、验收或派发等操作。有关联的新改动时，先撤回新操作。看板的变更记录只存本机数据库，界面偏好和演示记录只在当前浏览器保存。撤回导出只影响本机未被改动的快照文件，无法收回别人拿到的副本。
 
 <p align="center"><a href="docs/board-zh.png?raw=1"><img src="docs/board-zh.png" alt="DeciLatch 四列看板，Codex 父任务已验收 1 个子任务，Antigravity 在核对伤害飘字，Claude Code 留下了复现存档。" width="100%"></a></p>
-<p align="center">从左边的「一剑怎么扣了两次血」看起。4 个子任务里，复现存档已验收，复测结果还在等确认。 <a href="docs/board-zh.png?raw=1">放大看板截图</a></p>
+<p align="center">卡片左上角的方块图标旁是项目名。从「动作游戏开发」项目里的「一剑怎么扣了两次血」看起。4 个子任务里，复现存档已验收，复测结果还在等确认。 <a href="docs/board-zh.png?raw=1">放大看板截图</a></p>
 
 想在本机运行演示，装好 **Python 3.12** 后，在仓库根目录 `DeciLatch` 执行以下命令。本地演示只读，无需 AI 账号或客户端，也不会读取你的会话。
 
@@ -72,7 +72,7 @@ python -B board.py --demo
 
 ### 案例原型
 
-[8 个项目、40 条会话](demo.json)均为虚构示例。命令行和子代理会话计入这 40 条，后台记录和空文件另计 2 条辅助记录。《星芽突围》和逐帧回放器是原创案例。以下 6 组取材于公开议题，模拟对话、实验记录与修复进度均不代表上游结论。点「查看示例」，再点议题编号，就能读到原帖。
+[8 个项目、40 条会话](demo.json)均为虚构示例。命令行和子代理会话计入这 40 条，后台记录和空文件另计 2 条辅助记录。「动作游戏开发」和「逐帧回放器」是两个原创示例项目。以下 6 组取材于公开议题，模拟对话、实验记录与修复进度均不代表上游结论。点「查看示例」，再点议题编号，就能读到原帖。
 
 | 公开议题 | 看板里的排查任务 |
 | --- | --- |

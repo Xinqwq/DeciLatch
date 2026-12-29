@@ -13,11 +13,11 @@
 <p align="center"><a href="https://xinqwq.github.io/DeciLatch/?lang=ja#demo"><strong>▶ ブラウザーで試す</strong></a> &nbsp; / &nbsp; <a href="#demo">画面とデモ</a> &nbsp; / &nbsp; <a href="#hitl">HITL</a> &nbsp; / &nbsp; <a href="#roles">役割分担</a> &nbsp; / &nbsp; <a href="#setup">初期設定</a> &nbsp; / &nbsp; <a href="#relations">会話の整理</a> &nbsp; / &nbsp; <a href="#privacy">プライバシー</a> &nbsp; / &nbsp; <a href="#license">ライセンス</a></p>
 
 <h2 align="center">ひと振りでダメージが 2 回？</h2>
-<p align="center">「−18」が 2 つ。HP が実際に 2 回減ったのか、数字が二重に表示されただけなのか。</p>
+<p align="center">サンプルプロジェクト「アクションゲーム開発」では、剣を一度振ると「−18」が 2 つ。敵の HP が 2 回減ったのか、表示だけが重複したのか。</p>
 
 https://github.com/user-attachments/assets/c43e9716-0a5f-4cc0-ae5b-801c633294c7
 
-<p align="center">音量アイコンで音声をオンにできます &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=ja#film">チャプターを見る</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-ja.mp4">MP4 をダウンロード</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
+<p align="center">初版の動画 · 音量アイコンで音声をオンにできます &nbsp; · &nbsp; <a href="https://xinqwq.github.io/DeciLatch/?lang=ja#film">新版をチャプター別に見る</a> &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-ja.mp4">MP4 をダウンロード</a> &nbsp; · &nbsp; 1080p &nbsp; / &nbsp; 33 s</p>
 
 <p align="center">会話のやり取りとグループをたどって、二重ダメージの原因を探ります。10 秒からは 12・13 フレーム目のヒットを各 1.8 秒ずつ表示。続く 2.8 秒で両方を並べて修正結果を確認します。後半は 3 つの AI の会話をまとめたボード、DECI の役割分担、Windows のトレイ表示を紹介します。</p>
 
@@ -34,7 +34,7 @@ https://github.com/user-attachments/assets/c43e9716-0a5f-4cc0-ae5b-801c633294c7
 右下の「操作履歴」から直近50件の変更を確認できます。通知が消えた後や再読み込み後でも、非表示、再表示、編集、承認、依頼などの操作を取り消せます。関連する操作は新しいものから取り消してください。ボードの履歴はローカルのデータベースに、表示設定とデモの履歴はブラウザー内に保存されます。書き出しの取り消しは変更されていないローカルのスナップショットだけが対象です。配布済みのコピーには影響しません。
 
 <p align="center"><a href="../docs/board-ja.png?raw=1"><img src="../docs/board-ja.png" alt="DeciLatch のデモ画面。Codex の親タスク、Antigravity によるダメージ表示の調査、Claude Code の再現用セーブが 4 列に並ぶ。" width="100%"></a></p>
-<p align="center">左の「一振りでなんで2回もダメージが入るの？」には 4 件のサブタスクがあります。再現用セーブは承認済みで、再テストの結果はレビュー待ちです。 <a href="../docs/board-ja.png?raw=1">画面を拡大</a></p>
+<p align="center">カード左上の立方体アイコンの横がプロジェクト名です。「アクションゲーム開発」の「一振りでなんで2回もダメージが入るの？」には 4 件のサブタスクがあります。再現用セーブは承認済みで、再テストの結果はレビュー待ちです。 <a href="../docs/board-ja.png?raw=1">画面を拡大</a></p>
 
 手元の PC でデモを試すには、**Python 3.12** を用意し、リポジトリのルート `DeciLatch` で次のコマンドを実行します。読み取り専用のデモは AI クライアントやアカウントを必要とせず、端末上の実際の会話も読み込みません。
 
@@ -72,7 +72,7 @@ python -B board.py --demo
 
 ### デモの題材
 
-[8 プロジェクト、40 件の会話](../demo.json)はすべて架空です。40 件には Codex CLI とサブエージェントの会話を含みます。バックグラウンドログと空のファイルは別枠の補助記録 2 件です。[日本語版のサンプル](../demo.ja.json)で内容を確認できます。ゲームとリプレイ解析はオリジナルの例です。ほかの 6 例は以下の公開 Issue を題材にしています。会話、実験、修正状況はデモ用で、各プロジェクトの公式見解や実績を示すものではありません。「サンプルを見る」を押し、Issue 番号をクリックすると原文を読めます。
+[8 プロジェクト、40 件の会話](../demo.json)はすべて架空です。40 件には Codex CLI とサブエージェントの会話を含みます。バックグラウンドログと空のファイルは別枠の補助記録 2 件です。[日本語版のサンプル](../demo.ja.json)で内容を確認できます。「アクションゲーム開発」と「リプレイ解析」はオリジナルのサンプルプロジェクトです。ほかの 6 例は以下の公開 Issue を題材にしています。会話、実験、修正状況はデモ用で、各プロジェクトの公式見解や実績を示すものではありません。「サンプルを見る」を押し、Issue 番号をクリックすると原文を読めます。
 
 | 公開 Issue | デモで調べること |
 | --- | --- |

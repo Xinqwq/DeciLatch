@@ -1049,9 +1049,10 @@ function contactRows(box,a){
   list.onclick=e=>e.stopPropagation();
   list.setAttribute('role','group');
   list.setAttribute('aria-label',tr('联系过的会话，共 {0} 个',peers.size));
+  const projectVisible=currentProject || box.classList.contains('session');
   for(const {peer,sent,received,updated} of peers.values()){
     const direction=sent && received?tr('⇄ 往来'):sent?tr('→ 已发'):tr('← 收到');
-    const name=(currentProject && peer.project===a.project?'':projectText(peer.project)+' · ')+peer.title;
+    const name=(projectVisible && peer.project===a.project?'':projectText(peer.project)+' · ')+peer.title;
     const row=action('',()=>jumpToCard(peer),'outline-row contact-row');
     const mark=icon(peer.scope==='ag'?'ag':peer.codexThread?'codex':peer.scope==='agent'?'main':peer.scope);
     row.append(el('b','',direction),mark,el('span','',name),
@@ -1616,8 +1617,13 @@ function fillSession(item,a,kind,waiting){
   top.append(src,status);
   if(scene?.score)top.append(el('span','session-score',scene.score+'/10'));
   if(!currentProject || !inProject(a) || kind==='group' || kind==='related'){
-    const project=el('div','session-project',projectText(a.project));
-    project.title=projectText(a.project);top.append(project);
+    const label=projectText(a.project);
+    if(label){
+      const project=el('div','session-project',label);
+      project.prepend(icon('project'));
+      project.title=tr('项目')+' · '+label;
+      top.append(project);
+    }
   }
   if(!pending)top.append(relationButton(a));
   info.append(el('time','',updated(a)?date(updated(a)):''));
