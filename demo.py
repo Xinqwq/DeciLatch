@@ -95,7 +95,7 @@ def api(route, data):
     lang = data.get("lang")
     cards, live, messages = views[lang if lang in ("en", "ja") else "zh"]
     if route == "/cards":
-        return cards
+        return dict(cards, threads=messages)
     if route == "/live":
         return live
     if route == "/thread":

@@ -17,6 +17,7 @@ import ag_history
 import autogroup
 import board_undo
 import handoff
+import message_search
 import purge
 from migrate import migrate
 from archive import CONFIG, DATA, DB, DEMO, ROOT, PROJECT_NAME, connect, sync, project_name
@@ -78,6 +79,7 @@ def watch_claude():
             except (OSError, sqlite3.Error, ValueError, TypeError, AttributeError, KeyError):
                 archive_warning = True
             sync_groups()
+        message_search.pending.set()
         time.sleep(30)
 
 
@@ -504,7 +506,10 @@ def api(route, data):
         if not sync_lock.acquire(False):
             return {"error": "正在同步，请稍后刷新。"}
         try:
-            return purge.handle(data, confirm=route == "/purge")
+            result = purge.handle(data, confirm=route == "/purge")
+            if result.get("ok"):
+                message_search.pending.set()
+            return result
         finally:
             sync_lock.release()
     if route == "/sync":
@@ -513,10 +518,15 @@ def api(route, data):
         try:
             changed, stats = sync()
             sync_groups()
+            message_search.pending.set()
             return {"changed": changed, "stats": stats}
         finally:
             sync_lock.release()
     with closing(connect()) as db:
+        if route in ("/search", "/context"):
+            excluded = set(hidden_sessions(db))
+            excluded.update(sid for sid, in db.execute("SELECT id FROM purged_sessions"))
+            return message_search.api(route, data, excluded)
         if route in ("/import", "/dispatch", "/export"):
             try:
                 target = data.get("project")
@@ -646,7 +656,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {})
         try:
             length = int(self.headers.get("Content-Length", 0))
-            if not 0 < length <= (handoff.MAX_SIZE*2 if self.path=="/import" else 80000):
+            limit = {"/import": handoff.MAX_SIZE*2, "/search": 2*1024*1024}.get(self.path, 80000)
+            if not 0 < length <= limit:
                 raise ValueError
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
@@ -705,6 +716,7 @@ if __name__ == "__main__":
     if server and not DEMO:
         with closing(connect()) as db:
             migrate(db)
+        threading.Thread(target=message_search.worker, daemon=True).start()
         threading.Thread(target=watch_claude, daemon=True).start()
     if "--quiet" not in sys.argv:
         webbrowser.open(URL + "/")

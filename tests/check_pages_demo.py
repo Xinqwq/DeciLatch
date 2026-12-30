@@ -25,6 +25,7 @@ assert not re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeaco
 assert not re.search(r'(?:localhost|127\.0\.0\.1|[a-z]:\\|file://|codex://|\.claude/projects|\.codex/)', html, re.I)
 assert not re.search(r'\b(?:src|href)="(?!#|data:image/svg\+xml;base64,)', html)
 assert set(re.findall(r"\bapi\('(\w+)'", script)) == {"cards", "find", "thread"}
+assert "threads:sampleThreads" in script and "api('search'" not in script and "api('context'" not in script
 assert not re.search(r'id="(?:newDispatch|importList|exportList|organize|organizer|groupPicked|exchange|dispatchPanel|dispatchBar)"', html)
 assert not re.search(r'\b(?:openDispatch|commitDispatch|changeTask|saveRelations|canPurge)\(', script)
 assert "purge-preview" not in html and 'id="purgePanel"' not in html
@@ -128,6 +129,21 @@ applyVisibility([]);
 assert.deepEqual(data,allCards);
 assert.deepEqual(childrenOf(parent),accepted);
 """
+tab_check += script[script.index("function demoMatches("):script.index("async function showMatch(")]
+tab_check += """
+const demoThreads=example[2];
+const query=(q,filters={})=>demoMatches({ids:data.filter(eligible).map(a=>a.id),q,...filters}).hits;
+assert.deepEqual(new Set(query("还是").map(h=>h.provider)),new Set(["codex","ag","claude"]));
+assert.equal(query("第一刀",{mine:true}).length,0);
+assert.equal(query("第一刀",{provider:"claude"})[0].role,"assistant");
+assert.equal(query("复测 12").length,1);
+const repeated=query("18",{ids:["strike"]});
+assert.equal(repeated.length,2);
+assert.notEqual(repeated[0].mid,repeated[1].mid);
+for(const h of repeated)assert.equal(demoThreads[h.id][h.mid].body,h.snippet);
+applyVisibility(["strike"]);
+assert.equal(query("一下普攻").length,0);
+"""
 subprocess.run(["node", "-"], input="const example=" + json.dumps(views["zh"]) + ";\n" + tab_check,
                text=True, encoding="utf8", check=True)
 
@@ -155,6 +171,7 @@ for logo in ('claude.svg', 'openai.svg', 'antigravity.svg'):
 assert re.findall(r'<img [^>]*alt="([^"]+)"', hitl) == ['Codex', 'Antigravity', 'Claude']
 assert hitl.split('<ul class="local-only">', 1)[1].split('</ul>', 1)[0].count('<li>') == 3
 assert hitl.count('<output ') == 2 and 'data-i="claudeCase"' in hitl
+assert 'id="film"' in site
 assert re.findall(r'data-time="([\d.]+)"', site) == ["6", "10", "13.6", "16.4", "20", "26.4"] and "33 s" in site
 readmes = {"zh": "README.md", "ja": "i18n/README.ja.md", "en": "i18n/README.en.md"}
 players = set()
@@ -177,12 +194,11 @@ for lang, name in readmes.items():
     pages = "https://xinqwq.github.io/DeciLatch/"
     assert f"{pages}?lang={lang}#demo" in readme
     assert f"{pages}?lang={lang}#hitl" in readme and 'id="hitl"' in site and 'href="#hitl"' in site
-    assert f'href="{pages}?lang={lang}#film"' in readme and 'id="film"' in site
+    assert f'docs/board-{lang}.png"' in readme
+    assert "#film" not in readme and ".mp4" not in readme.lower()
     [player] = re.findall(r'\n\nhttps://github\.com/user-attachments/assets/[0-9a-f-]{36}\n\n', readme)
     assert player not in players, f"{lang} must have its own localized video"
     players.add(player)
-    assert f'href="{pages}game-{lang}.mp4"' not in readme
-    assert f'href="https://raw.githubusercontent.com/Xinqwq/DeciLatch/main/docs/game-{lang}.mp4"' in readme
     assert 'name="setup"' in readme
     for media in (f"game-{lang}.mp4", f"poster-{lang}.jpg", f"wide-{lang}.webp", f"narrow-{lang}.webp"):
         assert (build_demo.ROOT / "docs" / media).is_file()

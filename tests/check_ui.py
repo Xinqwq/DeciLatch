@@ -48,7 +48,9 @@ html, js, css, themes, colors = [
 ]
 ids = re.findall(r' id="([^"]+)"', html)
 assert len(ids) == len(set(ids)) and set(re.findall(r"\$\('([^']+)'\)", js)) <= set(ids)
-assert html.count('<select') == 1 and '<select id="language"' in html and html.index('/themes.js') < html.index('/themes.css')
+assert set(re.findall(r'<select id="(\w+)"', html)) == {
+    "language", "searchProject", "searchProvider", "searchGroup", "searchStatus"}
+assert html.index('/themes.js') < html.index('/themes.css')
 assert re.search(r'<link rel="icon"[^>]*href="/icons/kanban\.svg"', html)
 assert '<img class="logo" src="/icons/kanban.svg"' in html and 'i-logo' not in html
 palettes = set(re.findall(r'"(\w+)":', themes))

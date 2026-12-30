@@ -70,7 +70,7 @@ const epoch=Date.now();
 const [sampleCards,sampleLive,sampleThreads]=JSON.parse(SAMPLE_JSON,
   (k,v)=>['stamp','updated','synced'].includes(k)?epoch+v:v)[UI_LANG];
 async function api(path,body={}){
-  if(path==='cards')return sampleCards;
+  if(path==='cards')return {...sampleCards,threads:sampleThreads};
   if(path==='thread')return sampleThreads[body.id] || [];
   if(path==='find')return Object.keys(sampleThreads).filter(id=>
     sampleThreads[id].some(message=>message.body.toLowerCase().includes(body.q)));
@@ -158,6 +158,8 @@ def board_script(icons):
     for old, new in [
         ("img.src='/icons/'+brand+'.svg'", "img.src=" + literal(icons) + "[brand]"),
         ("let demo=false", "let demo=true"),
+        ("demo?demoThreads[id].map((m,mid)=>({...m,mid})):await api('context',{id,provider,mid},true)", "demoThreads[id].map((m,mid)=>({...m,mid}))"),
+        ("demo?demoMatches(params):await api('search',params,true,undefined,request.signal)", "demoMatches(params)"),
         ("switchScope(scope);refresh();", "switchScope(scope);"),
         ("  if(!automatic() && !demo)top.append(move);", ""),
         ("  check.hidden=root!==$('taskList');", "  check.hidden=true;"),

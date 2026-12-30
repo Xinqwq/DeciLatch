@@ -52,6 +52,10 @@
 !/demo.en.json
 !/demo.py
 !/contacts.py
+!/search_sources.py
+!/message_search.py
+!/tests/check_search_sources.py
+!/tests/check_search.py
 !/tests/check_contacts.py
 !/tests/check_demo.py
 !/archive.py
